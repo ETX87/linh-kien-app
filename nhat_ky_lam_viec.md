@@ -859,3 +859,17 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   kho kết thúc / huỷ; 180 ngày gần nhất. DVBH dùng cho ô gợi ý mã đơn khi giải trình thiếu linh kiện.
 - Kiểm thử: typecheck backend; chạy câu SQL trên D1 thật (chỉ đọc): KTV thanhlv.trambhptdv-hcm (email chỉ ở cột `gmail`) → 13 đơn chưa xong (bỏ lọc mã LK),
   mã 2008010460 → 0 đơn (đúng thực tế), ~545 dòng đọc.
+
+## 30/11/2026 — v1.584: Đổi khoá thông báo đẩy (VAPID) + app tự kiểm khoá, báo người dùng bật lại
+
+- Yêu cầu (nguyên văn): "Làm, đổi cả 4 app" + "sửa code để các app liên quan tự kiểm tra lại 1 mã sai để báo lại người dùng bật cấp quyền lại"
+- Lý do: khoá bí mật VAPID đang chạy trên Cloudflare không có bản gốc trong kho khoá etx87-khoa (Trợ lý Mây báo 30/11), Cloudflare không cho đọc lại →
+  sinh cặp khoá mới: bản gốc vào kho trước (`dat-khoa`), rồi mới cài lên Cloudflare. Khoá công khai mới ghi trong `wrangler.jsonc`.
+- Đã làm: `frontend/src/hooks/usePushNotifications.ts` mỗi lần mở app tự KIỂM KHOÁ: đăng ký trên máy gắn khoá công khai khác khoá server
+  (`/api/push/vapid-public-key`) → tự huỷ đăng ký cũ + đăng ký lại bằng khoá mới (đã có quyền thì không hỏi lại). Không tự sửa được (quyền bị thu hồi /
+  bị chặn, đăng ký lỗi) → `components/BatLaiThongBao.tsx`: thẻ đáy màn hình "Thông báo trên máy này đã ngừng" + nút "Bật lại thông báo" / "Để sau"
+  (ẩn trong phiên; mở app lần sau vẫn nhắc tới khi bật lại hoặc tự tắt). Bấm bật khi máy còn đăng ký khoá cũ → huỷ trước rồi đăng ký mới (trước đây
+  trình duyệt từ chối hoặc dùng lại đăng ký cũ). Nhiều chỗ dùng hook chỉ kiểm 1 lần / trang và đồng bộ trạng thái cho nhau.
+- Dọn dữ liệu: sau deploy xoá các dòng đăng ký thông báo tạo trước lần đổi khoá trong D1 (đã vô hiệu, gửi tới đều bị từ chối).
+- Kiểm thử: build + typecheck frontend qua; khoá bí mật đọc lại từ kho suy ra đúng khoá công khai mới. Kết quả sau deploy ghi ở mục kế tiếp.
+- Ảnh hưởng người dùng: ai mở app sau khi đổi sẽ tự đăng ký lại; người chưa mở app sẽ không nhận thông báo đẩy cho tới lần mở kế tiếp.

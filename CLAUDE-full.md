@@ -1788,3 +1788,10 @@ Nguyên văn (người dùng gửi ở app đổi trả): "bỏ tính năng báo
   `SELECT id FROM (SELECT d.id ... ORDER BY d.ngay_tao DESC LIMIT 30)` — `d.nguoi_nhan_hang` ∈ email của mã KTV (`json_each(json_array(k.email_dang_nhap, k.gmail))`,
   mã Trạm có thể chỉ có `gmail`), `ma_lk` khớp, `loai_don <> 'tra_hang'`, trạng thái không TN từ chối / Từ chối / Đã huỷ, 180 ngày,
   `TRANG_THAI_PXK_DON_SQL` không ∈ {ktv_da_nhan, hang_tru_kho, kho_da_ket_thuc, phieu_da_huy, kho_da_nhan_hang_tra}. Không truyền = như cũ.
+
+## 30/11/2026 — v1.584: Đổi khoá VAPID + tự kiểm khoá thông báo đẩy
+
+Yêu cầu: "Làm, đổi cả 4 app" + "sửa code để các app liên quan tự kiểm tra lại 1 mã sai để báo lại người dùng bật cấp quyền lại". Hook `usePushNotifications` tự so khoá đăng ký trên máy với `/api/push/vapid-public-key`, khác thì tự đăng ký lại; không được thì
+`components/BatLaiThongBao.tsx` (gắn 1 lần ở khung app) nhắc người dùng bật lại. Khoá bí mật mới: bản gốc kho etx87-khoa trước, Cloudflare sau.
+Muốn đổi khoá lần sau: sinh cặp mới → `dat-khoa <app> VAPID_SERVER_PRIVATE_KEY --chi-kho` → sửa `VAPID_SERVER_PUBLIC_KEY` trong `wrangler.jsonc`
+→ commit → deploy → cài secret từ kho → xoá dòng đăng ký cũ (id ≤ id lớn nhất trước deploy). Người dùng mở app là tự đăng ký lại.

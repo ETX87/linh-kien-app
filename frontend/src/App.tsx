@@ -31,6 +31,7 @@ import { BcKpisModule } from "./modules/BcKpisModule";
 import { LuongHeThongModule } from "./modules/LuongHeThongModule";
 import { ViPhamModule } from "./modules/ViPhamModule";
 import { NotificationBell } from "./modules/datMuaLinhKien/NotificationBell";
+import { BatLaiThongBao } from "./components/BatLaiThongBao";
 import { SettingsModule } from "./modules/SettingsModule";
 import { UsersModule } from "./modules/UsersModule";
 import { api } from "./api/client";
@@ -606,6 +607,7 @@ function MainApp({
           }
         }}
       />
+      <BatLaiThongBao />
       <NhacGiaiTrinhPopup onMoDanhSach={() => window.dispatchEvent(new CustomEvent("mo-vi-pham", { detail: "can_toi" }))} />
       {isMobile && exitConfirmOpen && (
         <Modal open onClose={stayInApp} title={t("Thoát ứng dụng?")}>
