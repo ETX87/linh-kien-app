@@ -5,6 +5,7 @@ import { nowVN } from "../lib/vnTime";
 import { nextSequentialId } from "../lib/idCounter";
 import { THB_MO, docThb, thbGhiBuoc, thbThayDoiSau } from "../lib/thieuHangBh";
 import { apDungCapLk, type CapLkItem } from "../lib/donSuaChuaKho";
+import { TON_KHONG_KIEM, computeTonKhoGoc, computeTonKhoPhatSinh, getMocTonKhoCongTy, laLkKhongKiemTon } from "../lib/tonKhoCongTy";
 import { uploadPublicImage } from "../lib/googleDrive";
 import { ANH_TOI_DA_BYTE, laAnhThat, loaiAnhHopLe } from "../lib/anhUpload";
 import { ganRouteDonSc } from "./suachuaDonSc";
@@ -123,12 +124,12 @@ suachuaPartner.get("/user-khu-vuc", async (c) => {
 suachuaPartner.post("/thieu-hang-bh", async (c) => {
   type Item = {
     nguon_id?: string; ma_lk?: string; ten_lk?: string; so_luong?: number; ly_do?: string; ghi_chu?: string; mien?: string;
-    case_id?: string; ktv_email?: string; ktv_ten?: string; nguoi_bao?: string; nguoi_bao_ten?: string;
+    case_id?: string; ktv_email?: string; ktv_ten?: string; nguoi_bao?: string; nguoi_bao_ten?: string; kiem_ton?: boolean;
   };
   const body = await c.req.json<{ items?: Item[] }>().catch(() => ({}) as { items?: Item[] });
   if (!Array.isArray(body.items) || body.items.length > 100) return c.json({ error: "INVALID_BODY" }, 400);
   const s = (v: unknown, n = 500) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);
-  const out: { nguon_id: string; ma_lk: string; id: string; trang_thai: string; moi: boolean }[] = [];
+  const out: { nguon_id: string; ma_lk: string; id: string; trang_thai: string; moi: boolean; du_hang?: boolean; ton?: number | null }[] = [];
   const db = c.env.DB;
   for (const it of body.items) {
     const nguon = s(it.nguon_id, 60);
@@ -142,10 +143,18 @@ suachuaPartner.post("/thieu-hang-bh", async (c) => {
       out.push({ nguon_id: nguon, ma_lk: ma, id: co.id, trang_thai: co.trang_thai, moi: false });
       continue;
     }
+    const sl = Math.max(1, Math.min(999, Math.round(Number(it.so_luong) || 1)));
+    // v1.581 (2026-11-30, app doi tra v1.177 - "linh kiện đổi trả, không gửi nv sửa chữa cũng hiện đề xuất linh kiện để đặt hàng (nếu thiếu)"):
+    // de xuat linh kien DOI TRA gui kem kiem_ton - kho cong ty cua mien con du -> KHONG mo ticket (tra du_hang); thieu -> mo ticket cho Kho /
+    // Mua hang dat bu nhu cu. Chi danh gia, khong giu hang / khong tao don xuat (linh kien doi tra xuat qua phieu tra ben app doi tra).
+    const ton = it.kiem_ton ? await tonKhaDungMien(db, s(it.mien, 10), ma).catch(() => null) : null;
+    if (ton != null && ton >= sl) {
+      out.push({ nguon_id: nguon, ma_lk: ma, id: "", trang_thai: "Du hang", moi: false, du_hang: true, ton });
+      continue;
+    }
     const lk = await db.prepare("SELECT ten_linh_kien FROM linh_kien WHERE ma_linh_kien = ?").bind(ma).first<{ ten_linh_kien: string }>().catch(() => null);
     const id = await nextSequentialId(db, "thieu_hang_bh", "THB", 6);
     const now = nowVN();
-    const sl = Math.max(1, Math.min(999, Math.round(Number(it.so_luong) || 1)));
     const nguoiBao = s(it.nguoi_bao, 120) ?? "suachua";
     await db.batch([
       db
@@ -159,10 +168,25 @@ suachuaPartner.post("/thieu-hang-bh", async (c) => {
         .prepare("INSERT INTO thieu_hang_bh_log (thieu_hang_bh_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, 'Cho kho xu ly', ?, ?, ?)")
         .bind(id, nguoiBao, now, `App bảo hành báo thiếu hàng (đơn ${nguon})${s(it.ly_do) ? ` — ${s(it.ly_do)}` : ""}`),
     ]);
-    out.push({ nguon_id: nguon, ma_lk: ma, id, trang_thai: "Cho kho xu ly", moi: true });
+    out.push({ nguon_id: nguon, ma_lk: ma, id, trang_thai: "Cho kho xu ly", moi: true, ton });
   }
   return c.json({ rows: out });
 });
+
+// Ton kha dung kho cong ty cua 1 mien (MB / MN) cho 1 ma: ton goc (cac kho gan khu vuc <mien>1 - cung bo kho cho ca 3 khu vuc cua mien) tru
+// SL cac don con hieu luc cua MOI khu vuc cung mien (computeTonKhoPhatSinh). Mien khong xac dinh -> null (khong kiem, mo ticket nhu cu).
+async function tonKhaDungMien(db: D1Database, mien: string | null, maLk: string): Promise<number | null> {
+  if (await laLkKhongKiemTon(db, maLk)) return TON_KHONG_KIEM;
+  if (mien !== "MB" && mien !== "MN") return null;
+  const { results } = await db.prepare("SELECT ma FROM khu_vuc WHERE ma LIKE ?").bind(`${mien}%`).all<{ ma: string }>();
+  const kvs = results.map((r) => r.ma).filter((m) => /^M[BN]\d+$/.test(m));
+  if (!kvs.length) return null;
+  const moc = await getMocTonKhoCongTy(db);
+  const goc = await computeTonKhoGoc(db, kvs[0], maLk);
+  let ps = 0;
+  for (const kv of kvs) ps += await computeTonKhoPhatSinh(db, kv, maLk, moc);
+  return goc - ps;
+}
 
 // GET /api/suachua-partner/thieu-hang-bh?since=&after_id=&limit= (keo thay doi) | ?ids=a,b (doc theo ma ticket).
 suachuaPartner.get("/thieu-hang-bh", async (c) => {

@@ -837,3 +837,9 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Thêm `POST /api/suachua-partner/thb-dong/:id` (app đổi trả đóng THB khi đơn vị đã có đề xuất cùng mã). App đổi trả không gửi THB mới nữa.
 - Kiểm thử: typecheck backend 0 lỗi. Chưa thử nối 2 app ở local; production chạy theo cron 15 phút của app đổi trả.
 
+## 2026-11-30 — v1.581: Kiểm tồn khi nhận đề xuất linh kiện đổi trả (app Bảo hành đổi trả v1.179)
+
+- Yêu cầu (nguyên văn, bên app đổi trả): "linh kiện đổi trả, không gửi nv sửa chữa cũng hiện đề xuất linh kiện để đặt hàng (nếu thiếu)". Chốt: chỉ đặt bù khi thiếu, không xuất kho (linh kiện đổi mới xuất qua phiếu trả bên app đổi trả).
+- Đã làm: `POST /api/suachua-partner/thieu-hang-bh` nhận `kiem_ton` — tồn khả dụng kho công ty của miền (`tonKhaDungMien`: tồn gốc khu vực `<miền>1` − SL đơn còn
+  hiệu lực mọi khu vực cùng miền; LK không kiểm tồn = đủ) ≥ SL → trả `du_hang` + `ton`, KHÔNG mở ticket THB; thiếu → mở THB "Chờ Kho xử lý" như cũ.
+- Kiểm thử: `tsc --noEmit` backend.
