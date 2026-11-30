@@ -658,6 +658,7 @@ export interface MaYeuCauSuCoPreview {
   san_pham_bao_hanh: string | null;
   tien_do_hoan_thanh: string | null;
   ky_thuat_vien: string | null;
+  ktv_trien_khai?: string | null;
 }
 
 // Khop CaseLookupPreview day du (29 field) ben backend/src/lib/caseLookupClient.ts, dung cho man
@@ -665,6 +666,7 @@ export interface MaYeuCauSuCoPreview {
 // field, dung cho o kiem tra nhanh luc tao don).
 export interface CaseDetailData {
   ky_thuat_vien: string | null;
+  ktv_trien_khai?: string | null;
   khach_hang: string | null;
   seri_san_pham: string | null;
   khu_vuc: string | null;

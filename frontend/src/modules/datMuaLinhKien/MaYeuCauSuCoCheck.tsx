@@ -120,6 +120,12 @@ export function MaYeuCauSuCoCheck({ value, nguoiNhanHang, maLada }: { value: str
             <span className="text-[var(--ink-500)]">{t("KTV xử lý:")} </span>
             {p.ky_thuat_vien ?? "—"}
           </div>
+          {p.ktv_trien_khai && p.ktv_trien_khai !== p.ky_thuat_vien && (
+            <div className="col-span-2">
+              <span className="text-[var(--ink-500)]">{t("KTV triển khai:")} </span>
+              {p.ktv_trien_khai}
+            </div>
+          )}
         </div>
       )}
       {showDetail && <CaseDetailModal caseId={id} onClose={() => setShowDetail(false)} />}

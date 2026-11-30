@@ -45,6 +45,9 @@ export interface CaseLookupPreview {
   xu_ly_24h_bucket: string | null;
   ly_do_huy: string | null;
   link_hinh_anh: string[];
+  // v1.582: "KTV triển khai" (DVBH migration 0135, Odoo) - nguoi thuc su nhan ca khi Tram (ky_thuat_vien) co nhieu nguoi /
+  // ca chuyen tram. NULL = trung ky_thuat_vien. Dang "(ma) ..." nhu ky_thuat_vien.
+  ktv_trien_khai?: string | null;
 }
 
 // Lich su giai trinh cham tre cua case (them 2026-09-07, xem PARTNER_API_GUIDE.md muc 3.3) - mang

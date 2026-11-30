@@ -433,6 +433,8 @@ const tuDien: Record<string, string> = {
   "KTV xác nhận nhầm / thiếu tiền - đẩy về Chờ KTV chuyển kèm lý do": "Teknisi salah konfirmasi / kurang bayar - kembalikan ke Menunggu transfer teknisi dengan alasan",
   "KTV xử lý": "Teknisi penangan",
   "KTV xử lý:": "Teknisi penangan:",
+  "KTV triển khai": "Teknisi pelaksana",
+  "KTV triển khai:": "Teknisi pelaksana:",
   "KTV {a}": "Teknisi {a}",
   "KTV {a}–{b} / {c}": "Teknisi {a}–{b} / {c}",
   "KTV đang báo chuyển lần mới cho phiếu này — duyệt hoặc từ chối lần đó trước": "Teknisi melaporkan transfer baru untuk nota ini — setujui atau tolak yang itu dulu",

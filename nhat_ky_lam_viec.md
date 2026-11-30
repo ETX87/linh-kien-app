@@ -843,3 +843,10 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: `POST /api/suachua-partner/thieu-hang-bh` nhận `kiem_ton` — tồn khả dụng kho công ty của miền (`tonKhaDungMien`: tồn gốc khu vực `<miền>1` − SL đơn còn
   hiệu lực mọi khu vực cùng miền; LK không kiểm tồn = đủ) ≥ SL → trả `du_hang` + `ton`, KHÔNG mở ticket THB; thiếu → mở THB "Chờ Kho xử lý" như cũ.
 - Kiểm thử: `tsc --noEmit` backend.
+
+## 2026-11-30 — v1.582: Ô Mã YCSC chặn nhầm "không phải ca của bạn" khi ca giao KTV triển khai khác Trạm
+
+- Yêu cầu nguyên văn (ảnh ca SC2611260496): "đơn này của ktv (dienmaykp.mn) Trạm Long An - Điện máy KP nhưng khi tạo lại bị báo lỗi không phải ca của bạn => fix".
+- Nguyên nhân: ca có Trạm (`ky_thuat_vien`) = bhptdv.mn, KTV triển khai (`ktv_trien_khai`) = dienmaykp.mn. API tra case DVBH đã trả cả 2 trường nhưng app chỉ so khớp Trạm → KTV triển khai bị chặn.
+- Đã làm: `GET /kiem-tra-ma-yeu-cau` khớp khi mã KTV người nhận = Trạm HOẶC KTV triển khai. Thẻ đối chiếu + màn Chi tiết case hiện thêm dòng "KTV triển khai" khi khác Trạm (dịch EN/ID).
+- Kiểm thử: typecheck backend + frontend 0 lỗi. Chưa thử trên production với tài khoản dienmaykp.mn.

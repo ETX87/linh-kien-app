@@ -112,6 +112,7 @@ export function CaseDetailModal({ caseId, onClose }: { caseId: string; onClose: 
           <Section title={t("Thông tin chung")}>
             <Field label={t("Khách hàng")} value={d.khach_hang} />
             <Field label={t("KTV xử lý")} value={d.ky_thuat_vien} />
+            {d.ktv_trien_khai && d.ktv_trien_khai !== d.ky_thuat_vien && <Field label={t("KTV triển khai")} value={d.ktv_trien_khai} />}
             <Field label={t("Serial sản phẩm")} value={d.seri_san_pham} mono />
             <Field label={t("Đối tác ghi nhận")} value={d.doi_tac} />
             <Field label={t("Khu vực")} value={`${shortKhuVuc(d.khu_vuc)}${d.tinh ? " · " + d.tinh : ""}${d.quan_huyen ? " · " + d.quan_huyen : ""}`} />

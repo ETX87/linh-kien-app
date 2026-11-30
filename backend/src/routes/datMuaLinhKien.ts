@@ -1652,7 +1652,8 @@ datMuaLinhKien.get("/xep-hang-linh-kien", async (c) => {
 // vo tinh gui ca du lieu tai chinh (dt_san_pham/dt_linh_kien/dt_dich_vu) ve trinh duyet luc go ma.
 function miniCasePreview(p: CaseLookupPreview) {
   const { khach_hang, seri_san_pham, khu_vuc, tinh, quan_huyen, hang, san_pham_bao_hanh, tien_do_hoan_thanh, ky_thuat_vien } = p;
-  return { khach_hang, seri_san_pham, khu_vuc, tinh, quan_huyen, hang, san_pham_bao_hanh, tien_do_hoan_thanh, ky_thuat_vien };
+  const ktv_trien_khai = p.ktv_trien_khai ?? null;
+  return { khach_hang, seri_san_pham, khu_vuc, tinh, quan_huyen, hang, san_pham_bao_hanh, tien_do_hoan_thanh, ky_thuat_vien, ktv_trien_khai };
 }
 
 // Dinh dang ID hop le de dang xin tra cuu (phan hoi 2026-09-09: "chỉ khi ID có số ký tự >5, format
@@ -1696,9 +1697,11 @@ datMuaLinhKien.get("/kiem-tra-ma-yeu-cau", async (c) => {
   const full = await lookupCase(id, c.env);
   if (!full) return c.json({ found: false, khopKtv: null, preview: null });
 
-  const maKtvCase = extractMaKtv(full.ky_thuat_vien);
+  // v1.582 - "đơn này của ktv (dienmaykp.mn) ... nhưng khi tạo lại bị báo lỗi không phải ca của bạn": ca giao cho KTV triển khai
+  // khac Tram (ky_thuat_vien). KTV hop le = Tram HOAC KTV trien khai (cung luat app Sua chua, DVBH 05/11/2026).
+  const maKtvCaseDs = [extractMaKtv(full.ky_thuat_vien), extractMaKtv(full.ktv_trien_khai)].filter((x): x is string => !!x);
   const preview = miniCasePreview(full);
-  if (!maKtvCase || !nguoiNhanHang) return c.json({ found: true, khopKtv: null, preview });
+  if (maKtvCaseDs.length === 0 || !nguoiNhanHang) return c.json({ found: true, khopKtv: null, preview });
   // v1.503 - "nhân viên sửa chữa văn phòng tạo đơn sửa chữa không bị cảnh báo không phải đơn của bạn": case bao hanh LUON do KTV hien truong
   // xu ly (KTV gui san pham ve), NV sua chua van phong chi sua tai kho -> nguoi nhan la NV sua chua thi KHONG so khop KTV (khong chan, khong to do).
   const nhanLaNvSc = await c.env.DB.prepare("SELECT la_nv_sua_chua FROM users WHERE email = ?").bind(nguoiNhanHang).first<{ la_nv_sua_chua: number }>();
@@ -1709,7 +1712,7 @@ datMuaLinhKien.get("/kiem-tra-ma-yeu-cau", async (c) => {
     .first<{ ma_ktv: string }>();
   if (!ktvRow) return c.json({ found: true, khopKtv: null, preview });
 
-  const khopKtv = ktvRow.ma_ktv === maKtvCase;
+  const khopKtv = maKtvCaseDs.includes(ktvRow.ma_ktv);
 
   // CHOT 2026-08-26 (phan hoi: "KTV/Tram/CTV go ma case khong phai cua minh xu ly thi bao loi, khong
   // gui thong tin ve"): CHI chan khi chinh nguoi dang nhap la KTV/Tram/CTV (la_ktv_dvbh) VA dang tu
