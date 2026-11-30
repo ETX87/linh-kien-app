@@ -9,6 +9,7 @@ import { goDonKhoiPxk } from "../lib/pxkTuHuy";
 import { bundleAutoApprovedIntoPxk } from "../lib/pxkAutoBundle";
 import { TRANG_THAI_PXK_DON_SQL } from "../lib/trangThaiDonPxk";
 import { latestThieuLkStatusExpr, phanLoaiHuyDon, taoPhieuDat, thucHienHuyDon, yeuCauHuyDon } from "./datMuaLinhKien";
+import { THB_MO, thbGhiBuoc } from "../lib/thieuHangBh";
 
 // CÔNG NỢ SỬA CHỮA - cap linh kien tu CA 2 app (chot 2026-11-16, v1.498, migration 0121). Nguyen van: "đóng luồng hoạt động trên app đổi trả,
 // chuyển hoàn toàn sang app đặt lk - nhưng vẫn cho tạo đơn trực tiếp trên app đổi trả, sửa 1 số thông tin cơ bản khi tạo linh kiện (nếu như
@@ -217,6 +218,43 @@ async function docDon(db: D1Database, id: string) {
   }>();
 }
 
+// BO BAO THIEU HANG BAO HANH (2026-11-30, app doi tra v1.176). Nguyen van: "bỏ tính năng báo thiếu lk => mặc định chuyển hết về đặt, thiếu thì
+// sang bên app linh tự tính toàn theo luồng. các đơn sửa chữa đang tồn bước thiếu lk => tự chuyển sang thành đơn đặt luôn. => bên app linh kiện
+// các đơn thiếu linh kiện tiếp nhận từ đơn thiếu bên sửa chữa thì tự sinh ra đơn đặt chờ đúng logic."
+// App doi tra chuyen ticket THB con mo -> POST /don-sc kem thb_id: don tao qua taoPhieuDat nhu moi don (kiem ton: du -> tu duyet; thieu -> Cho hang +
+// TLK tu dong). Ham nay CHEP tien do THB sang TLK vua mo (Kho da tiep nhan / Cho mua hang / Mua hang da dat + ngay du kien + ma EO) de Kho / Mua hang
+// khong lam lai, roi dong THB ("Da huy" kem ghi chu chuyen don). THB da dong (vd Hang da ve) -> giu nguyen.
+const THB_CHEP_TLK: Record<string, string> = { "Kho da tiep nhan": "Kho da tiep nhan", "Cho mua hang": "Cho mua hang", "Mua hang da dat": "Mua hang da dat" };
+async function chepThbSangDon(db: D1Database, thbId: string, donId: string, nv: string): Promise<{ tlk_id: string | null; chep: string | null }> {
+  const thb = await db.prepare("SELECT id, trang_thai, ngay_du_kien, ma_eo_mua, nguoi_xu_ly FROM thieu_hang_bh WHERE id = ?").bind(thbId)
+    .first<{ id: string; trang_thai: string; ngay_du_kien: string | null; ma_eo_mua: string | null; nguoi_xu_ly: string | null }>();
+  if (!thb) return { tlk_id: null, chep: null };
+  const tlk = await db.prepare(
+    `SELECT t.id, ${latestThieuLkStatusExpr("t.id")} AS tt FROM thieu_lk t WHERE t.dat_don_hang_id = ? ORDER BY t.ngay_tao DESC, t.id DESC LIMIT 1`,
+  ).bind(donId).first<{ id: string; tt: string | null }>();
+  let chep: string | null = null;
+  const den = THB_CHEP_TLK[thb.trang_thai];
+  if (tlk && tlk.tt === "Cho kho xu ly" && den) {
+    const nguoi = thb.nguoi_xu_ly && (await db.prepare("SELECT 1 FROM users WHERE email = ?").bind(thb.nguoi_xu_ly).first()) ? thb.nguoi_xu_ly : nv;
+    const parts = [thb.ngay_du_kien ? `Dự kiến có hàng: ${thb.ngay_du_kien}` : null, thb.ma_eo_mua ? `Mã EO: ${thb.ma_eo_mua}` : null].filter(Boolean);
+    await db.batch([
+      db.prepare("INSERT INTO thieu_lk_log (thieu_lk_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(
+        tlk.id, den, nguoi, nowVN(), [`Chép tiến độ từ ticket thiếu hàng bảo hành ${thb.id}`, ...parts].join(" | "),
+      ),
+      db.prepare("UPDATE thieu_lk SET ngay_du_kien_co_hang = COALESCE(?, ngay_du_kien_co_hang), ma_eo_mua = COALESCE(?, ma_eo_mua) WHERE id = ?").bind(
+        thb.ngay_du_kien, thb.ma_eo_mua, tlk.id,
+      ),
+    ]);
+    chep = [den === "Mua hang da dat" ? "Mua hàng đã đặt" : den === "Cho mua hang" ? "Chờ Mua hàng đặt" : "Kho đã tiếp nhận", ...parts].join(", ");
+  }
+  if ((THB_MO as readonly string[]).includes(thb.trang_thai)) {
+    await thbGhiBuoc(db, thb.id, thb.trang_thai, "Da huy", nv, {
+      ghi_chu: `Bỏ báo thiếu hàng — đã chuyển thành đơn đặt ${donId}${tlk ? ` (ticket chờ hàng ${tlk.id})` : ""}`,
+    });
+  }
+  return { tlk_id: tlk?.id ?? null, chep };
+}
+
 export function ganRouteDonSc(r: Hono<{ Bindings: Env }>) {
   r.get("/don-sc", async (c) => {
     const bh = (c.req.query("bh") ?? "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean).slice(0, 200);
@@ -245,8 +283,24 @@ export function ganRouteDonSc(r: Hono<{ Bindings: Env }>) {
       ghi_chu: chuoi(b.ghi_chu, 500), loai: chuoi(b.loai_de_xuat, 60),
     });
     if (kq instanceof Response) return kq;
+    // v1.580: don chuyen tu ticket thieu hang bao hanh (thb_id) - chep tien do sang TLK + dong THB.
+    const thbId = chuoi(b.thb_id, 40);
+    const thb = thbId ? await chepThbSangDon(c.env.DB, thbId, kq.id, nv).catch((e) => ({ tlk_id: null, chep: null, loi: e instanceof Error ? e.message : String(e) })) : null;
     c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
-    return c.json({ ok: true, don: (await docDonSc(c.env.DB, "ddh.id = ?", [kq.id]))[0] ?? kq, ly_do: kq.ly_do }, 201);
+    return c.json({ ok: true, don: (await docDonSc(c.env.DB, "ddh.id = ?", [kq.id]))[0] ?? kq, ly_do: kq.ly_do, thb }, 201);
+  });
+
+  // POST /thb-dong/:id {nguoi, ghi_chu} - app doi tra dong ticket THB con mo khi don vi da co de xuat cung ma (bo bao thieu hang, v1.580).
+  r.post("/thb-dong/:id", async (c) => {
+    const b = await c.req.json<{ nguoi?: string; ghi_chu?: string }>().catch(() => ({}) as { nguoi?: string; ghi_chu?: string });
+    const id = c.req.param("id");
+    const row = await c.env.DB.prepare("SELECT trang_thai FROM thieu_hang_bh WHERE id = ?").bind(id).first<{ trang_thai: string }>();
+    if (!row) return c.json({ error: "NOT_FOUND" }, 404);
+    if (!(THB_MO as readonly string[]).includes(row.trang_thai)) return c.json({ error: "WRONG_STATE", trang_thai: row.trang_thai }, 400);
+    const ok = await thbGhiBuoc(c.env.DB, id, row.trang_thai, "Da huy", (b.nguoi ?? "suachua").slice(0, 120), { ghi_chu: (b.ghi_chu ?? "Bỏ báo thiếu hàng").slice(0, 500) });
+    if (!ok) return c.json({ error: "STATE_CHANGED" }, 409);
+    c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+    return c.json({ ok: true });
   });
 
   // POST /don-sc/:id/sua {nguoi_thao_tac, ma_lk?, so_luong?, ghi_chu?, lan}

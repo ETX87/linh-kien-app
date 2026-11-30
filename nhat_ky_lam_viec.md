@@ -827,3 +827,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   ✗ Không đạt khi vượt; rê chuột xem % SLA). Có ở tab Tổng quan (TB toàn hệ thống), bảng từng giai đoạn (từng tài khoản) và file Excel tải về.
 - Kiểm thử: typecheck + build 2 phía 0 lỗi; local (DB demo, Admin): API trả đúng SLA 11 giai đoạn (8h), 4 giai đoạn không SLA = null; tab Tổng quan hiện 2 cột,
   Kho xử lý thiếu / Kho xác nhận trả hàng (TB 0.0h) hiện "✓ Đạt". Chưa có dữ liệu demo vượt SLA để thấy "Không đạt" trên giao diện.
+
+## 2026-11-30 — v1.580: Ticket thiếu hàng bảo hành (THB) chuyển thành đơn đặt chờ hàng (app đổi trả v1.176 bỏ báo thiếu)
+
+- Yêu cầu nguyên văn (gửi ở app đổi trả): "bỏ tính năng báo thiếu lk => mặc định chuyển hết về đặt, thiếu thì sang bên app linh tự tính toàn theo luồng. các đơn sửa chữa đang tồn bước thiếu lk => tự chuyển sang thành đơn đặt luôn. => bên app linh kiện các đơn thiếu linh kiện tiếp nhận từ đơn thiếu bên sửa chữa thì tự sinh ra đơn đặt chờ đúng logic."
+- Đã làm: `POST /api/suachua-partner/don-sc` nhận thêm `thb_id`. Đơn vẫn tạo qua `taoPhieuDat` như mọi đơn sửa chữa (kiểm tồn: đủ → tự duyệt; thiếu → "Chờ hàng"
+  + ticket TLK tự động). Sau đó `chepThbSangDon`: TLK vừa mở còn "Chờ Kho xử lý" và THB đang ở Kho đã tiếp nhận / Chờ Mua hàng / Mua hàng đã đặt → thêm 1 bước
+  TLK cùng trạng thái + chép ngày dự kiến, mã EO (Kho / Mua hàng không làm lại); THB còn mở → "Đã rút lại" kèm ghi chú "đã chuyển thành đơn đặt DDH-… (ticket TLK-…)".
+  Thêm `POST /api/suachua-partner/thb-dong/:id` (app đổi trả đóng THB khi đơn vị đã có đề xuất cùng mã). App đổi trả không gửi THB mới nữa.
+- Kiểm thử: typecheck backend 0 lỗi. Chưa thử nối 2 app ở local; production chạy theo cron 15 phút của app đổi trả.
+

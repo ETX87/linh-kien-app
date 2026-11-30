@@ -1770,3 +1770,14 @@ tiền phiếu — tự gỡ phiếu đã kẹt, không cần sửa tay D1. D1 2
   `dvbhSyncClient.ts` `dichDangBat()` bỏ dịch "khovan" khỏi chạy đồng bộ, số "đang chờ" và "lần đồng bộ gần nhất".
 - Bật lại: xoá var (hoặc khác "1") + đồng bộ khoá `KHOVAN_SYNC_API_KEY` với khovan + deploy. Con trỏ `dvbh_sync_state` (ktv, khovan) giữ nguyên → bật lại sẽ gửi bù.
 - Code nằm ở commit ec0cc4e (nhãn commit ghi nhầm "v1.575" do trùng lúc phiên khác cũng ra v1.575/v1.576) + commit tài liệu v1.577.
+
+## THB → đơn đặt chờ hàng (v1.580, 2026-11-30)
+
+Nguyên văn (người dùng gửi ở app đổi trả): "bỏ tính năng báo thiếu lk => mặc định chuyển hết về đặt, thiếu thì sang bên app linh tự tính toàn theo luồng. các đơn sửa chữa đang tồn bước thiếu lk => tự chuyển sang thành đơn đặt luôn. => bên app linh kiện các đơn thiếu linh kiện tiếp nhận từ đơn thiếu bên sửa chữa thì tự sinh ra đơn đặt chờ đúng logic."
+- App đổi trả (v1.176) bỏ báo thiếu hàng; THB còn mở của đơn vị đang sửa → `POST /don-sc` kèm `thb_id` (`lib/thbSangDat.ts` bên đó, cron 15 phút).
+- `routes/suachuaDonSc.ts` `chepThbSangDon(db, thbId, donId, nv)`: tìm TLK mới nhất của đơn; nếu TLK "Cho kho xu ly" và THB ∈ {Kho da tiep nhan, Cho mua hang,
+  Mua hang da dat} → insert `thieu_lk_log` cùng trạng thái (nguoi_xu_ly = người xử lý THB nếu có trong `users`, không thì NV — cột có FK users) + `UPDATE thieu_lk`
+  ngày dự kiến / mã EO (COALESCE). THB ∈ THB_MO → `thbGhiBuoc(..., "Da huy", nv, ghi chú chuyển đơn)`. Lỗi bước chép không làm hỏng đơn đã tạo (catch, trả `thb.loi`).
+- `POST /thb-dong/:id` {nguoi, ghi_chu}: đóng THB mở (WRONG_STATE nếu đã đóng).
+- Không đổi luồng tồn kho / phiếu: dùng nguyên `taoPhieuDat` (đơn MUA HÀNG SỬA CHỮA thiếu → "Chờ thanh toán", không có TLK để chép).
+
