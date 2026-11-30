@@ -1782,3 +1782,9 @@ Nguyên văn (người dùng gửi ở app đổi trả): "bỏ tính năng báo
 - `POST /thb-dong/:id` {nguoi, ghi_chu}: đóng THB mở (WRONG_STATE nếu đã đóng).
 - Không đổi luồng tồn kho / phiếu: dùng nguyên `taoPhieuDat` (đơn MUA HÀNG SỬA CHỮA thiếu → "Chờ thanh toán", không có TLK để chép).
 
+## case-timeline gợi ý đơn cùng KTV + mã LK cho DVBH (v1.583, 2026-11-30)
+
+- `lib/partnerTimeline.ts buildCaseTimeline(db, caseId, maDon, goiY)` + `routes/partnerApi.ts` (`&ktv=` ≤ 5 mã, `&ma_lk=`): UNION thêm
+  `SELECT id FROM (SELECT d.id ... ORDER BY d.ngay_tao DESC LIMIT 30)` — `d.nguoi_nhan_hang` ∈ email của mã KTV (`json_each(json_array(k.email_dang_nhap, k.gmail))`,
+  mã Trạm có thể chỉ có `gmail`), `ma_lk` khớp, `loai_don <> 'tra_hang'`, trạng thái không TN từ chối / Từ chối / Đã huỷ, 180 ngày,
+  `TRANG_THAI_PXK_DON_SQL` không ∈ {ktv_da_nhan, hang_tru_kho, kho_da_ket_thuc, phieu_da_huy, kho_da_nhan_hang_tra}. Không truyền = như cũ.

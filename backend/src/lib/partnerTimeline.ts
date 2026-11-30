@@ -167,7 +167,15 @@ interface RawLogRow {
 // "case_id" la khai niem cua he DVBH goc). Tra { case_id, orders: [] } (200, KHONG phai 404) khi
 // khong co don nao khop - case_id hop le ve mat cu phap, chi la chua/khong con don noi bo nao gan
 // voi no, don gian hoa xu ly phia doi tac (khong phai phan biet 404 vs 200-rong).
-export async function buildCaseTimeline(db: D1Database, caseId: string, maDon: string[] = []): Promise<CaseTimelineResult> {
+export async function buildCaseTimeline(
+  db: D1Database,
+  caseId: string,
+  maDon: string[] = [],
+  // 2026-11-30 (DVBH v1.681): goi y don cho giai trinh thieu LK - them don CHUA XONG cung ma LK ma chinh KTV dang xu ly ca la nguoi
+  // nhan hang (ma_ktv DVBH = ktv_lien_he.ma_ktv -> email_dang_nhap = dat_don_hang.nguoi_nhan_hang, co index). Chua xong = khong phai
+  // tra hang, khong tu choi / huy, phieu xuat chua KTV nhan / tru kho / kho ket thuc / huy. 180 ngay gan nhat, toi da 30 don.
+  goiY: { ktv: string[]; maLk: string } | null = null,
+): Promise<CaseTimelineResult> {
   // 1) Tim toan bo dat_don_hang_id gan voi case nay - UNION ca cot don ma_yeu_cau_su_co (legacy, 1-1,
   // xem migrations/0001_init.sql:185) LAN bang dat_don_case (many-to-many that su, migration
   // 0001_init.sql:214) de khong bo sot du lieu cu chi gan qua duong legacy.
@@ -179,9 +187,21 @@ export async function buildCaseTimeline(db: D1Database, caseId: string, maDon: s
        UNION
        SELECT dat_don_hang_id as id FROM dat_don_case WHERE case_id = ?
        UNION
-       SELECT id FROM dat_don_hang WHERE id IN (SELECT value FROM json_each(?))`,
+       SELECT id FROM dat_don_hang WHERE id IN (SELECT value FROM json_each(?))${
+         goiY
+           ? `
+       UNION
+       SELECT id FROM (
+         SELECT d.id FROM dat_don_hang d
+         WHERE d.nguoi_nhan_hang IN (SELECT j.value FROM ktv_lien_he k, json_each(json_array(k.email_dang_nhap, k.gmail)) j WHERE k.ma_ktv IN (SELECT value FROM json_each(?)) AND j.value IS NOT NULL)
+           AND d.ma_lk = ? AND d.loai_don <> 'tra_hang' AND d.trang_thai_hien_tai NOT IN ('TN tu choi', 'Tu choi', 'Da huy')
+           AND d.ngay_tao >= datetime('now', '-180 days')
+           AND COALESCE(${TRANG_THAI_PXK_DON_SQL("d")}, '') NOT IN ('ktv_da_nhan', 'hang_tru_kho', 'kho_da_ket_thuc', 'phieu_da_huy', 'kho_da_nhan_hang_tra')
+         ORDER BY d.ngay_tao DESC LIMIT 30)`
+           : ""
+       }`,
     )
-    .bind(caseId, caseId, JSON.stringify(maDon))
+    .bind(caseId, caseId, JSON.stringify(maDon), ...(goiY ? [JSON.stringify(goiY.ktv), goiY.maLk] : []))
     .all<{ id: string }>();
   const orderIds = idRows.map((r) => r.id);
   if (orderIds.length === 0) return { case_id: caseId, orders: [] };

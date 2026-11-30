@@ -850,3 +850,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Nguyên nhân: ca có Trạm (`ky_thuat_vien`) = bhptdv.mn, KTV triển khai (`ktv_trien_khai`) = dienmaykp.mn. API tra case DVBH đã trả cả 2 trường nhưng app chỉ so khớp Trạm → KTV triển khai bị chặn.
 - Đã làm: `GET /kiem-tra-ma-yeu-cau` khớp khi mã KTV người nhận = Trạm HOẶC KTV triển khai. Thẻ đối chiếu + màn Chi tiết case hiện thêm dòng "KTV triển khai" khi khác Trạm (dịch EN/ID).
 - Kiểm thử: typecheck backend + frontend 0 lỗi. Chưa thử trên production với tài khoản dienmaykp.mn.
+
+## 2026-11-30 — v1.583: case-timeline gợi ý đơn chưa xong cùng mã LK của KTV (cho DVBH)
+
+- Yêu cầu (chủ hệ thống, bên DVBH): "danh sách DDH- và DH- đề xuất hiện thêm cả các đơn cùng mã linh kiện của chính ktv đang xử lý".
+- Đã làm: `GET /api/partner/v1/case-timeline` thêm `ktv=<ma_ktv,..>&ma_lk=<mã>` (tuỳ chọn) → gộp thêm ≤ 30 đơn CHƯA XONG cùng mã LK mà KTV đó là người nhận
+  hàng (`ktv_lien_he` email_dang_nhap + gmail → `dat_don_hang.nguoi_nhan_hang`): không phải trả hàng, không từ chối / huỷ, phiếu xuất chưa KTV nhận / trừ kho /
+  kho kết thúc / huỷ; 180 ngày gần nhất. DVBH dùng cho ô gợi ý mã đơn khi giải trình thiếu linh kiện.
+- Kiểm thử: typecheck backend; chạy câu SQL trên D1 thật (chỉ đọc): KTV thanhlv.trambhptdv-hcm (email chỉ ở cột `gmail`) → 13 đơn chưa xong (bỏ lọc mã LK),
+  mã 2008010460 → 0 đơn (đúng thực tế), ~545 dòng đọc.

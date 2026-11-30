@@ -35,7 +35,10 @@ partnerApi.get("/v1/case-timeline", async (c) => {
   // ma_don (tuy chon, 2026-11-26): "DDH-000123,DDH-000456" - ma don DVBH ghi trong giai trinh, gop them vao ket qua
   // du don khong gan ma ca. Chi nhan dung dang DDH-<so>, toi da 20 ma.
   const maDon = [...new Set((c.req.query("ma_don") ?? "").toUpperCase().match(/DDH-\d{3,}/g) ?? [])].slice(0, 20);
-  const result = await buildCaseTimeline(c.env.DB, caseId, maDon);
+  // ktv + ma_lk (tuy chon, 2026-11-30 - DVBH v1.681): "ma_ktv1,ma_ktv2" + ma LK - them don chua xong cung ma LK cua KTV (xem buildCaseTimeline).
+  const ktv = [...new Set((c.req.query("ktv") ?? "").split(",").map((x) => x.trim()).filter(Boolean))].slice(0, 5);
+  const maLk = (c.req.query("ma_lk") ?? "").trim().slice(0, 64);
+  const result = await buildCaseTimeline(c.env.DB, caseId, maDon, ktv.length && maLk ? { ktv, maLk } : null);
   return c.json(result);
 });
 
