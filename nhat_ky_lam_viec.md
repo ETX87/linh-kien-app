@@ -902,3 +902,10 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   23 đơn đang kẹt (gồm DDH-005250).
 - Việc còn dở: chưa gọi `POST /api/phieu-xuat-kho/tao-phieu-cho-don-cho` trên production để dọn 23 đơn cũ; chưa thêm nút bấm ở giao diện Admin
   (hiện chỉ gọi API trực tiếp).
+
+## 02/12/2026 — v1.585: Kết quả dọn đơn kẹt chưa vào phiếu trên production
+
+- Sau deploy, Admin đăng nhập app → gọi `POST /api/phieu-xuat-kho/tao-phieu-cho-don-cho` 1 lần: 18 đơn (5 đơn trong 23 đã được xử lý tay trước
+  đó, gồm DDH-005250 → PMH-003515) vào 12 phiếu mới "Đang tạo phiếu": PMH-003531…003537, PCN-003538…003542 (phiếu công nợ / hỗ trợ 0đ tiền = 0).
+- Kiểm tra sau chạy: còn 0 đơn "TN đã duyệt" / "Chờ thanh toán" (mua / công nợ) không có phiếu.
+- Lưu ý: kết quả trả về của endpoint chỉ liệt kê phiếu CUỐI mỗi nhóm người nhận (một người nhận tách nhiều nhóm phiếu thì thiếu tên phiếu đầu).
