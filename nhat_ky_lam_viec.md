@@ -929,3 +929,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   trùng người nhận. Nút hiện đúng ở cả 2 màn chi tiết. Typecheck + build qua.
 - Phát hiện phụ (không sửa): dữ liệu thử local có vi phạm trạng thái cũ "Da go the" làm khung cảnh báo vi phạm trong chi tiết đơn lỗi hiển thị —
   production chỉ có 3 trạng thái hợp lệ nên không bị; đã sửa dữ liệu local.
+- Kết quả production (sau deploy v1.586): Admin gọi đổi cả phiếu đặt AD-004195 → 16/16 đơn DDH-009995…DDH-010010 sang "(NS-753) KTV PTDV - Dương
+  Minh Sang"; trạng thái giữ "Chờ kho xác nhận", khu vực vẫn PTDV_MN, phiếu đặt AD-004195 đổi người nhận theo, 16 dòng lịch sử trả hàng.
