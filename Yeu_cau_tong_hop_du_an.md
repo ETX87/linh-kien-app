@@ -285,6 +285,9 @@ liệu nào sau đó — liệt kê lại để bạn quyết định, tôi khô
    nghiệp vụ (`Nguồn #5`, mục 7): GS có thực sự có thể đóng vai người nhận hàng, tự thực hiện các
    bước như KTV (chuyển tiền, xác nhận nhận hàng) hay không? Chưa thấy câu trả lời trực tiếp ở tài
    liệu nào sau đó. => GS có quyền đặt hàng cho bản thân. triển khai như ktv.
+   Chọn nhầm người nhận (vd GS trả hàng dự trữ của KTV đã nghỉ nhưng để mặc định chính mình, AD-004195 ngày 02/12/2026) →
+   **Admin sửa bằng nút "Đổi người nhận"** ở chi tiết đơn (v1.586, chốt 02/12/2026: *"thêm chức năng cho admin đổi người nhận hàng bị sai"*);
+   tài khoản đã khoá chỉ nhận được đơn trả hàng.
 3. **Module tra cứu BOM riêng** (Admin import định kỳ từ Excel) — đã chốt là cần có (`2. Giải
    đáp...`, điểm 15), nhưng tôi chưa xác minh module này có tồn tại đúng như mô tả trong code hiện
    tại hay chưa. => hiện tại chưa xây

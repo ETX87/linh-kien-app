@@ -909,3 +909,23 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   đó, gồm DDH-005250 → PMH-003515) vào 12 phiếu mới "Đang tạo phiếu": PMH-003531…003537, PCN-003538…003542 (phiếu công nợ / hỗ trợ 0đ tiền = 0).
 - Kiểm tra sau chạy: còn 0 đơn "TN đã duyệt" / "Chờ thanh toán" (mua / công nợ) không có phiếu.
 - Lưu ý: kết quả trả về của endpoint chỉ liệt kê phiếu CUỐI mỗi nhóm người nhận (một người nhận tách nhiều nhóm phiếu thì thiếu tên phiếu đầu).
+
+## 02/12/2026 — v1.586: Admin đổi người nhận hàng bị chọn sai
+
+- Yêu cầu nguyên văn (kèm ảnh 16 đơn DDH-009995…DDH-010010 người nhận "(NS-848) Trưởng phòng kinh doanh - Hoàng Ngọc Nhất Tâm"): "1. thêm chức
+  năng cho admin đổi người nhận hàng bị sai. 2. sửa tất cả các đơn này sang người nhận hàng là "(NS-753) KTV PTDV - Dương Minh Sang"".
+- Tra cứu: 16 đơn cùng phiếu đặt AD-004195, đều TRẢ HÀNG DỮ TRỮ, "Chờ kho xác nhận", chưa vào phiếu, không có tiền. Trưởng phòng (vai trò Giám sát)
+  tạo đơn để mặc định người nhận là chính mình. Tài khoản của KTV Dương Minh Sang đang BỊ KHOÁ (đã nghỉ — trả tồn dự trữ thay). Trước đây chỉ có
+  "Gán KH lẻ" đổi được người nhận (riêng đơn tài khoản nhóm KH lẻ).
+- Đã làm: `POST /api/dat-mua-lk/don-hang/doi-nguoi-nhan` (chỉ Admin, bắt buộc lý do, tuỳ chọn `ca_phieu_dat` đổi mọi đơn cùng phiếu đặt đang
+  ghi cùng người nhận, kết quả từng đơn) + nút "Đổi người nhận" (component `DoiNguoiNhanDon.tsx`) ở chi tiết đơn mua / công nợ và đơn trả hàng.
+  Chặn: đơn đã đóng, đơn đồng bộ app khác, đơn giữ tiền đã thanh toán, TRỪ CÔNG NỢ, phiếu đã gửi Kế toán / Kế toán đã duyệt tiền; tài khoản khoá
+  chỉ cho đơn trả hàng; đơn công nợ cần Mã MISA. Đơn trong phiếu "Đang tạo phiếu" → gỡ khỏi phiếu người cũ, vào phiếu mới riêng của người mới.
+  Khu vực đơn tự tính lại (trigger sẵn có); đơn mua / công nợ chưa vào phiếu mà đổi khu vực → xét lại tồn kho. Phiếu đặt đổi người nhận khi mọi
+  đơn của nó đã sang người mới. Bổ sung bản dịch EN/ID cho các câu mới.
+- Kiểm thử (local, đăng nhập Admin): đổi đơn mua DDH-000121 đang ở phiếu PMH-000022 → vào PMH-000035 của người mới, khu vực tự đổi, lịch sử đơn +
+  lịch sử phiếu cũ đúng; KTV đã khoá không có trong danh sách khi đổi đơn mua; đổi cả phiếu đặt DEMO-PD-01 (7 đơn trả hàng) sang KTV khoá → 2 đơn
+  đổi được, 5 đơn bị chặn đúng lý do (đã đóng / phiếu đã gửi Kế toán); chặn thiếu lý do, người nhận không tồn tại, đơn mua sang tài khoản khoá,
+  trùng người nhận. Nút hiện đúng ở cả 2 màn chi tiết. Typecheck + build qua.
+- Phát hiện phụ (không sửa): dữ liệu thử local có vi phạm trạng thái cũ "Da go the" làm khung cảnh báo vi phạm trong chi tiết đơn lỗi hiển thị —
+  production chỉ có 3 trạng thái hợp lệ nên không bị; đã sửa dữ liệu local.

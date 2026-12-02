@@ -1827,3 +1827,25 @@ khác đang mở — tránh ảnh hưởng phiếu người khác đang xử lý
 
 Việc còn dở (ghi ở `nhat_ky_lam_viec.md` 02/12/2026): chưa gọi endpoint dọn 1 lần trên production để xử lý 23 đơn cũ (gồm DDH-005250); FE chưa
 có nút bấm cho endpoint này (hiện chỉ gọi API trực tiếp, vd `curl`/Postman đã đăng nhập Admin).
+
+## 02/12/2026 — v1.586: Admin đổi người nhận hàng (`POST /api/dat-mua-lk/don-hang/doi-nguoi-nhan`)
+
+Yêu cầu: "thêm chức năng cho admin đổi người nhận hàng bị sai" (16 đơn trả hàng dự trữ AD-004195 ghi nhầm người nhận là chính Trưởng phòng, cần
+sang KTV đã nghỉ — tài khoản bị khoá). Route ở `routes/datMuaLinhKien.ts` ngay sau `PATCH /don-hang/:id/khu-vuc`; FE `datMuaLinhKien/DoiNguoiNhanDon.tsx`
+gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đơn mua / công nợ) và `TraHangTab.tsx` (chi tiết đơn trả hàng), chỉ hiện khi `isAdmin`.
+
+- Body `{ don_hang_id, nguoi_nhan_moi, ly_do, ca_phieu_dat? }`; `ca_phieu_dat` = mọi đơn cùng `phieu_dat_id` đang có CÙNG `nguoi_nhan_hang` với đơn gốc.
+  Trả `{ ok, so_doi, ket_qua: [{ id, ok, loi?, phieu_moi? }] }` — từng đơn xử lý riêng, đơn lỗi không chặn đơn khác.
+- Mã chặn từng đơn: `DA_LA_NGUOI_NHAN_NAY`, `DON_DA_DONG`, `DON_DONG_BO_APP_KHAC` (`nguon_ngoai` — trigger khoá sẽ âm thầm bỏ UPDATE), `DON_DANG_GIU_TIEN`
+  (`tien_da_tra > 0`, tiền thuộc quỹ người cũ), `DON_TRU_CONG_NO` (trừ tồn KTV cũ), `PHIEU_DA_GUI_KE_TOAN` (phiếu khác "Dang tao phieu"),
+  `PHIEU_DA_DUYET_TIEN` (`trang_thai_chuyen_tien = 'TN da duyet'`), `NGUOI_NHAN_HANG_DA_TAT` (tài khoản khoá + đơn không phải trả hàng),
+  `KTV_CHUA_CO_MA_MISA` (đơn công nợ, dùng `nguoiNhanChuaCoMaMisa`), `STATE_CHANGED` (CAS `version` + `nguoi_nhan_hang`). Lỗi cả request: `THIEU_LY_DO`,
+  `NGUOI_NHAN_KHONG_TON_TAI` (không có trong `users` hoặc chưa duyệt), `FORBIDDEN_ROLE`.
+- Ghi: UPDATE `nguoi_nhan_hang` + `version` (CAS) và log cùng batch — `tra_hang_log` cho đơn trả hàng, `dat_don_hang_log` cho đơn khác, trạng thái giữ
+  nguyên, ghi chú "Admin đổi người nhận hàng: <tên cũ> → <tên mới> — <lý do>". Trigger `trg_ddh_khu_vuc_u` tự tính lại `khu_vuc_ma`.
+- Đơn đang trong phiếu (`phieu_xuat_kho_dong`, phiếu không "Ke toan huy") → `goDonKhoiPxk(..., huyPhieuNeuTrong=true, giuTien=false)` rồi nếu còn
+  "TN da duyet" / "Cho thanh toan" (trả hàng: "TN da duyet") → `bundleAutoApprovedIntoPxk(..., { boQuaPxk, luonTaoMoi: true })` vào phiếu mới của người mới.
+  Đơn mua / công nợ chưa vào phiếu mà khu vực hiệu lực đổi → `xetLaiTonKhiDoiKhuVuc`. Sau cùng `taiTinhPxkMoCuaKtv` cho người cũ + người mới;
+  `phieu_dat.nguoi_nhan_hang` đổi khi không còn đơn nào của phiếu đặt ghi người khác.
+- FE: danh sách người nhận lấy `/dat-mua-lk/nguoi-nhan-hang-kha-dung` (cùng query key với `useKtvDisplayMap`); đơn trả hàng hiện cả tài khoản khoá
+  (nhãn "(đã khoá)"), đơn khác lọc bỏ. Toast nêu số đơn đổi, phiếu mới, đơn không đổi + lý do.

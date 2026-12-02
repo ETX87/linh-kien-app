@@ -31,6 +31,7 @@ import { doiNguoiThanhTen, usePersonDirectory } from "../../lib/personDisplay";
 import { t } from "../../i18n";
 import { baoLoiTaiAnh, canhBaoHanMucAnh, type HanMucAnh } from "../../lib/hanMucAnh";
 import { DoiKhuVucDon } from "./KhoXuat";
+import { DoiNguoiNhanDon } from "./DoiNguoiNhanDon";
 import { useAuth } from "../../auth/AuthContext";
 import { useLocCot, LocCotButton, LocCotBar, type LocCotCfg } from "../../components/ui/LocCot";
 import { LocNgayTao, chipNgayTao } from "./LocNgayTao";
@@ -1652,6 +1653,7 @@ export function TraHangDetailModal({
               <KvRow label={t("Người nhận hàng")}>
                 <NguoiNhan>{formatNguoiDisplay(d.nguoi_nhan_hang, ktvDisplayMap)}</NguoiNhan>
                 {isDonTaoHo(d) && <span className="ml-1.5"><Badge tone="neutral">{t("Đơn tạo hộ")}</Badge></span>}
+                {isAdmin && <span className="ml-1.5"><DoiNguoiNhanDon don={d} addToast={addToast} onDone={invalidate} /></span>}
               </KvRow>
             )}
             <KvRow label={t("Ngày tạo")}>{fmtDateTime(d.ngay_tao)}</KvRow>

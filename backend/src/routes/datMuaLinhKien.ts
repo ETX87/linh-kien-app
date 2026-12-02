@@ -4749,6 +4749,113 @@ datMuaLinhKien.patch("/don-hang/:id/khu-vuc", async (c) => {
   return c.json({ ok: true, khu_vuc_chon: moi, tu_duyet: xet.tuDuyet.length > 0, cho_hang: xet.choHang.length > 0 });
 });
 
+// POST /api/dat-mua-lk/don-hang/doi-nguoi-nhan - { don_hang_id, nguoi_nhan_moi, ly_do, ca_phieu_dat? } (v1.586, 2026-12-02 - "thêm chức năng
+// cho admin đổi người nhận hàng bị sai"; vd AD-004195: Truong phong tra hang du tru cua KTV da nghi nhung chon nham chinh minh la nguoi nhan).
+// CHI Admin. ca_phieu_dat = doi luon moi don CUNG phieu dat dang ghi CUNG nguoi nhan cu. Tung don xu ly rieng, tra ket qua tung don.
+// Chan: don da dong / dong bo app khac (trigger khoa) / dang giu tien da thanh toan (tien la cua chu quy cu) / TRỪ CÔNG NỢ (tru ton KTV cu) /
+// phieu chua don da gui Ke toan hoac Ke toan da duyet tien. Don trong phieu "Dang tao phieu" -> go khoi phieu nguoi cu (tien thua ve quy
+// nguoi cu) roi vao PHIEU MOI rieng cua nguoi moi. Khu vuc don tu tinh lai theo nguoi moi (trigger trg_ddh_khu_vuc_u). Tai khoan da khoa
+// chi nhan duoc don TRA HANG (tra hang ton cua KTV da nghi); don mua / cong no giong luc tao don (NGUOI_NHAN_HANG_DA_TAT, Ma MISA).
+datMuaLinhKien.post("/don-hang/doi-nguoi-nhan", async (c) => {
+  const user = c.get("user");
+  if (user.vai_tro !== "Admin") return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const body = await c.req.json<{ don_hang_id?: string; nguoi_nhan_moi?: string; ly_do?: string; ca_phieu_dat?: boolean }>().catch(() => null);
+  const donId = body?.don_hang_id?.trim();
+  const moi = body?.nguoi_nhan_moi?.trim().toLowerCase();
+  const lyDo = body?.ly_do?.trim().slice(0, 500);
+  if (!donId || !moi) return c.json({ error: "INVALID_BODY" }, 400);
+  if (!lyDo) return c.json({ error: "THIEU_LY_DO" }, 400);
+  const nguoiMoi = await c.env.DB.prepare("SELECT email, bi_khoa, trang_thai_duyet FROM users WHERE email = ?")
+    .bind(moi).first<{ email: string; bi_khoa: number; trang_thai_duyet: string }>();
+  if (!nguoiMoi || nguoiMoi.trang_thai_duyet !== "Da duyet") return c.json({ error: "NGUOI_NHAN_KHONG_TON_TAI" }, 400);
+
+  const goc = await c.env.DB.prepare("SELECT phieu_dat_id, nguoi_nhan_hang FROM dat_don_hang WHERE id = ?")
+    .bind(donId).first<{ phieu_dat_id: string; nguoi_nhan_hang: string | null }>();
+  if (!goc) return c.json({ error: "NOT_FOUND" }, 404);
+  const { results: dsDon } = await c.env.DB.prepare(
+    `SELECT ddh.id, ddh.phieu_dat_id, ddh.nguoi_nhan_hang, ddh.trang_thai_hien_tai AS trang_thai, ddh.loai_don, ddh.loai_de_xuat, ddh.version,
+            COALESCE(ddh.tien_da_tra, 0) AS tien_da_tra, ddh.nguon_ngoai, COALESCE(ddh.khu_vuc_chon, ddh.khu_vuc_ma) AS kv,
+            p.id AS pxk_id, p.trang_thai_hien_tai AS pxk_tt, p.trang_thai_chuyen_tien AS pxk_ctt
+     FROM dat_don_hang ddh
+     LEFT JOIN phieu_xuat_kho_dong pd ON pd.dat_don_hang_id = ddh.id
+     LEFT JOIN phieu_xuat_kho p ON p.id = pd.phieu_xuat_kho_id AND COALESCE(p.trang_thai_hien_tai, '') != 'Ke toan huy'
+     WHERE ${body?.ca_phieu_dat ? "ddh.phieu_dat_id = ? AND ddh.nguoi_nhan_hang IS ?" : "ddh.id = ?"}
+     ORDER BY ddh.id`,
+  )
+    .bind(...(body?.ca_phieu_dat ? [goc.phieu_dat_id, goc.nguoi_nhan_hang] : [donId]))
+    .all<{
+      id: string; phieu_dat_id: string; nguoi_nhan_hang: string | null; trang_thai: string | null; loai_don: string; loai_de_xuat: string | null;
+      version: number; tien_da_tra: number; nguon_ngoai: string | null; kv: string | null; pxk_id: string | null; pxk_tt: string | null; pxk_ctt: string | null;
+    }>();
+
+  const ten = await tenNguoiMap(c.env.DB, [moi, ...dsDon.map((d) => d.nguoi_nhan_hang ?? "")]);
+  const ketQua: { id: string; ok: boolean; loi?: string; phieu_moi?: string | null }[] = [];
+  const nguoiCu = new Set<string>();
+  for (const d of dsDon) {
+    const loi =
+      d.nguoi_nhan_hang === moi ? "DA_LA_NGUOI_NHAN_NAY"
+      : ["TN tu choi", "Tu choi", "Da huy"].includes(d.trang_thai ?? "") ? "DON_DA_DONG"
+      : d.nguon_ngoai ? "DON_DONG_BO_APP_KHAC"
+      : d.tien_da_tra > 0 ? "DON_DANG_GIU_TIEN"
+      : laTruCongNo(d.loai_de_xuat) ? "DON_TRU_CONG_NO"
+      : d.pxk_id && d.pxk_tt !== "Dang tao phieu" ? "PHIEU_DA_GUI_KE_TOAN"
+      : d.pxk_id && d.pxk_ctt === "TN da duyet" ? "PHIEU_DA_DUYET_TIEN"
+      : nguoiMoi.bi_khoa && d.loai_don !== "tra_hang" ? "NGUOI_NHAN_HANG_DA_TAT"
+      : d.loai_don === "cong_no" && (await nguoiNhanChuaCoMaMisa(c.env.DB, moi)) ? "KTV_CHUA_CO_MA_MISA"
+      : null;
+    if (loi) {
+      ketQua.push({ id: d.id, ok: false, loi });
+      continue;
+    }
+    const now = nowVN();
+    const ghiChu = `Admin đổi người nhận hàng: ${ten.get(d.nguoi_nhan_hang ?? "") ?? d.nguoi_nhan_hang ?? "—"} → ${ten.get(moi) ?? moi} — ${lyDo}`;
+    const bangLog = d.loai_don === "tra_hang" ? "tra_hang_log" : "dat_don_hang_log";
+    const [cas] = await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE dat_don_hang SET nguoi_nhan_hang = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ? AND nguoi_nhan_hang IS ?")
+        .bind(moi, now, d.id, d.version, d.nguoi_nhan_hang),
+      c.env.DB.prepare(`INSERT INTO ${bangLog} (dat_don_hang_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) SELECT id, trang_thai_hien_tai, ?, ?, ? FROM dat_don_hang WHERE id = ? AND nguoi_nhan_hang = ?`)
+        .bind(user.email, now, ghiChu, d.id, moi),
+    ]);
+    if (!cas.meta.changes) {
+      ketQua.push({ id: d.id, ok: false, loi: "STATE_CHANGED" });
+      continue;
+    }
+    if (d.nguoi_nhan_hang) nguoiCu.add(d.nguoi_nhan_hang);
+    let phieuMoi: string | null = null;
+    // Phieu cu la cua nguoi nhan cu -> go don ra (tien thua ve quy nguoi cu), vao phieu moi rieng cua nguoi moi.
+    if (d.pxk_id) {
+      const go = await goDonKhoiPxk(c.env.DB, d.pxk_id, d.id, user.email, "Đổi người nhận hàng, gỡ đơn", ghiChu, true, false);
+      if (go.hoanQuy > 0) c.executionCtx.waitUntil(thongBaoHoanQuyPhieuHuy(c.env, c.env.DB, d.pxk_id, go.hoanQuy));
+      const vaoPhieu = d.loai_don === "tra_hang" ? d.trang_thai === "TN da duyet" : d.trang_thai === "TN da duyet" || d.trang_thai === "Cho thanh toan";
+      if (vaoPhieu) {
+        phieuMoi = await bundleAutoApprovedIntoPxk(c.env, c.env.DB, user.email, moi, d.loai_don as "mua" | "cong_no" | "tra_hang",
+          [{ donHangId: d.id, soTien: 0 }], { boQuaPxk: d.pxk_id, luonTaoMoi: true });
+      }
+    } else if (d.loai_don !== "tra_hang") {
+      // Khu vuc tu tinh doi theo nguoi moi -> xet lai ton kho nhu doi khu vuc (don chua vao phieu).
+      const kvSau = await c.env.DB.prepare("SELECT COALESCE(khu_vuc_chon, khu_vuc_ma) AS kv FROM dat_don_hang WHERE id = ?").bind(d.id).first<{ kv: string | null }>();
+      if (kvSau?.kv !== d.kv) {
+        await xetLaiTonKhiDoiKhuVuc(c.env, c.env.DB, [d.id], user.email, `đổi người nhận hàng, khu vực ${d.kv ?? "?"} → ${kvSau?.kv ?? "?"}`, (p) => c.executionCtx.waitUntil(p));
+      }
+    }
+    ketQua.push({ id: d.id, ok: true, phieu_moi: phieuMoi });
+  }
+
+  const daDoi = ketQua.filter((k) => k.ok);
+  if (daDoi.length) {
+    // Tong ngay / chiet khau cua ca 2 ben doi -> tinh lai phieu dang mo.
+    for (const e of nguoiCu) await taiTinhPxkMoCuaKtv(c.env.DB, e, user.email);
+    await taiTinhPxkMoCuaKtv(c.env.DB, moi, user.email);
+    // Phieu dat: moi don con lai deu da sang nguoi moi -> doi luon nguoi nhan cua phieu dat.
+    await c.env.DB.prepare(
+      `UPDATE phieu_dat SET nguoi_nhan_hang = ?, updated_at = ? WHERE id = ?
+         AND NOT EXISTS (SELECT 1 FROM dat_don_hang d WHERE d.phieu_dat_id = phieu_dat.id AND d.nguoi_nhan_hang IS NOT ?)`,
+    ).bind(moi, nowVN(), goc.phieu_dat_id, moi).run();
+    c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  }
+  return c.json({ ok: daDoi.length > 0, so_doi: daDoi.length, ket_qua: ketQua });
+});
+
 // POST /api/dat-mua-lk/don-hang/bulk-log - { ids, hanh_dong, ly_do_cham_id?, ghi_chu? } xu ly hang
 // loat nhieu DONG don hang cung luc (luon la dat_don_hang id - CHOT 2026-08-15: bo nhanh mo rong
 // "phieu_dat id -> toan bo dong con", khong con khai niem phieu de truyen vao nua, xem migration

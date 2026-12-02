@@ -75,6 +75,7 @@ import { t } from "../../i18n";
 import { LocNgayTao, chipNgayTao } from "./LocNgayTao";
 import { LyDoTrangThaiDon, tomTatLyDo } from "./LyDoTrangThai";
 import { DoiKhuVucDon } from "./KhoXuat";
+import { DoiNguoiNhanDon } from "./DoiNguoiNhanDon";
 
 // FIX (ra soat "logic sai theo vai tro" 2026-08-31): KTV/Ve tinh khong co tab "Phieu xuat kho" rieng
 // (chi Tac nghiep/Kho/Ke toan/Giam sat moi thay, xem canXemPxkTab o DatMuaLinhKienModule.tsx) - theo
@@ -1225,6 +1226,7 @@ export function DonHangDetailModal({
                     }}
                   />
                 )}
+                {isAdmin && <DoiNguoiNhanDon don={d} addToast={addToast} onDone={invalidate} />}
               </span>
             </KvRow>
             <KvRow label={t("Ngày tạo")}>{fmtDateTime(d.ngay_tao)}</KvRow>

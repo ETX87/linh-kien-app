@@ -76,6 +76,12 @@ duy nhất tính tiền (`tinhToanPxk`), form tạo đơn có bản sao để xe
   phiếu (gỡ tay qua `DELETE /phieu-xuat-kho/:id/dong/:donHangId`, đổi loại đề xuất làm đổi loại đơn Mua↔Công nợ↔Trả hàng) đều tự vào **PHIẾU MỚI RIÊNG**
   ngay (không chờ ai gộp tay, không gộp vào phiếu khác đang xử lý — `luonTaoMoi` ở `lib/pxkAutoBundle.ts`). Admin có nút dọn 1 lần
   `POST /api/phieu-xuat-kho/tao-phieu-cho-don-cho` cho các đơn còn kẹt từ trước (không chạy định kỳ).
+- **Admin đổi người nhận hàng bị chọn sai (v1.586)**: nút "Đổi người nhận" cạnh dòng Người nhận hàng ở chi tiết đơn (mua / công nợ / trả hàng),
+  chỉ Admin; bắt buộc lý do; tuỳ chọn đổi luôn mọi đơn cùng phiếu đặt đang ghi cùng người nhận. Không đổi được: đơn đã đóng, đơn đồng bộ app khác,
+  đơn đang giữ tiền đã thanh toán, đơn TRỪ CÔNG NỢ, phiếu chứa đơn đã gửi Kế toán hoặc Kế toán đã duyệt tiền. Đơn trong phiếu "Đang tạo phiếu"
+  → tự gỡ khỏi phiếu người cũ (tiền thừa về quỹ người cũ) và vào phiếu mới riêng của người mới. Khu vực đơn tự tính lại theo người mới (đơn mua /
+  công nợ chưa vào phiếu đổi khu vực thì xét lại tồn kho như đổi khu vực). Tài khoản đã khoá chỉ nhận được đơn trả hàng (trả tồn của KTV đã nghỉ);
+  đơn công nợ cần người nhận có Mã MISA. Lịch sử đơn ghi "Admin đổi người nhận hàng: A → B — lý do".
 
 ## 6. Thiếu hàng
 
