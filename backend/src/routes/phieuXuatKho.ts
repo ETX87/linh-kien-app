@@ -23,7 +23,7 @@ import { taiTinhPxk, taiTinhPxkMoCuaKtv, tinhToanPxk, laTruCongNo, laTraHangSuaC
 import { TIEN_DON_DOI_TAC_SQL } from "../lib/congNoDoiTac";
 import { khoaQuy } from "../lib/quyKhoa";
 import { nhomLoaiDeXuat, nhomPhieu, nhomPhieuSql, phieuCungNhomSql, nhomHoaDonSql } from "../lib/nhomLoaiDeXuat";
-import { bundleAutoApprovedIntoPxk } from "../lib/pxkAutoBundle";
+import { bundleAutoApprovedIntoPxk, taoPhieuChoDonChoTuTach } from "../lib/pxkAutoBundle";
 import { tachDonTrongPhieu } from "../lib/tachDon";
 import { tienBiBotPxk } from "../lib/tienBiBot";
 import { laVanPhong, danhDauVanPhongTacDong, huyPxkNeuTrong, lenhMangTienDon } from "../lib/pxkTuHuy";
@@ -804,6 +804,18 @@ phieuXuatKho.post("/loai-chiet-khau/gan-lai", async (c) => {
   for (const r of results) await ganLoaiChietKhauChoPxk(c.env.DB, r.id, false, false);
   if (results.length) c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true, so_phieu: results.length });
+});
+
+// POST /api/phieu-xuat-kho/tao-phieu-cho-don-cho - Admin, bam tay khi can (het vai tro TN - chot 2026-12-02): gom cac don
+// "TN da duyet" / "Cho thanh toan" (mua/cong_no) dang KHONG o trong phieu nao (ma_xuat_kho IS NULL - vi du bi go tay khoi
+// phieu ma khong ai them lai) vao PHIEU MOI rieng theo (nguoi nhan hang, loai don, ...). Xem lib/pxkAutoBundle.ts
+// taoPhieuChoDonChoTuTach(). Khong anh huong don dang nam trong 1 phieu nao do.
+phieuXuatKho.post("/tao-phieu-cho-don-cho", async (c) => {
+  const user = c.get("user");
+  if (user.vai_tro !== "Admin") return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const { donDaXuLy, phieuTao } = await taoPhieuChoDonChoTuTach(c.env, c.env.DB, user.email);
+  if (phieuTao.length) c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json({ ok: true, so_don: donDaXuLy.length, so_phieu: phieuTao.length, don: donDaXuLy, phieu: phieuTao });
 });
 
 // POST /api/phieu-xuat-kho/tinh-lai-tien-dang-mo - Admin, chay 1 lan sau khi doi cong thuc tinh tien
@@ -1862,23 +1874,22 @@ phieuXuatKho.delete("/:id/dong/:donHangId", async (c) => {
   // Dong vua go ra thanh "chua vao PXK" -> gan lai loai chiet khau theo tong ngay (chot 2026-09-28).
   const pxkNhan = await c.env.DB.prepare("SELECT nguoi_nhan_hang FROM phieu_xuat_kho WHERE id = ?").bind(id).first<{ nguoi_nhan_hang: string | null }>();
   await taiTinhPxkMoCuaKtv(c.env.DB, pxkNhan?.nguoi_nhan_hang, user.email, id);
-  // Don DA THANH TOAN (mang tien theo) va van "TN da duyet" -> tu vao phieu RIENG (sua 2026-10-29, DDH-003687 bo khoi PMH-001393 nam
-  // "Chờ tạo phiếu" giu 1.294.000đ ma khong ai thay): cung quy tac don da thanh toan cua bundleAutoApprovedIntoPxk (v1.411) - chi gop vao
-  // phieu Ke toan da duyet tien KHAC phieu vua bo, khong co thi tao phieu moi.
+  // Don roi phieu nhung van "TN da duyet" -> khong con ai (het vai tro TN) bo sung lai thu cong -> tu vao PHIEU MOI RIENG ngay
+  // (chot 2026-12-02, mo rong tu sua 2026-10-29 DDH-003687 "bo khoi PMH-001393 nam 'Chờ tạo phiếu' giu 1.294.000đ ma khong ai
+  // thay" - truoc day CHI ap dung khi mang tien theo (tienMangTheo > 0); don KHONG mang tien (DDH-005250, ...) van bi ket y
+  // het). luonTaoMoi: luon tao phieu moi, khong gop vao phieu khac dang mo (xem lib/pxkAutoBundle.ts).
   let phieuMoi: string | null = null;
-  if (tienMangTheo > 0) {
-    const d = await c.env.DB.prepare("SELECT trang_thai_hien_tai, nguoi_nhan_hang, loai_don FROM dat_don_hang WHERE id = ?")
-      .bind(donHangId).first<{ trang_thai_hien_tai: string; nguoi_nhan_hang: string; loai_don: "mua" | "cong_no" | "tra_hang" }>();
-    if (d?.trang_thai_hien_tai === "TN da duyet" && d.loai_don !== "tra_hang") {
-      phieuMoi = await bundleAutoApprovedIntoPxk(c.env, c.env.DB, user.email, d.nguoi_nhan_hang, d.loai_don, [{ donHangId, soTien: 0 }], { boQuaPxk: id });
-      // Vet o phieu cu: don da sang phieu nao (v1.434 - "đơn ddh-12121 tại phiếu mới tại PMH-23213 mang theo tiền đã mua"; FE gop chung
-      // voi dong "bỏ đơn" + "tự tính lại" thanh 1 muc, ma don / ma phieu bam duoc).
-      if (phieuMoi) {
-        await c.env.DB.prepare("INSERT INTO phieu_xuat_kho_log (phieu_xuat_kho_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)")
-          .bind(id, "Da xoa don khoi phieu", user.email, nowVN(),
-            `Đơn ${donHangId} đã vào phiếu ${phieuMoi}, mang theo ${tienMangTheo.toLocaleString("vi-VN")}đ đã thanh toán`)
-          .run();
-      }
+  const d = await c.env.DB.prepare("SELECT trang_thai_hien_tai, nguoi_nhan_hang, loai_don FROM dat_don_hang WHERE id = ?")
+    .bind(donHangId).first<{ trang_thai_hien_tai: string; nguoi_nhan_hang: string; loai_don: "mua" | "cong_no" | "tra_hang" }>();
+  if (d && (d.trang_thai_hien_tai === "TN da duyet" || d.trang_thai_hien_tai === "Cho thanh toan") && d.loai_don !== "tra_hang") {
+    phieuMoi = await bundleAutoApprovedIntoPxk(c.env, c.env.DB, user.email, d.nguoi_nhan_hang, d.loai_don, [{ donHangId, soTien: 0 }], { boQuaPxk: id, luonTaoMoi: true });
+    // Vet o phieu cu: don da sang phieu nao (v1.434 - "đơn ddh-12121 tại phiếu mới tại PMH-23213 mang theo tiền đã mua"; FE gop chung
+    // voi dong "bỏ đơn" + "tự tính lại" thanh 1 muc, ma don / ma phieu bam duoc).
+    if (phieuMoi) {
+      await c.env.DB.prepare("INSERT INTO phieu_xuat_kho_log (phieu_xuat_kho_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, "Da xoa don khoi phieu", user.email, nowVN(),
+          `Đơn ${donHangId} đã vào phiếu ${phieuMoi}` + (tienMangTheo > 0 ? `, mang theo ${tienMangTheo.toLocaleString("vi-VN")}đ đã thanh toán` : ""))
+        .run();
     }
   }
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));

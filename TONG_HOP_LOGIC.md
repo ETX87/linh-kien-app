@@ -72,6 +72,10 @@ duy nhất tính tiền (`tinhToanPxk`), form tạo đơn có bản sao để xe
   đã trả đủ phiếu thì phiếu đóng luôn "Kế toán đã duyệt" (TN đẩy lại thì giữ "Chờ KTV chuyển").
 - Thêm / bớt / tách / chuyển đơn được tới khi Kế toán chốt; đẩy lùi từng bước có lý do; Kế toán duyệt nhanh hàng loạt.
 - OCR đọc số tiền ảnh chuyển khoản trên trình duyệt + đối soát ảnh nghi trùng — chỉ cảnh báo, không chặn.
+- **Đơn rời phiếu mà không ai gộp lại (v1.585, 02/12/2026 — hết vai trò TN thật sự)**: mọi đường làm đơn "TN đã duyệt" / "Chờ thanh toán" rời khỏi
+  phiếu (gỡ tay qua `DELETE /phieu-xuat-kho/:id/dong/:donHangId`, đổi loại đề xuất làm đổi loại đơn Mua↔Công nợ↔Trả hàng) đều tự vào **PHIẾU MỚI RIÊNG**
+  ngay (không chờ ai gộp tay, không gộp vào phiếu khác đang xử lý — `luonTaoMoi` ở `lib/pxkAutoBundle.ts`). Admin có nút dọn 1 lần
+  `POST /api/phieu-xuat-kho/tao-phieu-cho-don-cho` cho các đơn còn kẹt từ trước (không chạy định kỳ).
 
 ## 6. Thiếu hàng
 

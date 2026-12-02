@@ -5123,6 +5123,13 @@ datMuaLinhKien.patch("/don-hang/:id", async (c) => {
     } else if (goVinhDoiLoai) {
       const go = await goDonKhoiPxk(c.env.DB, existing.pxk_id!, id, user.email, "Đổi loại đề xuất, gỡ đơn", `${existing.loai_de_xuat ?? ""} → ${next.loai_de_xuat ?? ""}`, true);
       if (go.hoanQuy > 0) c.executionCtx.waitUntil(thongBaoHoanQuyPhieuHuy(c.env, c.env.DB, existing.pxk_id!, go.hoanQuy));
+      // FIX (2026-12-02 - het vai tro TN, khong ai gom lai thu cong): doi loai don lam don roi phieu cu, truoc day THIEU buoc
+      // gom lai nhu 2 nhanh tren (goTruocDoiKh / doiNhomHd) nen don ket lai "chua vao PXK nao" vo thoi han (vd DDH-005250).
+      // luonTaoMoi: phieu khac loai -> luon tao phieu MOI rieng, khong gop vao phieu dang mo khac.
+      const ttSau = await c.env.DB.prepare("SELECT trang_thai_hien_tai AS tt, loai_don FROM dat_don_hang WHERE id = ?").bind(id).first<{ tt: string; loai_don: string }>();
+      if (existing.nguoi_nhan_hang && (ttSau?.tt === "TN da duyet" || ttSau?.tt === "Cho thanh toan") && (ttSau.loai_don === "mua" || ttSau.loai_don === "cong_no")) {
+        await bundleAutoApprovedIntoPxk(c.env, c.env.DB, user.email, existing.nguoi_nhan_hang, ttSau.loai_don, [{ donHangId: id, soTien: 0 }], { boQuaPxk: existing.pxk_id!, luonTaoMoi: true });
+      }
     } else if (doiNhomHd && existing.pxk_id && existing.pxk_trang_thai === "Dang tao phieu") {
       // Doi hinh thuc hoa don -> roi phieu cu MANG THEO tien da tra, gom lai vao phieu dung nhom (phieu rieng theo hinh thuc hoa don).
       const go = await goDonKhoiPxk(

@@ -1795,3 +1795,35 @@ Yêu cầu: "Làm, đổi cả 4 app" + "sửa code để các app liên quan t�
 `components/BatLaiThongBao.tsx` (gắn 1 lần ở khung app) nhắc người dùng bật lại. Khoá bí mật mới: bản gốc kho etx87-khoa trước, Cloudflare sau.
 Muốn đổi khoá lần sau: sinh cặp mới → `dat-khoa <app> VAPID_SERVER_PRIVATE_KEY --chi-kho` → sửa `VAPID_SERVER_PUBLIC_KEY` trong `wrangler.jsonc`
 → commit → deploy → cài secret từ kho → xoá dòng đăng ký cũ (id ≤ id lớn nhất trước deploy). Người dùng mở app là tự đăng ký lại.
+
+## 02/12/2026 — v1.585: Đơn rời phiếu tự vào phiếu mới riêng (hết vai trò TN) — migration không đổi
+
+Bối cảnh: đơn DDH-005250 "TN đã duyệt" không có phiếu xuất kho nào — kiểm tra ra do (1) 12/11/2026 bị `DELETE /phieu-xuat-kho/:id/dong/:donHangId`
+gỡ tay khỏi PCN-002365 nhưng không mang tiền theo (`tienMangTheo = 0`) nên code (sửa 2026-10-29 cho DDH-003687) KHÔNG tự gộp lại — chỉ xử lý nhánh
+`tienMangTheo > 0`; (2) 13/11/2026 đổi loại đề xuất CÔNG NỢ → MUA HÀNG (đổi `loai_don`), nhánh `goVinhDoiLoai` (PATCH sửa đơn) gỡ đơn khỏi phiếu
+cũ nhưng THIẾU bước gộp lại (khác 2 nhánh tương tự `goTruocDoiKh` đổi KH chuyển khoản và `doiNhomHd` đổi hoá đơn — cả 2 đều CÓ gọi lại
+`bundleAutoApprovedIntoPxk`). Quét toàn hệ thống lúc đó: 23 đơn khác cùng cảnh, cũ nhất từ 12/10/2026 — không có cron nào tự dọn, chỉ có TN bấm
+tay "+ Tạo phiếu xuất kho" (không còn ai làm, xem comment `quyenHieuLuc`/`keToanLamThayTn` ở `middleware/loadUser.ts`, v1.334: Kế toán được làm
+thay TN nhưng thực tế không ai bấm).
+
+Người dùng chốt (hỏi qua `AskUserQuestion` trước khi code): (a) đơn đứng 1 mình sau khi rời phiếu → LUÔN tạo phiếu MỚI riêng (không gộp vào phiếu
+khác đang mở — tránh ảnh hưởng phiếu người khác đang xử lý); (b) xử lý NGAY lúc đơn rời phiếu (sửa tận gốc 2 điểm thiếu), KHÔNG thêm cron quét
+định kỳ.
+
+Đã sửa:
+- `lib/pxkAutoBundle.ts`: thêm `opts.luonTaoMoi` cho `bundleAutoApprovedIntoPxk` → `gomMotNhom` — khi `true`, bỏ qua bước `SELECT` tìm phiếu
+  "Dang tao phieu" cùng nhóm đang mở để gộp (biến `existing` luôn `null`), luôn tạo phiếu mới qua `nextSequentialId`. Ghi chú lý do tạo phiếu
+  thêm dòng riêng khi `luonTaoMoi`.
+- `routes/phieuXuatKho.ts` `DELETE /:id/dong/:donHangId`: bỏ điều kiện `if (tienMangTheo > 0)` quanh bước tự gộp lại — giờ LUÔN đọc lại trạng
+  thái đơn sau khi gỡ, nếu còn "TN da duyet"/"Cho thanh toan" + loại mua/cong_no thì gọi `bundleAutoApprovedIntoPxk(..., { boQuaPxk: id,
+  luonTaoMoi: true })`. Dòng log "Đã xoá đơn khỏi phiếu" chỉ thêm phần "mang theo Xđ đã thanh toán" khi `tienMangTheo > 0`.
+- `routes/datMuaLinhKien.ts` nhánh `goVinhDoiLoai` (PATCH sửa đơn, đổi `loai_don`): thêm đúng bước đọc `trang_thai_hien_tai` sau khi
+  `goDonKhoiPxk` rồi gọi `bundleAutoApprovedIntoPxk(..., { boQuaPxk: existing.pxk_id!, luonTaoMoi: true })` — giống pattern `goTruocDoiKh` /
+  `doiNhomHd` nhưng dùng `luonTaoMoi: true` theo quyết định (a).
+- `lib/pxkAutoBundle.ts` hàm mới `taoPhieuChoDonChoTuTach(env, db, actorEmail)`: quét MỌI đơn "TN da duyet"/"Cho thanh toan" (mua/cong_no) đang
+  `ma_xuat_kho IS NULL`, gom theo (`nguoi_nhan_hang`, `loai_don`) rồi gọi `bundleAutoApprovedIntoPxk({ luonTaoMoi: true })` theo từng nhóm — dùng
+  để dọn 1 LẦN các đơn cũ còn kẹt (không gọi định kỳ). Lộ ra qua `routes/phieuXuatKho.ts` `POST /api/phieu-xuat-kho/tao-phieu-cho-don-cho`
+  (Admin bấm tay).
+
+Việc còn dở (ghi ở `nhat_ky_lam_viec.md` 02/12/2026): chưa gọi endpoint dọn 1 lần trên production để xử lý 23 đơn cũ (gồm DDH-005250); FE chưa
+có nút bấm cho endpoint này (hiện chỉ gọi API trực tiếp, vd `curl`/Postman đã đăng nhập Admin).

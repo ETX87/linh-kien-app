@@ -48,7 +48,10 @@ export async function bundleAutoApprovedIntoPxk(
   // Phieu do tu ve "Cho KTV chuyen" so con thieu (taiTinhPxk), KTV chuyen bo sung roi Ke toan duyet lai. Chi nguoi tao don chon (POST /phieu-dat).
   // gopDonThieuHang (v1.578, 2026-11-27 - "cho ktv hoặc người đặt lựa chọn gộp chung 1 phiếu hay tách phiếu chứ không tự quyết"): nguoi tao chon GOP
   // -> don "Cho thanh toan" (kho thieu) KHONG tach phieu cho hang rieng, vao chung phieu voi don co hang (chuyen tien 1 lan, ca phieu cho hang ve).
-  opts: { boQuaPxk?: string; gopPhieuDaDuTien?: boolean; gopDonThieuHang?: boolean } = {},
+  // luonTaoMoi (chot 2026-12-02 - het vai tro TN, don bi tach rieng khoi 1 phieu khac (doi loai de xuat, bo tay khoi phieu...) ma khong con ai
+  // vao lai thu cong -> TAO PHIEU MOI RIENG cho dot gom nay, KHONG tim phieu "Dang tao phieu" dang mo de gop chung (tranh anh huong phieu nguoi
+  // khac dang xu ly); xem dungDonChoVaoPhieuRieng() - ham quet dep don cu bi ket.
+  opts: { boQuaPxk?: string; gopPhieuDaDuTien?: boolean; gopDonThieuHang?: boolean; luonTaoMoi?: boolean } = {},
 ): Promise<string | null> {
   if (lines.length === 0) return null;
   // Don da duoc chon khu vuc xu ly rieng (dat_don_hang.khu_vuc_chon - PATCH /dat-mua-lk/don-hang/:id/khu-vuc, 2026-10-15) di vao
@@ -92,7 +95,7 @@ export async function bundleAutoApprovedIntoPxk(
         ? "Người đặt chọn GỘP đơn kho thiếu hàng chung phiếu (chuyển tiền 1 lần) — phiếu chờ đủ hàng mới xuất cả phiếu\n" : "") +
       dong.map((l) => moTaDonVaoPhieu(donTheoId.get(l.donHangId), l.donHangId, loaiDon)).join("\n");
     pxkCuoi = await gomMotNhom(env, db, actorEmail, nguoiNhanHang, loaiDon, dong, kvChon, lyDo, doiTac, daTT, lde, opts.boQuaPxk ?? null, ch,
-      !!opts.gopPhieuDaDuTien && loaiDon !== "tra_hang" && !doiTac && !daTT && !ch);
+      !!opts.gopPhieuDaDuTien && loaiDon !== "tra_hang" && !doiTac && !daTT && !ch, !!opts.luonTaoMoi);
   }
   return pxkCuoi;
 }
@@ -134,13 +137,15 @@ async function gomMotNhom(
   boQuaPxk: string | null = null,
   choHang = false,
   gopPhieuDaDuTien = false,
+  luonTaoMoi = false,
 ): Promise<string> {
   const now = nowVN();
   // nhomLde = "<loai de xuat>|<hoa don>|<KH chuyen khoan 0/1>" (nhomPhieu) -> phieu tieu "Quỹ KH chuyển khoản" khi co KH.
   const [, hoaDonNhom = "", khNhom = "0"] = nhomLde.split("|");
   const quyKh = khNhom === "1" ? 1 : 0;
 
-  const existing = await db
+  // luonTaoMoi: KHONG tim phieu "Dang tao phieu" dang mo de gop (xem comment opts.luonTaoMoi o bundleAutoApprovedIntoPxk).
+  const existing = luonTaoMoi ? null : await db
     .prepare(
       `SELECT id, ma_xuat_kho, so_tien_can_chuyen, trang_thai_chuyen_tien FROM phieu_xuat_kho
        WHERE nguoi_nhan_hang = ? AND loai_don = ? AND trang_thai_hien_tai = 'Dang tao phieu'
@@ -188,6 +193,7 @@ async function gomMotNhom(
             : doiTac ? `Tự động gom đơn mua hàng công nợ đối tác ${doiTac} — không cần chuyển tiền, ghi nợ đối tác khi Kế toán chốt`
             : daThanhToan ? "Tự động tạo phiếu riêng cho đơn đã thanh toán (hàng đã về) — gửi Kế toán xuất hàng ngay"
             : choHang ? "Phiếu CHỜ HÀNG — tách riêng đơn kho thiếu hàng; đơn có hàng ở phiếu khác để Kế toán xuất trước"
+            : luonTaoMoi ? "Tự động tạo phiếu riêng cho đơn bị tách khỏi phiếu khác, không còn ai thêm lại (hết vai trò TN)"
             : "Tự động gom đơn mới (đơn tự động duyệt + đơn cần chuyển tiền trước)") +
             (hoaDonNhom ? ` — YÊU CẦU XUẤT HÓA ĐƠN: ${hoaDonNhom}` : "") +
             (quyKh ? " — KH đã chuyển khoản về công ty (tiền vào Quỹ KH chuyển khoản)" : ""),
@@ -232,4 +238,39 @@ async function gomMotNhom(
     });
   }
   return pxkId;
+}
+
+// DON "CHO" KHONG CON AI GOM TAY (chot 2026-12-02, het vai tro TN - "các chức năng của TN đều cho phép KT thao tác thay được"
+// nhung thuc te khong ai lam): quet don "TN da duyet" / "Cho thanh toan" (loai mua/cong_no) van CHUA vao PXK nao (ma_xuat_kho
+// IS NULL) - vi du bi TN/Ke toan go tay khoi phieu (DELETE /phieu-xuat-kho/:id/dong) ma khong mang tien, hoac bi ket do thieu
+// sot code (nhanh doi loai don - xem routes/datMuaLinhKien.ts goVinhDoiLoai). Tu phia nay la cong cu DON TAY (Admin bam, KHONG
+// chay dinh ky): gom theo (nguoi_nhan_hang, loai_don) roi goi bundleAutoApprovedIntoPxk({ luonTaoMoi: true }) - tu tach nhom
+// nho hon theo khu vuc/hoa don/doi tac/... nhu binh thuong, luon tao PHIEU MOI (khong gop vao phieu nguoi khac dang xu ly).
+export async function taoPhieuChoDonChoTuTach(env: Env, db: D1Database, actorEmail: string): Promise<{ donDaXuLy: string[]; phieuTao: string[] }> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, nguoi_nhan_hang, loai_don FROM dat_don_hang
+       WHERE trang_thai_hien_tai IN ('TN da duyet', 'Cho thanh toan') AND ma_xuat_kho IS NULL
+         AND loai_don IN ('mua', 'cong_no') AND nguoi_nhan_hang IS NOT NULL
+       ORDER BY ngay_tao`,
+    )
+    .all<{ id: string; nguoi_nhan_hang: string; loai_don: "mua" | "cong_no" }>();
+  const nhom = new Map<string, { nguoiNhanHang: string; loaiDon: "mua" | "cong_no"; ids: string[] }>();
+  for (const r of results) {
+    const key = `${r.nguoi_nhan_hang}|${r.loai_don}`;
+    if (!nhom.has(key)) nhom.set(key, { nguoiNhanHang: r.nguoi_nhan_hang, loaiDon: r.loai_don, ids: [] });
+    nhom.get(key)!.ids.push(r.id);
+  }
+  const donDaXuLy: string[] = [];
+  const phieuTao: string[] = [];
+  for (const { nguoiNhanHang, loaiDon, ids } of nhom.values()) {
+    const pxkId = await bundleAutoApprovedIntoPxk(
+      env, db, actorEmail, nguoiNhanHang, loaiDon, ids.map((id) => ({ donHangId: id, soTien: 0 })), { luonTaoMoi: true },
+    );
+    if (pxkId) {
+      phieuTao.push(pxkId);
+      donDaXuLy.push(...ids);
+    }
+  }
+  return { donDaXuLy, phieuTao };
 }

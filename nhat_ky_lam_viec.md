@@ -880,3 +880,25 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   `VAPID_SERVER_PRIVATE_KEY` đọc thẳng từ kho → xoá 18 dòng đăng ký thông báo cũ trong D1 (id ≤ id lớn nhất trước deploy), 17 người.
 - Kiểm thử: khoá bí mật trong kho ký thử 1 thông báo bằng đúng thư viện app dùng → chữ ký JWT hợp lệ với khoá công khai mới; trang chủ 200 và
   bundle đang chạy có đoạn tự kiểm khoá. Chưa thử nhận thông báo thật trên máy người dùng — xác nhận khi người dùng mở app và tự đăng ký lại.
+
+## 02/12/2026 — v1.585: Tự tạo phiếu xuất kho cho đơn "chờ" sau khi hết vai trò TN
+
+- Yêu cầu nguyên văn: "giúp tôi kiểm tra sao đơn này không có thông tin phiếu xuất đi kèm: DDH-005250" → sau khi tra ra nguyên nhân, người dùng
+  yêu cầu tiếp "hiện tại không còn vai trò TN nữa => auto tự động tạo phiếu cho các đơn chờ (nếu chủ đích tách riêng đơn thì tạo 1 phiếu riêng
+  để chứa)".
+- Nguyên nhân DDH-005250: 12/11/2026 bị gỡ tay khỏi phiếu PCN-002365 (`DELETE /phieu-xuat-kho/:id/dong/:donHangId`, không mang tiền theo nên
+  code cũ KHÔNG tự gộp lại — chỉ xử lý khi `tienMangTheo > 0`, sửa 2026-10-29 cho case DDH-003687); 13/11/2026 còn bị đổi loại đề xuất CÔNG NỢ →
+  MUA HÀNG (đổi `loai_don`) nhưng nhánh code (`goVinhDoiLoai`, PATCH sửa đơn) thiếu luôn bước gộp lại — khác 2 nhánh tương tự (đổi KH chuyển khoản,
+  đổi hoá đơn) đều CÓ gọi lại. Quét toàn hệ thống lúc tra cứu: 23 đơn khác cùng cảnh (từ 12/10/2026), không có cron nào tự dọn.
+- Đã sửa (hỏi người dùng chốt trước khi code — xem 2 câu hỏi `AskUserQuestion`): mỗi khi đơn "TN đã duyệt" / "Chờ thanh toán" rời khỏi phiếu (gỡ
+  tay hoặc đổi loại đơn) mà không vào phiếu nào khác, **tự tạo NGAY 1 phiếu MỚI riêng** cho đơn đó (không gộp vào phiếu khác đang mở, không cần
+  TN bấm tay) — thêm `opts.luonTaoMoi` ở `bundleAutoApprovedIntoPxk`/`gomMotNhom` ([lib/pxkAutoBundle.ts](backend/src/lib/pxkAutoBundle.ts)):
+  bỏ qua bước tìm phiếu "Đang tạo phiếu" đang mở để gộp, luôn tạo phiếu mới. Áp cho 2 điểm: `DELETE /phieu-xuat-kho/:id/dong/:donHangId`
+  ([routes/phieuXuatKho.ts](backend/src/routes/phieuXuatKho.ts)) — bỏ điều kiện `tienMangTheo > 0`, luôn kiểm tra và tự vào phiếu mới; và nhánh
+  `goVinhDoiLoai` (đổi loại đơn) ở PATCH sửa đơn ([routes/datMuaLinhKien.ts](backend/src/routes/datMuaLinhKien.ts)) — thêm đúng bước gộp lại còn
+  thiếu. Thêm hàm dọn 1 lần `taoPhieuChoDonChoTuTach()` + endpoint Admin `POST /api/phieu-xuat-kho/tao-phieu-cho-don-cho` (bấm tay khi cần, KHÔNG
+  chạy định kỳ theo cron — người dùng chọn rõ không muốn thêm cron) để xử lý các đơn cũ còn kẹt.
+- Kiểm thử: `npm run typecheck` backend + frontend qua. Chưa chạy endpoint dọn 1 lần trên production — cần Admin bấm sau khi deploy để xử lý
+  23 đơn đang kẹt (gồm DDH-005250).
+- Việc còn dở: chưa gọi `POST /api/phieu-xuat-kho/tao-phieu-cho-don-cho` trên production để dọn 23 đơn cũ; chưa thêm nút bấm ở giao diện Admin
+  (hiện chỉ gọi API trực tiếp).
