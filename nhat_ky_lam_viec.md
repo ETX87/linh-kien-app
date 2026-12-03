@@ -995,3 +995,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Xếp MB → MN → Khác, SL lớn trước; có lọc + dòng Tổng tự cộng theo bộ lọc. Sheet Hướng dẫn mô tả thêm. Không cần Tính lại (dữ liệu sẵn trong bản chụp).
 - Sửa kèm lỗi định dạng số trong file (do thư viện dùng chung object style): SL hiện "2.00", ô tổng "6200.0%" → nay mỗi ô 1 bản sao style.
 - Kiểm thử local: file 4 sheet; sheet mới 42 đơn, tổng SL 62 = cột "Có đơn thiếu" sheet 1; định dạng số đúng ở cả 4 sheet. Typecheck + build qua.
+
+## 03/12/2026 — v1.592: BC KPIs tháng — sửa #VALUE! trong file Excel
+
+- Báo lỗi (ảnh bảng "2. TỐC ĐỘ KHO XỬ LÝ"): "dữ liệu bị #N/A" — cột Tổng ra #VALUE! ở các dòng không có phiếu Không đạt (MB w48, MB w49, MN w49, Khác w47,
+  dòng Tồn), kéo theo cột Tỷ lệ tốc độ xử lý hiện 0,00% (sai — vd MB w48 thực tế đạt 101/101 = 100%).
+- Nguyên nhân: từ v1.588 (tô màu + viền) ô số trống được ghi chuỗi rỗng để giữ viền; công thức "O+P" gặp chuỗi rỗng → #VALUE!, IFERROR biến tỷ lệ thành 0.
+  Số trên màn hình app và các cột không công thức vẫn đúng.
+- Đã sửa: mọi công thức dùng SUM() (bỏ qua ô rỗng); không có mẫu số thì ô tỷ lệ để trống. Chỉ đổi file Excel, không cần Tính lại — tải lại file là đúng.
+- Kiểm thử local: Tổng = SUM(O:P) đúng ở dòng có ô trống (MB w45: 1, tỷ lệ 100%), dòng Tồn chỉ có Không đạt ra 0%, Tổng cộng 16,67%. Typecheck + build qua.

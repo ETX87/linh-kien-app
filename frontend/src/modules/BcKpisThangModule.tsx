@@ -86,7 +86,9 @@ type St = Record<string, unknown>;
 type Cell = { t: "s" | "n"; v: string | number; f?: string; z?: string; s?: St } | null;
 const s = (v: string | null | undefined): Cell => (v === null || v === undefined || v === "" ? null : { t: "s", v });
 const n = (v: number | null | undefined, z?: string): Cell => (v === null || v === undefined ? null : { t: "n", v, ...(z ? { z } : {}) });
-const fPct = (f: string, v: number | null): Cell => ({ t: "n", v: v ?? 0, f, z: "0.00%" });
+// O so trong ghi bang chuoi rong "" (de giu vien) -> cong thuc phai dung SUM() (bo qua chu), KHONG dung "A+B" / "A/B" truc tiep (loi v1.591: #VALUE!).
+// Khong co mau so -> o ty le de TRONG (khong phai 0,00%).
+const fPct = (f: string, v: number | null): Cell => (v === null ? { t: "s", v: "", f, z: "0.00%" } : { t: "n", v, f, z: "0.00%" });
 
 const MAU = {
   xanh: "0071E3", xanhNhat: "E8F1FC", xanhChu: "0058B0",
@@ -203,7 +205,7 @@ async function taiExcel(data: KpiThang) {
     dat(r, 0, s(nhanMien), b); dat(r, 1, s(tuan), b);
     dat(r, 2, n(row.b2b || null), b); dat(r, 3, n(row.kh_le || null), b); dat(r, 4, n(row.khach_quan || null), b);
     dat(r, 5, n(row.thieu || null), b); dat(r, 6, n(row.binh_thuong || null), b); dat(r, 7, n(row.da_ve || null), b);
-    dat(r, 8, fPct(`IFERROR(F${x}/SUM(F${x}:H${x}),0)`, tl), stTl);
+    dat(r, 8, fPct(`IF(SUM(F${x}:H${x})=0,"",SUM(F${x})/SUM(F${x}:H${x}))`, tl), stTl);
     dat(r, 9, n(mt.thieu.MB ?? null, "0.0%"), b); dat(r, 10, n(mt.thieu.MN ?? null, "0.0%"), b);
     r++;
   };
@@ -222,8 +224,8 @@ async function taiExcel(data: KpiThang) {
     dat(r2, 12, s(nhanMien), b); dat(r2, 13, s(tuan), b);
     dat(r2, 14, n(row.khong_dat || null), row.khong_dat ? gop(b, { font: { color: { rgb: MAU.truotChu } } }) : b);
     dat(r2, 15, n(row.dat || null), b); dat(r2, 16, n(row.dang_xu_ly || null), b);
-    dat(r2, 17, { t: "n", v: row.dat + row.khong_dat, f: `O${x}+P${x}` }, b);
-    dat(r2, 18, fPct(`IFERROR(P${x}/R${x},0)`, tyLeTocDo(row)), gop(b, { font: { bold: true } }));
+    dat(r2, 17, { t: "n", v: row.dat + row.khong_dat, f: `SUM(O${x}:P${x})` }, b);
+    dat(r2, 18, fPct(`IF(SUM(R${x})=0,"",SUM(P${x})/SUM(R${x}))`, tyLeTocDo(row)), gop(b, { font: { bold: true } }));
     dat(r2, 19, n(tyLeTocDoLv(row), "0.00%"), b);
     dat(r2, 20, n(tbGio(row) === null ? null : Math.round(tbGio(row)! * 100) / 100, "0.00"), b);
     r2++;

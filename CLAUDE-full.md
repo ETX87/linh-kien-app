@@ -1702,6 +1702,9 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
   (`COT_THIEU`, lọc `loai_thieu === "Có đơn thiếu"`), dòng tổng `SUBTOTAL(9, SL)` → lọc 1 miền ra đúng số cột "Có đơn thiếu" sheet 1. Chỉ đổi FE (dữ liệu có sẵn
   trong bản chụp, không cần Tính lại). Cùng đợt sửa lỗi định dạng số: `xlsx-js-style` ghi numFmt vào CHÍNH object style → các ô dùng chung `ST.x` lây định
   dạng nhau (SL "2.00", ô tổng "6200.0%") — nay mỗi ô dùng bản sao `cs(ST.x)` (structuredClone). Đừng gán thẳng `s: ST.x`.
+- v1.592 (03/12/2026, ảnh chủ hệ thống: cột "Tổng" bảng tốc độ ra #VALUE!, tỷ lệ 0,00%): ô số trống ghi chuỗi "" (để giữ viền) → công thức `O+P` lỗi
+  khi 1 ô trống. Nay mọi công thức dùng `SUM()` (bỏ qua chữ): Tổng = `SUM(O:P)`, tỷ lệ = `IF(SUM(R)=0,"",SUM(P)/SUM(R))`, thiếu hàng =
+  `IF(SUM(F:H)=0,"",SUM(F)/SUM(F:H))`. Không có mẫu số → ô tỷ lệ để trống (trước ra 0,00% gây hiểu nhầm).
 - Kiểm thử local: tạo tháng 11 (chốt 00:00 01/12), mở lại giữ nguyên giờ tạo, Tính lại đổi giờ tạo, tháng 12 chốt 00:00 03/12, 2027-01 / 2026-13 bị chặn;
   file Excel 3 sheet đọc lại đúng (công thức H/R, ô ngày thật, autofilter). Truy vấn phạm vi tháng 11 trên D1 thật (chỉ đọc) ~3 giây, 4.431 đơn.
 
