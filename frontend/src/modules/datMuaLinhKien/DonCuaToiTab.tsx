@@ -102,6 +102,8 @@ interface PxkInfo {
   ma_xuat_kho_xac_nhan?: number | null;
   ma_misa?: string | null;
   ma_van_don?: string | null;
+  ghi_chu_gui_ktv?: string | null; // ghi chu Kho nhap luc gui thung hang (v1.589)
+  nguoi_gui_ktv?: string | null;
   ngay_tao?: string | null;
   nguoi_tao?: string | null;
   loai_don?: string | null;
@@ -1757,7 +1759,14 @@ export function DonHangDetailModal({
               <KvRow label={t("Mã PXK (MISA)")}>
                 {pxk.ma_misa ? <span className="font-mono">{pxk.ma_misa}</span> : <span className="italic text-xs text-[var(--ink-400)]">{t("Chưa có")}</span>}
               </KvRow>
-              {pxk.ma_van_don && <KvRow label={t("Mã vận đơn")}><span className="font-mono">{pxk.ma_van_don}</span></KvRow>}
+              {/* Thung hang Kho gui KTV (v1.589): ma van don + ghi chu Kho nhap luc chuyen "Dang gui KTV" (truoc chi nam o log phieu, KTV khong thay). */}
+              {pxk.ma_van_don && <KvRow label={t("Mã vận đơn")}><span className="font-mono select-all">{pxk.ma_van_don}</span></KvRow>}
+              {pxk.ghi_chu_gui_ktv && (
+                <KvRow label={t("Ghi chú Kho gửi hàng")}>
+                  <span className="whitespace-pre-line break-words">{pxk.ghi_chu_gui_ktv}</span>
+                  {pxk.nguoi_gui_ktv && <span className="ml-2 text-xs text-[var(--ink-400)]">— {formatNguoiDisplay(pxk.nguoi_gui_ktv, ktvDisplayMap)}</span>}
+                </KvRow>
+              )}
               <KvRow label={t("Trạng thái")}>
                 <StatusBadge value={pxk.trang_thai ?? ""} tones={PXK_TRANG_THAI_TONE} options={PXK_TRANG_THAI_OPTIONS} />
               </KvRow>

@@ -13,6 +13,7 @@ import { bumpVersions } from "../lib/dataVersions";
 import { quaHanLyDoCham, mocTinhHanTn } from "../lib/hanLyDoCham";
 import { MIEN_XUAT_LABEL, MIEN_XUAT_SUA_DUOC, mienTuMaKhuVuc, mienTuKhuVucSql, mienXuatHieuLucSql, khuVucHieuLucSql, type MienXuat } from "../lib/mienXuat";
 import { autoClaimGs, scopeDatMuaNguoiTao, scopePxkNguoiNhanHang, phuTrachGsSet, khuVucCuaToiSet, khuVucSetWhereSql, khuVucPxkWhereSql, laKhoThuan, doiKhuVucDonSql } from "../lib/scopeDatMua";
+import { thongTinThung } from "../lib/thongTinThung";
 import { sendPushToUser } from "../lib/webPush";
 import { buildMisaExportSheets, resolveMisaTemplateDeXuat, MISA_TEMPLATES, type MisaTemplate } from "../lib/misaExport";
 import { notifyWorkflowTask, emailsForRoleOrQC, pastActorsFor, emailGsListForPxk, PXK_ROLES } from "../lib/taskNotify";
@@ -2614,7 +2615,7 @@ phieuXuatKho.post("/:id/log", async (c) => {
         ? `Phiếu xuất kho ${id} của bạn đã được Kế toán chốt — hàng trừ kho, phiếu kết thúc`
         : target === "Da chot xong don xuat"
           ? `Phiếu xuất kho ${id} của bạn đã được Kế toán duyệt xong`
-          : `Phiếu xuất kho ${id} của bạn đã được Kho gửi hàng`;
+          : `Phiếu xuất kho ${id} của bạn đã được Kho gửi hàng${thongTinThung(body.ma_van_don, body.ghi_chu)}`;
     c.executionCtx.waitUntil(
       (async () => {
         await c.env.DB.prepare(

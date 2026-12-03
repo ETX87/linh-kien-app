@@ -3,6 +3,7 @@ import type { Env } from "../types";
 import { khoaKhop } from "../lib/baoVe";
 import { laUrlHttp } from "../lib/anhUpload";
 import { nowVN } from "../lib/vnTime";
+import { thongTinThung } from "../lib/thongTinThung";
 import { sendPushToUser } from "../lib/webPush";
 import { bumpVersions } from "../lib/dataVersions";
 
@@ -161,7 +162,7 @@ partnerKho.post("/phieu-xuat-kho/:id/log", async (c) => {
 
   // Thong bao KTV nhan hang khi Kho da gui (giu nguyen y nghia voi POST /:id/log session-based).
   if (khoTarget === "Dang gui KTV" && pxk.nguoi_nhan_hang) {
-    const noiDung = `Phiếu xuất kho ${id} của bạn đã được Kho gửi hàng`;
+    const noiDung = `Phiếu xuất kho ${id} của bạn đã được Kho gửi hàng${thongTinThung(body.ma_van_don, body.ghi_chu)}`;
     c.executionCtx.waitUntil(
       (async () => {
         await c.env.DB.prepare(

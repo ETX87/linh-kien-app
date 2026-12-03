@@ -963,3 +963,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   - Màn hình: "có mã ID" → "có mã sự cố" (đếm CRM / Lada, khớp số dòng Data chi tiết).
   - Kiểm thử local: tải file tháng 11, đọc lại bằng thư viện: 3 sheet, Data chi tiết 3 cột / 55 dòng, nền tiêu đề 0071E3, ô tỷ lệ đạt E2F6E7 / trượt FFE7E5,
     viền thin C7C7CC trong styles.xml. Typecheck + build qua.
+
+## 03/12/2026 — v1.589: Hiện mã vận đơn + ghi chú thùng hàng Kho gửi KTV
+
+- Yêu cầu nguyên văn: "thùng hàng Kho gửi ktv sẽ có nhập ghi chú hoặc thông tin mã vận đơn. các thông tin này đang chưa hiện => kiểm tra hiện bổ sung".
+- Nguyên nhân: ghi chú Kho nhập lúc chuyển "Đang gửi KTV" chỉ lưu ở nhật ký phiếu xuất kho — KTV không có màn phiếu xuất kho, chi tiết đơn của KTV
+  không đọc nhật ký phiếu nên không thấy. Thông báo "Kho đã gửi hàng" cũng không kèm mã vận đơn / ghi chú.
+- Đã làm: chi tiết đơn (`GET /dat-mua-lk/don-hang/:id`) trả thêm `ghi_chu_gui_ktv` + `nguoi_gui_ktv` (lần gửi gần nhất); vùng "Phiếu xuất kho" ở chi tiết
+  đơn hiện "Ghi chú Kho gửi hàng" (kèm người gửi) dưới "Mã vận đơn"; đầu chi tiết phiếu hiện "Ghi chú gửi hàng:"; thông báo + Web Push cho KTV nối
+  "— Mã vận đơn: … · Ghi chú Kho: …" (cả đường Kho bấm trong app lẫn khovan gọi API, helper `lib/thongTinThung.ts`); API đối tác `GET /v1/dat-hang` thêm
+  `ghi_chu_gui_ktv`. Không đổi dữ liệu, không migration.
+- Kiểm thử: typecheck BE + FE qua, kiểm tra dịch đủ EN/ID cho 2 câu mới.

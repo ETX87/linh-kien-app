@@ -3777,6 +3777,9 @@ datMuaLinhKien.get("/don-hang/:id", async (c) => {
             pxk.ly_do_tu_choi_chuyen_tien, pxk.tu_choi_chuyen_tien_luc, pxk.da_thanh_toan, pxk.bang_chung_tien_doc,
             pxk.ma_xuat_kho_xac_nhan, pxk.ma_misa, pxk.ma_van_don, pxk.ngay_tao, pxk.nguoi_tao, pxk.loai_don,
             (SELECT COUNT(*) FROM phieu_xuat_kho_dong d2 WHERE d2.phieu_xuat_kho_id = pxk.id) as so_dong,
+            -- Thong tin thung hang Kho gui KTV (v1.589): ghi chu Kho nhap luc chuyen "Dang gui KTV" (lan gan nhat) - truoc chi nam o log phieu.
+            (SELECT l.ghi_chu FROM phieu_xuat_kho_log l WHERE l.phieu_xuat_kho_id = pxk.id AND l.trang_thai = 'Dang gui KTV' ORDER BY l.id DESC LIMIT 1) as ghi_chu_gui_ktv,
+            (SELECT l.nguoi_xu_ly FROM phieu_xuat_kho_log l WHERE l.phieu_xuat_kho_id = pxk.id AND l.trang_thai = 'Dang gui KTV' ORDER BY l.id DESC LIMIT 1) as nguoi_gui_ktv,
             ${ANH_DA_GHI_NHAN_SQL("pxk")} as anh_da_ghi_nhan,
             (SELECT so_du FROM quy_ktv WHERE email = pxk.nguoi_nhan_hang) as quy_du,
             -- Luong quy trinh o chi tiet don (v1.494): lan GAN NHAT phieu vao tung buoc + Ke toan duyet tien -> gio cua tung moc.

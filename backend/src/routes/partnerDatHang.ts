@@ -181,6 +181,7 @@ export function ganRouteDatHang(partnerApi: Hono<{ Bindings: Env }>) {
               d.gia_de_xuat, d.gia_chot, d.trang_thai_hien_tai AS trang_thai, d.ma_yeu_cau_su_co, d.ma_lada, d.ngay_tao,
               p.id AS pxk_id, p.trang_thai_hien_tai AS pxk_trang_thai, p.trang_thai_chuyen_tien AS pxk_trang_thai_chuyen_tien,
               p.so_tien_can_chuyen AS pxk_so_tien_can_chuyen, p.ma_van_don,
+              (SELECT l.ghi_chu FROM phieu_xuat_kho_log l WHERE l.phieu_xuat_kho_id = p.id AND l.trang_thai = 'Dang gui KTV' ORDER BY l.id DESC LIMIT 1) AS ghi_chu_gui_ktv,
               (SELECT l.trang_thai FROM thieu_lk_log l WHERE l.thieu_lk_id = ${TLK} ORDER BY l.id DESC LIMIT 1) AS thieu_hang_trang_thai,
               (SELECT t.ngay_du_kien_co_hang FROM thieu_lk t WHERE t.id = ${TLK}) AS ngay_du_kien_co_hang
        FROM dat_don_hang d

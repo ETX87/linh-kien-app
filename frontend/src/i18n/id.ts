@@ -646,6 +646,8 @@ const tuDien: Record<string, string> = {
   "Mã tham chiếu": "Kode referensi",
   "Mã vận đơn": "Nomor resi",
   "Mã vận đơn (tuỳ chọn, áp dụng khi bấm Đang gửi KTV)": "Nomor resi (opsional, dipakai saat menekan Sedang dikirim ke teknisi)",
+  "Ghi chú Kho gửi hàng": "Catatan pengiriman gudang",
+  "Ghi chú gửi hàng:": "Catatan pengiriman:",
   "Mã vận đơn:": "No. resi:",
   "Mã xuất kho": "Kode pengeluaran",
   "Mã xuất kho (tuỳ chọn)": "Kode pengeluaran (opsional)",

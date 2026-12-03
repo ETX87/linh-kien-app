@@ -1874,3 +1874,13 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   `phieu_dat.nguoi_nhan_hang` đổi khi không còn đơn nào của phiếu đặt ghi người khác.
 - FE: danh sách người nhận lấy `/dat-mua-lk/nguoi-nhan-hang-kha-dung` (cùng query key với `useKtvDisplayMap`); đơn trả hàng hiện cả tài khoản khoá
   (nhãn "(đã khoá)"), đơn khác lọc bỏ. Toast nêu số đơn đổi, phiếu mới, đơn không đổi + lý do.
+
+## Thùng hàng Kho gửi KTV — mã vận đơn + ghi chú (03/12/2026) — v1.589
+
+- Nguyên văn: "thùng hàng Kho gửi ktv sẽ có nhập ghi chú hoặc thông tin mã vận đơn. các thông tin này đang chưa hiện => kiểm tra hiện bổ sung".
+- Lưu: `phieu_xuat_kho.ma_van_don` (chỉ ghi khi chuyển `Dang gui KTV`), ghi chú = `phieu_xuat_kho_log.ghi_chu` dòng `Dang gui KTV`.
+- Đọc: subquery log `Dang gui KTV` ORDER BY id DESC LIMIT 1 → `ghi_chu_gui_ktv`, `nguoi_gui_ktv` ở `GET /dat-mua-lk/don-hang/:id` (khối `pxk`) và
+  `ghi_chu_gui_ktv` ở `partnerDatHang` `GET /v1/dat-hang`. FE: `DonCuaToiTab.tsx` vùng "Phiếu xuất kho"; `PhieuXuatKhoTab.tsx` đầu chi tiết lấy từ `data.logs`
+  (đã sắp mới → cũ, lấy dòng `Dang gui KTV` đầu tiên — khớp BE).
+- Thông báo: `lib/thongTinThung.ts` (`thongTinThung(maVanDon, ghiChu)`) nối vào nội dung "Kho đã gửi hàng" ở `routes/phieuXuatKho.ts` và `routes/partnerKho.ts`.
+

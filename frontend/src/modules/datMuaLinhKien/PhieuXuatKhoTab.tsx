@@ -2336,7 +2336,12 @@ export function PxkDetailModal({
               <span className="text-[var(--ink-500)] text-xs"><NguoiNhan>{formatNguoiDisplay(pxk.nguoi_nhan_hang, ktvDisplayMap)}</NguoiNhan></span>
             )}
             <span className="text-[var(--ink-500)] text-xs">{fmtDateTime(pxk.ngay_tao)}</span>
-            {pxk.ma_van_don && <span className="text-xs text-[var(--ink-500)]">{t("Mã vận đơn:")} <span className="font-mono">{pxk.ma_van_don}</span></span>}
+            {pxk.ma_van_don && <span className="text-xs text-[var(--ink-500)]">{t("Mã vận đơn:")} <span className="font-mono select-all">{pxk.ma_van_don}</span></span>}
+            {/* Ghi chu Kho nhap luc gui thung hang (v1.589) - lay lan "Dang gui KTV" moi nhat trong log (logs sap moi -> cu). */}
+            {(() => {
+              const gui = data.logs.find((l) => l.trang_thai === "Dang gui KTV");
+              return gui?.ghi_chu?.trim() ? <span className="text-xs text-[var(--ink-500)]">{t("Ghi chú gửi hàng:")} <span className="text-[var(--ink-700)]">{gui.ghi_chu}</span></span> : null;
+            })()}
             {pxk.anh_bien_ban_url && (
               <ImageLink url={pxk.anh_bien_ban_url} className="text-[var(--ocean-800)] underline text-xs">{t("Xem ảnh biên bản")}</ImageLink>
             )}

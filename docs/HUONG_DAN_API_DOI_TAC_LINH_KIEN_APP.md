@@ -788,7 +788,7 @@ kèm `error` — vd `MA_LK_NOT_FOUND` (+`ma_lk`), `LOAI_DE_XUAT_KHONG_HOP_LE` (+
 **Tra cứu — `GET /v1/dat-hang`:** `?id=<mã phiếu>` hoặc `?ma_yeu_cau=<mã>` hoặc `?tu_ngay=YYYY-MM-DD&den_ngay=YYYY-MM-DD` (≤ 31 ngày,
 ≤ 500 phiếu). Chỉ trả phiếu do **chính khóa này** tạo. Mỗi phiếu: `id, ma_yeu_cau, ngay_tao, nguoi_nhan_hang, ghi_chu, don[]`; mỗi đơn:
 `id, ma_lk, ten_lk, loai_de_xuat, so_luong_de_xuat, so_luong_thuc_xuat, gia_de_xuat, gia_chot, trang_thai, ma_yeu_cau_su_co, ma_lada,
-pxk_id, pxk_trang_thai, pxk_trang_thai_chuyen_tien, pxk_so_tien_can_chuyen, ma_van_don, thieu_hang_trang_thai, ngay_du_kien_co_hang`.
+pxk_id, pxk_trang_thai, pxk_trang_thai_chuyen_tien, pxk_so_tien_can_chuyen, ma_van_don, ghi_chu_gui_ktv, thieu_hang_trang_thai, ngay_du_kien_co_hang`.
 Lịch sử xử lý chi tiết theo mã ca: mục 4.1.
 
 **Danh mục loại đề xuất — `GET /v1/loai-de-xuat`:** `rows: [{ ten, nhom, loai_don, dat_qua_api }]`.
