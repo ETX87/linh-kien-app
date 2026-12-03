@@ -87,6 +87,7 @@ const tuDien: Record<string, string> = {
   "Biểu đồ xu hướng: {a}": "Trend chart: {a}",
   "Luồng & logic hệ thống": "System flows & logic",
   "Báo cáo tốc độ xử lý": "Processing speed report",
+  "BC KPIs tháng": "Monthly KPI report",
   "Báo cáo tổng thể": "Overall report",
   "Báo {a}": "Reported {a}",
   "Bước này đã quá 8h làm việc kể từ khi bộ phận trước chuyển sang. Chọn lý do chậm để {a} — lý do được ghi vào lịch sử xử lý.": "This step is more than 8 working hours past the handover from the previous team. Select a delay reason to {a} — it is recorded in the processing history.",

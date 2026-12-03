@@ -931,3 +931,18 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   production chỉ có 3 trạng thái hợp lệ nên không bị; đã sửa dữ liệu local.
 - Kết quả production (sau deploy v1.586): Admin gọi đổi cả phiếu đặt AD-004195 → 16/16 đơn DDH-009995…DDH-010010 sang "(NS-753) KTV PTDV - Dương
   Minh Sang"; trạng thái giữ "Chờ kho xác nhận", khu vực vẫn PTDV_MN, phiếu đặt AD-004195 đổi người nhận theo, 16 dòng lịch sử trả hàng.
+
+## 03/12/2026 — v1.587: Menu "BC KPIs tháng" (bản chụp KPIs theo tháng)
+
+- Yêu cầu nguyên văn (kèm file "BC mua hang 2610.xlsx"): "tạo 1 menu bc kpis tháng tải về báo cáo KPis tính toán sẵn chia theo tháng. thời gian chốt sẽ là
+  tính đến 00:00 đêm ngày hôm đó nếu tải trong tháng, còn không sẽ tính đến 24h ngày cuối tháng nếu tải tháng cũ. data sẽ tính khi có người tải về sau đó
+  không tự tính lại, chỉ tính lại khi có người ấn tính lại) + có hiện thị thời gian báo cáo được tạo. (data gồm ca kho xuất trong tháng báo cáo + đơn tồn tính
+  theo thời điểm tạo hoặc tháng báo cáo đó - ví dụ 1/12 kho xuất thì 30/11 vẫn tính tồn cho tháng 11). File có 3 sheet: 1. "1. KPIs KHO" dữ liệu tính toán
+  theo mẫu file đã gửi 2. "Data chi tiết" sẽ lấy các ca có mã ID bất kỳ trong tháng. ID crm, id lada.., + cột thời gian xử lý (giờ) 3. Hướng dẫn, mô tả chi
+  tiết các cột dữ liệu, cách tính kpis".
+- Đã làm: migration 0138 (bảng bản chụp + bảng phần), `routes/bcKpiThang.ts` (`/api/bc-kpi-thang`: danh sách, mở/tạo, tính lại), menu + màn
+  `BcKpisThangModule.tsx`, Excel 3 sheet tạo ở trình duyệt. Trạng thái (xuất / tồn / hủy / thiếu đã về) dựng lại tại giờ chốt từ log. Lọc mã rác mở rộng
+  (dùng chung với BC KPIs cũ). Chi tiết: CLAUDE-full.md mục "BC KPIs tháng", TONG_HOP_LOGIC.md mục 10c.
+- Kiểm thử: typecheck BE + FE qua; local: tạo / mở lại / tính lại / tháng đang chạy / tháng tương lai / tháng sai; đọc lại file Excel (3 sheet, công thức,
+  ngày, lọc). Truy vấn tháng 11 trên D1 thật (chỉ đọc) ~3 giây — 4.431 đơn trong phạm vi (≈3.950 Kho xuất trong tháng + ≈480 tồn).
+- Việc còn dở: chưa có bản chụp nào trên production — lần đầu ai mở tháng nào thì tháng đó được tính.

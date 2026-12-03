@@ -256,6 +256,10 @@ nếu có khác biệt với C1/C2 ở trên)
   "phí dịch vụ" → cảnh báo + ô số tiền điền sẵn giá danh mục, giữ nguyên hoặc sửa; số khác ghi làm giá chốt của đơn.
 - **BC KPIs** (25/11/2026): "xây dựng trên app mục BC KPIs cho phép tải về (bc này không cần chạy liên tục, chỉ cần thêm nút load bc, thì mới load số liệu khi cần)"
   → ✅ Đã làm (v1.562): menu Hệ thống › BC KPIs — chọn tháng, bấm "Tải số liệu" mới tính (tỷ lệ thiếu hàng theo Miền × Tuần, tốc độ Kho ≤24h, đơn có mã sự cố / Lada), "Tải Excel".
+- **BC KPIs tháng** (03/12/2026): "tạo 1 menu bc kpis tháng tải về báo cáo KPis tính toán sẵn chia theo tháng… data sẽ tính khi có người tải về sau đó không
+  tự tính lại, chỉ tính lại khi có người ấn tính lại) + có hiện thị thời gian báo cáo được tạo" — chốt 00:00 ngày tải (tháng đang chạy) / 24h ngày cuối tháng (tháng cũ);
+  phạm vi = ca Kho xuất trong tháng + đơn tồn tại giờ chốt; Excel 3 sheet "1. KPIs KHO", "Data chi tiết", "Hướng dẫn".
+  → ✅ Đã làm (v1.587): menu Hệ thống › BC KPIs tháng — bản chụp lưu theo tháng, hiện giờ chốt + giờ tạo + người tạo, nút "Tính lại".
 
 ---
 

@@ -87,6 +87,7 @@ const tuDien: Record<string, string> = {
   "Biểu đồ xu hướng: {a}": "Grafik tren: {a}",
   "Luồng & logic hệ thống": "Alur & logika sistem",
   "Báo cáo tốc độ xử lý": "Laporan kecepatan proses",
+  "BC KPIs tháng": "Laporan KPI bulanan",
   "Báo cáo tổng thể": "Laporan keseluruhan",
   "Báo {a}": "Dilaporkan {a}",
   "Bước này đã quá 8h làm việc kể từ khi bộ phận trước chuyển sang. Chọn lý do chậm để {a} — lý do được ghi vào lịch sử xử lý.": "Langkah ini sudah lewat 8 jam kerja sejak diserahkan tim sebelumnya. Pilih alasan terlambat untuk {a} — alasan dicatat di riwayat proses.",

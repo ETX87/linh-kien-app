@@ -42,23 +42,35 @@ export function tuanExcel(ngay: string): string {
   return "w" + String(Math.floor((doy + dau.getUTCDay()) / 7) + 1).padStart(2, "0");
 }
 
-function mienCuaKhuVuc(kv: string | null): string {
+export function mienCuaKhuVuc(kv: string | null): string {
   if (!kv) return "Khác";
   if (kv.includes("MB")) return "MB";
   if (kv.includes("MN")) return "MN";
   return "Khác";
 }
 
-function gioGiua(tu: string | null, den: string | null): number | null {
+export function gioGiua(tu: string | null, den: string | null): number | null {
   if (!tu || !den) return null;
   return Math.round(((parseGioVn(den).getTime() - parseGioVn(tu).getTime()) / 3_600_000) * 100) / 100;
 }
-function gioLv(tu: string | null, den: string | null): number | null {
+export function gioLv(tu: string | null, den: string | null): number | null {
   if (!tu || !den) return null;
   return Math.round(gioLamViecGiua(parseGioVn(tu), parseGioVn(den)) * 100) / 100;
 }
 
-function thangRange(thang: string): { tu: string; den: string } {
+/** Ma nguoi dung go that (khong phai gia tri rac "Ko", "k", "0", "-", "không"...). Dung chung voi BC KPIs tháng. */
+export function coMaThat(v: string | null): boolean {
+  const s = (v ?? "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+  // + v1.587: so lap 1 chu so (1111), day 1234..., va chu thay cho ma ("Np", "Dự phòng", "Dự trù", "Công nợ", "Mua hàng") - gap that trong file BC thang 10.
+  return (
+    s.length > 0 &&
+    !/^(k|ko|khong|kco|0|o|np|-+|\.+|x|n\/?a|none|chua co|du phong|du tru|cong no|mua hang)$/.test(s) &&
+    !/^(\d)\1+$/.test(s) &&
+    !/^12345?\d{0,2}$/.test(s)
+  );
+}
+
+export function thangRange(thang: string): { tu: string; den: string } {
   const [y, m] = thang.split("-").map(Number);
   const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
   return { tu: `${thang}-01`, den: `${next}-01` };
@@ -256,10 +268,7 @@ baoCaoKpi.get("/", async (c) => {
 
   // ---- 3) Don co Ma yeu cau su co / Ma Lada (bo don huy) ----
   // Gia tri rac nguoi dung go cho co ("Ko", "k", "0", "-", "không"...) coi nhu KHONG co ma.
-  const coMa = (v: string | null) => {
-    const s = (v ?? "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
-    return s.length > 0 && !/^(k|ko|khong|kco|0|-+|\.+|x|n\/?a|none|chua co)$/.test(s);
-  };
+  const coMa = coMaThat;
   const maSuCo = chiTietDon.filter((r) => !r.da_huy && (coMa(r.ma_yeu_cau_su_co) || coMa(r.ma_lada)));
 
   return c.json({

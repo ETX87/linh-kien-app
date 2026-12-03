@@ -1670,6 +1670,24 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
 - Khác file Excel cũ (cố ý): tốc độ Kho tính đúng chiều (Kho xuất − chốt; file cũ trừ ngược nên ~99% "đạt"); mặc định bỏ đơn hủy (ô tick để tính như cũ);
   đơn thiếu lấy ticket MỚI NHẤT; "Đã về hàng" gồm cả ticket "Kho xac nhan hang da ve" / có `ngay_hang_ve_thuc_te`.
 
+## BC KPIs tháng — bản chụp KPIs theo tháng (03/12/2026) — v1.587
+- Nguyên văn: "tạo 1 menu bc kpis tháng tải về báo cáo KPis tính toán sẵn chia theo tháng. thời gian chốt sẽ là tính đến 00:00 đêm ngày hôm đó nếu tải
+  trong tháng, còn không sẽ tính đến 24h ngày cuối tháng nếu tải tháng cũ. data sẽ tính khi có người tải về sau đó không tự tính lại, chỉ tính lại khi có
+  người ấn tính lại) + có hiện thị thời gian báo cáo được tạo. (data gồm ca kho xuất trong tháng báo cáo + đơn tồn tính theo thời điểm tạo hoặc tháng báo
+  cáo đó - ví dụ 1/12 kho xuất thì 30/11 vẫn tính tồn cho tháng 11)" + 3 sheet: "1. KPIs KHO" theo mẫu, "Data chi tiết" (các ca có mã ID: CRM, Lada… + thời
+  gian xử lý giờ), "Hướng dẫn".
+- Đã chốt cách hiểu: "00:00 đêm ngày hôm đó" = 00:00 ĐẦU ngày bấm tạo (số liệu trọn ngày hôm trước, không chụp nửa ngày). "Data chi tiết" giữ MỌI đơn trong
+  phạm vi + cột "Có mã ID" (lọc "Có" ra đúng danh sách ca có mã) để số ở sheet 1 đối chiếu được.
+- Migration `0138_bc_kpi_thang.sql`: `bc_kpi_thang` (thang PK, chot_den, tao_luc, nguoi_tao, so_phan, tom_tat JSON) + `bc_kpi_thang_phan` (thang, phan, du_lieu).
+  Payload ~3–4 MB/tháng (≈4.400 đơn tháng 11) > giới hạn 2 MB/dòng D1 → cắt 400.000 ký tự/phần; ghi bằng 1 `db.batch` (xóa phần cũ + chèn + upsert đầu).
+- BE `routes/bcKpiThang.ts` mount `/api/bc-kpi-thang`: `GET /danh-sach`, `GET /?thang=` (chưa có → tính + lưu, `moi_tinh: true`), `POST /tinh-lai {thang}`.
+  Tháng tương lai / sai định dạng → 400. `mocChotThang()` = luật mốc chốt. Dùng lại từ `baoCaoKpi.ts` (đã export): `tuanExcel`, `mienCuaKhuVuc`, `gioGiua`, `gioLv`,
+  `thangRange`, `coMaThat` (tách từ hàm nội bộ, thêm lọc mã rác: số lặp 1 chữ số, 1234…, Np, Dự phòng, Dự trù, Công nợ, Mua hàng, O — áp dụng cả BC KPIs cũ).
+- FE `modules/BcKpisThangModule.tsx`, key `bc-kpis-thang` (navConfig + App.tsx cùng tập với `bc-kpis`, dịch EN/ID tên menu). Nút: Mở / Tạo báo cáo,
+  Tải Excel, Tính lại (hỏi xác nhận). Bảng "Các tháng đã có bản chụp" (sắp xếp tiêu đề; ≤ 12 dòng/năm nên không làm lọc cột phía server).
+- Kiểm thử local: tạo tháng 11 (chốt 00:00 01/12), mở lại giữ nguyên giờ tạo, Tính lại đổi giờ tạo, tháng 12 chốt 00:00 03/12, 2027-01 / 2026-13 bị chặn;
+  file Excel 3 sheet đọc lại đúng (công thức H/R, ô ngày thật, autofilter). Truy vấn phạm vi tháng 11 trên D1 thật (chỉ đọc) ~3 giây, 4.431 đơn.
+
 ## Nhận việc từ Trợ lý Mây (tự sửa)
 - Issue gắn nhãn `may:phan-tich` là ĐỀ XUẤT CẢI TIẾN cần phân tích trước: workflow `may-phan-tich` chỉ ĐỌC mã để soạn BRD cho Giám đốc duyệt — không sửa mã ở bước này. Khi duyệt, BRD nằm ở đầu issue; làm đúng BRD và lưu nó vào `docs/yeu-cau/MAY-xxxxx.md`.
 - Issue gắn nhãn `may:tu-sua` là việc do Trợ lý Mây chuyển sang, mã `MAY-xxxxx` ở tiêu đề. Sửa ĐÚNG phạm vi mô tả.
