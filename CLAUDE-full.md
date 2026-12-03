@@ -1698,6 +1698,10 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
   Cả hai bỏ khỏi tử + mẫu số. Agg thêm `kh_le`; Excel sheet 1 thêm cột "KH lẻ" (D) → bảng tốc độ dời từ L sang M, công thức F/H, O+P, P/R.
   Số dự kiến tháng 11 (truy vấn đọc D1 thật): MB 109 ÷ 3.674 = 2,97%, MN 273 ÷ 8.650 = 3,16% (MN tăng từ 2,45% vì đơn KH lẻ MN phần lớn đủ hàng).
   Bản chụp cũ không có `kh_le` → FE coi 0; phải bấm Tính lại để áp luật mới.
+- v1.591 (03/12/2026, nguyên văn: "file báo cáo kpis tháng tải về, thêm 1 sheet danh sách đơn đang bị tính thiếu linh kiện"): sheet thứ 3 "Đơn thiếu LK"
+  (`COT_THIEU`, lọc `loai_thieu === "Có đơn thiếu"`), dòng tổng `SUBTOTAL(9, SL)` → lọc 1 miền ra đúng số cột "Có đơn thiếu" sheet 1. Chỉ đổi FE (dữ liệu có sẵn
+  trong bản chụp, không cần Tính lại). Cùng đợt sửa lỗi định dạng số: `xlsx-js-style` ghi numFmt vào CHÍNH object style → các ô dùng chung `ST.x` lây định
+  dạng nhau (SL "2.00", ô tổng "6200.0%") — nay mỗi ô dùng bản sao `cs(ST.x)` (structuredClone). Đừng gán thẳng `s: ST.x`.
 - Kiểm thử local: tạo tháng 11 (chốt 00:00 01/12), mở lại giữ nguyên giờ tạo, Tính lại đổi giờ tạo, tháng 12 chốt 00:00 03/12, 2027-01 / 2026-13 bị chặn;
   file Excel 3 sheet đọc lại đúng (công thức H/R, ô ngày thật, autofilter). Truy vấn phạm vi tháng 11 trên D1 thật (chỉ đọc) ~3 giây, 4.431 đơn.
 

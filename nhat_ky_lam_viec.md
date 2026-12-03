@@ -986,3 +986,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck + build qua; local tính lại tháng 11, cột + công thức Excel đúng (I = F/SUM(F:H), R = O+P, S = P/R). Số dự kiến trên D1 thật (truy vấn đọc):
   MB 2,97%, MN 3,16%.
 - Việc còn dở: 2 bản chụp trên production (tháng 11, tháng 12) tạo theo luật cũ — cần bấm "Tính lại" từng tháng.
+
+## 03/12/2026 — v1.591: BC KPIs tháng — sheet "Đơn thiếu LK"
+
+- Yêu cầu nguyên văn: "file báo cáo kpis tháng tải về, thêm 1 sheet danh sách đơn đang bị tính thiếu linh kiện".
+- Đã làm: file Excel thêm sheet thứ 3 "Đơn thiếu LK" = đúng các đơn đang tính "Có đơn thiếu" (tử số tỷ lệ). Cột: ID, Miền, Khu vực, Nhóm, Mã LK, Tên LK, SL xuất,
+  Loại đề xuất, Người tạo, Ngày tạo, Mã thiếu LK, Trạng thái thiếu LK (tại giờ chốt), Lý do thiếu, Trạng thái đơn hiện tại, Mã sự cố, Thời gian xử lý (giờ).
+  Xếp MB → MN → Khác, SL lớn trước; có lọc + dòng Tổng tự cộng theo bộ lọc. Sheet Hướng dẫn mô tả thêm. Không cần Tính lại (dữ liệu sẵn trong bản chụp).
+- Sửa kèm lỗi định dạng số trong file (do thư viện dùng chung object style): SL hiện "2.00", ô tổng "6200.0%" → nay mỗi ô 1 bản sao style.
+- Kiểm thử local: file 4 sheet; sheet mới 42 đơn, tổng SL 62 = cột "Có đơn thiếu" sheet 1; định dạng số đúng ở cả 4 sheet. Typecheck + build qua.

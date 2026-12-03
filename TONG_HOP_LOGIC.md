@@ -184,7 +184,8 @@ Tuần = WEEKNUM của Excel (tuần bắt đầu Chủ nhật). Miền theo khu
   Đạt ≤ 24h; quá 24h = Không đạt; chưa xuất chưa quá 24h = Đang xử lý (không vào tỷ lệ). Kèm ≤ 8 giờ làm việc.
 - **Excel** (tạo ở trình duyệt từ bản chụp, tô màu + kẻ viền): "1. KPIs KHO" (bố cục file BC mua hàng, công thức tỷ lệ; tiêu đề cột nền xanh, dòng Total
   nền xám, ô tỷ lệ thiếu xanh lá = đạt mục tiêu / đỏ = chưa đạt), "Data chi tiết" (CHỈ đơn có mã sự cố, 3 cột: ID đơn · Mã sự cố = CRM và Lada gộp
-  "CRM / Lada" · Thời gian xử lý giờ = tạo đơn → Kho xuất hoặc → T), "Hướng dẫn" (mốc chốt, cách tính, mô tả từng cột).
+  "CRM / Lada" · Thời gian xử lý giờ = tạo đơn → Kho xuất hoặc → T), "Đơn thiếu LK" (đúng các đơn "Có đơn thiếu" = tử số tỷ lệ, xếp MB → MN → Khác,
+  SL lớn trước, dòng Tổng SUBTOTAL theo bộ lọc), "Hướng dẫn" (mốc chốt, cách tính, mô tả từng cột).
   Mã rác ("Ko", "k", "0", ".", "1111", "123456", "Dự phòng", "Dự trù", "Công nợ", "Mua hàng", "Np"…) coi như không có mã.
 
 ## 10. Lịch chạy tự động (cron mỗi giờ)
