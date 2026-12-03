@@ -974,3 +974,15 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   "— Mã vận đơn: … · Ghi chú Kho: …" (cả đường Kho bấm trong app lẫn khovan gọi API, helper `lib/thongTinThung.ts`); API đối tác `GET /v1/dat-hang` thêm
   `ghi_chu_gui_ktv`. Không đổi dữ liệu, không migration.
 - Kiểm thử: typecheck BE + FE qua, kiểm tra dịch đủ EN/ID cho 2 câu mới.
+
+## 03/12/2026 — v1.590: BC KPIs tháng — đơn B2B và đơn KH lẻ không tính tỷ lệ thiếu hàng
+
+- Hỏi nguyên văn: "tỷ lệ thiếu hàng đang tính như thế nào sao mb tận hơn 56.23%". Tra D1 thật (tháng 11, chốt 00:00 01/12): MB "Có đơn thiếu" 53 đơn / SL 4.813,
+  trong đó 2 đơn kế hoạch tháng 12 cho NSKX (DDH-009058 dây RO SL 4.200, DDH-009059 cút EZ SL 500 — phiếu TN-003774, người nhận tài khoản KH lẻ MB, "Chờ hàng")
+  chiếm 4.700 → 4.813 ÷ 8.560 = 56,23%. Công thức đúng luật cũ nhưng B2B chỉ nhận theo nhóm LK nên không loại được đơn này.
+- Chốt nguyên văn: "đơn B2B và đơn KH lẻ ko tính trong tỷ lệ thiếu hàng".
+- Đã làm: loại mới "KH lẻ" (người nhận là KH lẻ / tài khoản nhóm KH lẻ — dùng lại `laEmailKhLeSql`), B2B bỏ cả đơn không thiếu; cả hai ra khỏi tử + mẫu số.
+  Cột "KH lẻ" trên màn hình + Excel (bảng tốc độ dời 1 cột, công thức cập nhật), sheet Hướng dẫn ghi rõ.
+- Kiểm thử: typecheck + build qua; local tính lại tháng 11, cột + công thức Excel đúng (I = F/SUM(F:H), R = O+P, S = P/R). Số dự kiến trên D1 thật (truy vấn đọc):
+  MB 2,97%, MN 3,16%.
+- Việc còn dở: 2 bản chụp trên production (tháng 11, tháng 12) tạo theo luật cũ — cần bấm "Tính lại" từng tháng.

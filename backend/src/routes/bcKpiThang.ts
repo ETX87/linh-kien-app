@@ -7,6 +7,7 @@ import { tenNguoiMap } from "../lib/tenNguoi";
 import {
   MUC_TIEU_THIEU, MUC_TIEU_TOC_DO_GIO, MUC_TIEU_TOC_DO_GIO_LV, tuanExcel, mienCuaKhuVuc, gioGiua, gioLv, coMaThat, thangRange,
 } from "../lib/kpiKho";
+import { laEmailKhLeSql } from "../lib/khachLe";
 
 // "BC KPIs tháng" (2026-12-03, v1.587 — chu he thong: "tạo 1 menu bc kpis tháng tải về báo cáo KPIs tính toán sẵn chia theo tháng...").
 // (Thay menu "BC KPIs" cu v1.562 - da bo o v1.588 vi trung; cu tinh ngay moi lan bam, theo ngay TAO don/phieu.) Diem chinh:
@@ -29,7 +30,7 @@ const TLK_DA_VE = ["Da ket thuc", "Kho xac nhan hang da ve"];
 const KICH_PHAN = 400_000; // ky tu / phan (tieng Viet UTF-8 toi da ~3 byte/ky tu -> < 2 MB/dong D1)
 const TUAN_TON = "Tồn";
 
-export type LoaiThieuThang = "B2B" | "Khách quan" | "Có đơn thiếu" | "Có đơn thiếu - Đã về hàng" | "Bình thường" | "Không xét";
+export type LoaiThieuThang = "B2B" | "KH lẻ" | "Khách quan" | "Có đơn thiếu" | "Có đơn thiếu - Đã về hàng" | "Bình thường" | "Không xét";
 export type KetQuaTocDo = "Đạt" | "Không đạt" | "Đang xử lý";
 
 /** Moc chot so lieu (gio VN, KHONG bao gom) cua 1 thang theo luat chot 03/12/2026. null = thang tuong lai. */
@@ -45,7 +46,7 @@ interface DonSql {
   nguoi_tao: string; ngay_tao: string; khu_vuc: string | null; trang_thai: string | null; ma_xuat_kho: string | null;
   ma_yeu_cau_su_co: string | null; ma_lada: string | null; ma_eo: string | null; nguon_ngoai: string | null; nguon_ngoai_id: string | null;
   ma_ca: string | null; nhom_lk: string | null; pxk_id: string | null; pxk_ngay_tao: string | null; kho_xuat: string | null; huy_luc: string | null;
-  tlk_id: string | null; tlk_trang_thai: string | null; tlk_ly_do: string | null; tlk_hang_ve: string | null;
+  tlk_id: string | null; tlk_trang_thai: string | null; tlk_ly_do: string | null; tlk_hang_ve: string | null; kh_le: number;
 }
 interface PxkSql {
   id: string; ma_xuat_kho: string; nguoi_tao: string; ngay_tao: string; khu_vuc: string | null; mien_xuat: string | null; loai_don: string | null;
@@ -61,7 +62,7 @@ export interface DonThang {
   ma_xuat_kho: string | null; ke_toan_chot_luc: string | null; kho_xuat_luc: string | null; gio_xu_ly: number | null;
   gio_kho_xu_ly: number | null; ket_qua_toc_do: KetQuaTocDo | null;
 }
-export interface ThieuThangAgg { mien: string; tuan: string; b2b: number; khach_quan: number; thieu: number; binh_thuong: number; da_ve: number; so_don: number }
+export interface ThieuThangAgg { mien: string; tuan: string; b2b: number; kh_le: number; khach_quan: number; thieu: number; binh_thuong: number; da_ve: number; so_don: number }
 export interface TocDoThangAgg { mien: string; tuan: string; dat: number; khong_dat: number; dang_xu_ly: number; dat_lv: number; xet_lv: number; tong_gio: number; so_da_xuat: number }
 export interface KpiThangPayload {
   thang: string;
@@ -96,6 +97,7 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
                          COALESCE(d.khu_vuc_chon, d.khu_vuc_ma) AS khu_vuc, d.trang_thai_hien_tai AS trang_thai, d.ma_xuat_kho,
                          d.ma_yeu_cau_su_co, d.ma_lada, d.ma_eo, d.nguon_ngoai, d.nguon_ngoai_id,
                          (SELECT GROUP_CONCAT(c.case_id, ', ') FROM dat_don_case c WHERE c.dat_don_hang_id = d.id) AS ma_ca,
+                         ${laEmailKhLeSql("d.nguoi_nhan_hang")} AS kh_le,
                          lk.nhom_lk, p.id AS pxk_id, p.ngay_tao AS pxk_ngay_tao, kx.luc AS kho_xuat,
                          CASE WHEN d.trang_thai_hien_tai IN (SELECT value FROM json_each(?2)) THEN COALESCE(huy.luc, d.updated_at) END AS huy_luc,
                          (SELECT t.id FROM thieu_lk t WHERE t.dat_don_hang_id = d.id AND t.ngay_tao < ?3 ORDER BY t.ngay_tao DESC, t.id DESC LIMIT 1) AS tlk_id
@@ -170,8 +172,11 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
     const pk = r.pxk_id ? pxkKq.get(r.pxk_id) : undefined;
     let loai: LoaiThieuThang;
     if (r.loai_don !== "mua" && r.loai_don !== "cong_no") loai = "Không xét";
-    else if (!r.tlk_id) loai = "Bình thường";
+    // v1.590 (chu he thong 03/12/2026: "đơn B2B và đơn KH lẻ ko tính trong tỷ lệ thiếu hàng"): bo HAN ca don (tu so + mau so), du thieu hay khong.
+    // KH le = nguoi nhan la KH le / tai khoan nhom KH le (lib/khachLe.ts) - don ke hoach / ban ngoai (vd don NSKX 4.200 day RO keo MB thang 11 len 56%).
+    else if (r.kh_le) loai = "KH lẻ";
     else if ((r.nhom_lk ?? "").toLowerCase() === "b2b") loai = "B2B";
+    else if (!r.tlk_id) loai = "Bình thường";
     else if (r.tlk_ly_do === "Do nhà máy hết hàng") loai = "Khách quan";
     else if (
       daXuat ||
@@ -221,9 +226,10 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
   for (const r of dsDon) {
     if (r.loai_thieu === "Không xét") continue;
     const key = `${r.mien}|${r.tuan}`;
-    const a = thieuMap.get(key) ?? { mien: r.mien, tuan: r.tuan, b2b: 0, khach_quan: 0, thieu: 0, binh_thuong: 0, da_ve: 0, so_don: 0 };
+    const a = thieuMap.get(key) ?? { mien: r.mien, tuan: r.tuan, b2b: 0, kh_le: 0, khach_quan: 0, thieu: 0, binh_thuong: 0, da_ve: 0, so_don: 0 };
     a.so_don++;
     if (r.loai_thieu === "B2B") a.b2b += r.sl;
+    else if (r.loai_thieu === "KH lẻ") a.kh_le += r.sl;
     else if (r.loai_thieu === "Khách quan") a.khach_quan += r.sl;
     else if (r.loai_thieu === "Có đơn thiếu") a.thieu += r.sl;
     else if (r.loai_thieu === "Có đơn thiếu - Đã về hàng") a.da_ve += r.sl;

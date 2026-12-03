@@ -175,8 +175,9 @@ Tuần = WEEKNUM của Excel (tuần bắt đầu Chủ nhật). Miền theo khu
 - **Phạm vi đơn** (mua / công nợ / trả hàng): Kho xuất trong [00:00 ngày 1, T) + TỒN tại T (tạo trước T, chưa hủy / từ chối trước T, chưa Kho xuất trước T).
   Đơn tạo 30/11 Kho xuất 01/12 = tồn của tháng 11 và đơn xuất của tháng 12. Kho xuất = log PXK đầu tiên Đang gửi KTV / Hàng trừ kho / Kho đã kết thúc / Kho đã nhận hàng trả.
   Mọi trạng thái dựng lại TẠI T từ log (hủy đơn = log hủy cuối, thiếu LK = ticket mới nhất tạo trước T + log cuối trước T).
-- **Tỷ lệ thiếu hàng** (cộng SL thực xuất, chưa có thì SL đề xuất; ticket thiếu LK mới nhất của đơn): không có ticket = Bình thường; LK nhóm b2b = B2B;
-  lý do "Do nhà máy hết hàng" = Khách quan (2 loại này không tính); Tỷ lệ = Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Đã về hàng); mục tiêu MB 1,5%, MN 2%. Xét tại T:
+- **Tỷ lệ thiếu hàng** (cộng SL thực xuất, chưa có thì SL đề xuất; ticket thiếu LK mới nhất của đơn): đơn có người nhận là KH lẻ / tài khoản nhóm KH lẻ
+  = KH lẻ; LK nhóm b2b = B2B (2 loại này bỏ HẲN khỏi tỷ lệ, dù thiếu hay không — từ v1.590); không có ticket = Bình thường;
+  lý do "Do nhà máy hết hàng" = Khách quan (không tính); Tỷ lệ = Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Đã về hàng); mục tiêu MB 1,5%, MN 2%. Xét tại T:
   "Đã về hàng" = đơn đã Kho xuất trước T, hoặc ticket ở "Đã kết thúc" / "Kho xác nhận hàng đã về", hoặc có ngày hàng về trước T, hoặc đơn vào PXK trước T.
   Đơn trả hàng không xét. Tuần = tuần Kho xuất; đơn tồn ở dòng "Tồn".
 - **Tốc độ Kho**: PXK Kế toán chốt trước T và Kho xuất trong tháng hoặc chưa xuất tại T (bỏ phiếu Kế toán hủy trước T). Giờ = chốt → Kho xuất (chưa xuất: → T).

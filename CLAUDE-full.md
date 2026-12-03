@@ -1692,6 +1692,12 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
   Excel ghi bằng `xlsx-js-style` (fork SheetJS ghi được style; `xlsx` bản cộng đồng KHÔNG ghi style) — import động chỉ khi bấm Tải Excel, bảng màu `MAU`
   + style `ST` đầu khối Excel trong `BcKpisThangModule.tsx`. `tom_tat.so_don_co_ma` đổi nghĩa = số đơn có mã sự cố (= số dòng Data chi tiết).
   Payload bản chụp VẪN giữ đủ trường từng đơn (phân loại thiếu, PXK…) — chỉ Excel rút gọn; cần thêm cột thì sửa `COT_DATA`, không phải tính lại.
+- v1.590 (03/12/2026): MB tháng 11 lên 56,23% vì 2 đơn kế hoạch NSKX (DDH-009058 SL 4.200, DDH-009059 SL 500, người nhận tài khoản KH lẻ MB,
+  "Chờ hàng" tại giờ chốt) — 4.700 / 4.813 SL thiếu MB. Nguyên văn chốt: "đơn B2B và đơn KH lẻ ko tính trong tỷ lệ thiếu hàng" → loại "KH lẻ" mới
+  (`laEmailKhLeSql(d.nguoi_nhan_hang)` từ `lib/khachLe.ts`, xét TRƯỚC B2B) + B2B nay bỏ cả đơn KHÔNG có ticket thiếu (trước chỉ đơn có ticket).
+  Cả hai bỏ khỏi tử + mẫu số. Agg thêm `kh_le`; Excel sheet 1 thêm cột "KH lẻ" (D) → bảng tốc độ dời từ L sang M, công thức F/H, O+P, P/R.
+  Số dự kiến tháng 11 (truy vấn đọc D1 thật): MB 109 ÷ 3.674 = 2,97%, MN 273 ÷ 8.650 = 3,16% (MN tăng từ 2,45% vì đơn KH lẻ MN phần lớn đủ hàng).
+  Bản chụp cũ không có `kh_le` → FE coi 0; phải bấm Tính lại để áp luật mới.
 - Kiểm thử local: tạo tháng 11 (chốt 00:00 01/12), mở lại giữ nguyên giờ tạo, Tính lại đổi giờ tạo, tháng 12 chốt 00:00 03/12, 2027-01 / 2026-13 bị chặn;
   file Excel 3 sheet đọc lại đúng (công thức H/R, ô ngày thật, autofilter). Truy vấn phạm vi tháng 11 trên D1 thật (chỉ đọc) ~3 giây, 4.431 đơn.
 

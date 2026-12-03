@@ -9,8 +9,9 @@ import { useToast } from "../components/ui/Toast";
 // lan dau co nguoi mo thang -> tinh + luu; lan sau tra nguyen ban chup; chi "Tính lại" moi doi so. Excel 3 sheet:
 // "1. KPIs KHO" (bo cuc file "BC mua hang 2610.xlsx"), "Data chi tiết" (v1.588: chi ID + ma su co CRM/Lada + gio xu ly), "Hướng dẫn"; to mau + vien.
 
-type LoaiThieu = "B2B" | "Khách quan" | "Có đơn thiếu" | "Có đơn thiếu - Đã về hàng" | "Bình thường" | "Không xét";
-interface ThieuRow { mien: string; tuan: string; b2b: number; khach_quan: number; thieu: number; binh_thuong: number; da_ve: number; so_don: number }
+type LoaiThieu = "B2B" | "KH lẻ" | "Khách quan" | "Có đơn thiếu" | "Có đơn thiếu - Đã về hàng" | "Bình thường" | "Không xét";
+/** kh_le: tu v1.590 (ban chup cu khong co -> coi la 0). */
+interface ThieuRow { mien: string; tuan: string; b2b: number; kh_le?: number; khach_quan: number; thieu: number; binh_thuong: number; da_ve: number; so_don: number }
 interface TocDoRow { mien: string; tuan: string; dat: number; khong_dat: number; dang_xu_ly: number; dat_lv: number; xet_lv: number; tong_gio: number; so_da_xuat: number }
 interface DonRow {
   id: string; phieu_dat_id: string; nhom: string; tuan: string; mien: string; khu_vuc: string | null; loai_don: string; ma_lk: string;
@@ -65,7 +66,7 @@ function nhomTheoMien<T extends { mien: string; tuan: string }>(rows: T[], cong:
   return out.sort((a, b) => thuTu(a.mien) - thuTu(b.mien));
 }
 const congThieu = (a: ThieuRow, b: ThieuRow): ThieuRow => ({
-  ...a, b2b: a.b2b + b.b2b, khach_quan: a.khach_quan + b.khach_quan, thieu: a.thieu + b.thieu, binh_thuong: a.binh_thuong + b.binh_thuong,
+  ...a, b2b: a.b2b + b.b2b, kh_le: (a.kh_le ?? 0) + (b.kh_le ?? 0), khach_quan: a.khach_quan + b.khach_quan, thieu: a.thieu + b.thieu, binh_thuong: a.binh_thuong + b.binh_thuong,
   da_ve: a.da_ve + b.da_ve, so_don: a.so_don + b.so_don,
 });
 const congTocDo = (a: TocDoRow, b: TocDoRow): TocDoRow => ({
@@ -144,19 +145,19 @@ async function taiExcel(data: KpiThang) {
   dat(0, 0, s(`BÁO CÁO KPIs KHO THÁNG ${nhanThang(data.thang)}`), ST.tieuDe);
   dat(1, 0, s("Tháng"), ST.nhan); dat(1, 1, s(ma), ST.giaTri);
   dat(1, 3, s("Chốt số liệu đến"), ST.nhan); dat(1, 4, s(`${gioNgay(data.chot_den)} (không bao gồm)`), ST.giaTri);
-  dat(1, 11, s("Báo cáo tạo lúc"), ST.nhan); dat(1, 13, s(`${gioNgay(data.tao_luc)} · ${data.nguoi_tao}`), ST.giaTri);
-  dat(2, 0, s("ĐƠN B2B và lý do \"Do nhà máy hết hàng\" (khách quan) không tính vào tỷ lệ do không có trong kế hoạch"), ST.ghiChu);
+  dat(1, 12, s("Báo cáo tạo lúc"), ST.nhan); dat(1, 14, s(`${gioNgay(data.tao_luc)} · ${data.nguoi_tao}`), ST.giaTri);
+  dat(2, 0, s("ĐƠN B2B, ĐƠN KH LẺ và lý do \"Do nhà máy hết hàng\" (khách quan) không tính vào tỷ lệ thiếu hàng"), ST.ghiChu);
 
   const R_NHOM = 4, R_DAU = 5;
-  for (let c = 0; c <= 9; c++) dat(R_NHOM, c, null, ST.nhomCot);
-  for (let c = 11; c <= 19; c++) dat(R_NHOM, c, null, ST.nhomCot);
+  for (let c = 0; c <= 10; c++) dat(R_NHOM, c, null, ST.nhomCot);
+  for (let c = 12; c <= 20; c++) dat(R_NHOM, c, null, ST.nhomCot);
   dat(R_NHOM, 0, s("1. TỶ LỆ THIẾU HÀNG — Sum of SL xuất"), ST.nhomCot);
-  dat(R_NHOM, 5, s("* Tỷ lệ = Có đơn thiếu /(có đơn thiếu + bình thường + Đã về hàng)"), ST.nhomCot);
-  dat(R_NHOM, 11, s(`2. TỐC ĐỘ KHO XỬ LÝ — Count of PXK (đạt ≤ ${mt.toc_do_gio}h)`), ST.nhomCot);
-  ["Miền", "Tuần", "B2B", "Khách quan", "Có đơn thiếu", "Bình thường", "Có đơn thiếu-Đã về hàng", "Tỷ lệ thiếu hàng", "MỤC TIÊU MB", "MỤC TIÊU MN"]
+  dat(R_NHOM, 6, s("* Tỷ lệ = Có đơn thiếu /(có đơn thiếu + bình thường + Đã về hàng)"), ST.nhomCot);
+  dat(R_NHOM, 12, s(`2. TỐC ĐỘ KHO XỬ LÝ — Count of PXK (đạt ≤ ${mt.toc_do_gio}h)`), ST.nhomCot);
+  ["Miền", "Tuần", "B2B", "KH lẻ", "Khách quan", "Có đơn thiếu", "Bình thường", "Có đơn thiếu-Đã về hàng", "Tỷ lệ thiếu hàng", "MỤC TIÊU MB", "MỤC TIÊU MN"]
     .forEach((h, i) => dat(R_DAU, i, s(h), ST.dauCot));
   ["Miền", "Tuần", "FALSE (Không đạt)", "TRUE (Đạt)", "Đang xử lý", "Tổng", "Tỷ lệ tốc độ xử lý", `Tỷ lệ ≤${mt.toc_do_gio_lv}h làm việc`, "TB giờ Kho xử lý"]
-    .forEach((h, i) => dat(R_DAU, 11 + i, s(h), ST.dauCot));
+    .forEach((h, i) => dat(R_DAU, 12 + i, s(h), ST.dauCot));
 
   type Kieu = "dong" | "tongMien" | "tongCong";
   const nen = (k: Kieu) => (k === "dong" ? ST.o : k === "tongMien" ? ST.tongMien : ST.tongCong);
@@ -169,10 +170,10 @@ async function taiExcel(data: KpiThang) {
     const mtMien = data.muc_tieu.thieu[mien] ?? null;
     const stTl = tl === null || mtMien === null ? b : gop(b, tl <= mtMien ? ST.dat : ST.truot);
     dat(r, 0, s(nhanMien), b); dat(r, 1, s(tuan), b);
-    dat(r, 2, n(row.b2b || null), b); dat(r, 3, n(row.khach_quan || null), b); dat(r, 4, n(row.thieu || null), b);
-    dat(r, 5, n(row.binh_thuong || null), b); dat(r, 6, n(row.da_ve || null), b);
-    dat(r, 7, fPct(`IFERROR(E${x}/SUM(E${x}:G${x}),0)`, tl), stTl);
-    dat(r, 8, n(mt.thieu.MB ?? null, "0.0%"), b); dat(r, 9, n(mt.thieu.MN ?? null, "0.0%"), b);
+    dat(r, 2, n(row.b2b || null), b); dat(r, 3, n(row.kh_le || null), b); dat(r, 4, n(row.khach_quan || null), b);
+    dat(r, 5, n(row.thieu || null), b); dat(r, 6, n(row.binh_thuong || null), b); dat(r, 7, n(row.da_ve || null), b);
+    dat(r, 8, fPct(`IFERROR(F${x}/SUM(F${x}:H${x}),0)`, tl), stTl);
+    dat(r, 9, n(mt.thieu.MB ?? null, "0.0%"), b); dat(r, 10, n(mt.thieu.MN ?? null, "0.0%"), b);
     r++;
   };
   const thieu = nhomTheoMien(data.thieu_hang, congThieu);
@@ -187,13 +188,13 @@ async function taiExcel(data: KpiThang) {
   const dongTocDo = (row: TocDoRow, nhanMien: string, tuan: string, k: Kieu) => {
     const x = r2 + 1;
     const b = nen(k);
-    dat(r2, 11, s(nhanMien), b); dat(r2, 12, s(tuan), b);
-    dat(r2, 13, n(row.khong_dat || null), row.khong_dat ? gop(b, { font: { color: { rgb: MAU.truotChu } } }) : b);
-    dat(r2, 14, n(row.dat || null), b); dat(r2, 15, n(row.dang_xu_ly || null), b);
-    dat(r2, 16, { t: "n", v: row.dat + row.khong_dat, f: `N${x}+O${x}` }, b);
-    dat(r2, 17, fPct(`IFERROR(O${x}/Q${x},0)`, tyLeTocDo(row)), gop(b, { font: { bold: true } }));
-    dat(r2, 18, n(tyLeTocDoLv(row), "0.00%"), b);
-    dat(r2, 19, n(tbGio(row) === null ? null : Math.round(tbGio(row)! * 100) / 100, "0.00"), b);
+    dat(r2, 12, s(nhanMien), b); dat(r2, 13, s(tuan), b);
+    dat(r2, 14, n(row.khong_dat || null), row.khong_dat ? gop(b, { font: { color: { rgb: MAU.truotChu } } }) : b);
+    dat(r2, 15, n(row.dat || null), b); dat(r2, 16, n(row.dang_xu_ly || null), b);
+    dat(r2, 17, { t: "n", v: row.dat + row.khong_dat, f: `O${x}+P${x}` }, b);
+    dat(r2, 18, fPct(`IFERROR(P${x}/R${x},0)`, tyLeTocDo(row)), gop(b, { font: { bold: true } }));
+    dat(r2, 19, n(tyLeTocDoLv(row), "0.00%"), b);
+    dat(r2, 20, n(tbGio(row) === null ? null : Math.round(tbGio(row)! * 100) / 100, "0.00"), b);
     r2++;
   };
   const tocDo = nhomTheoMien(data.toc_do_kho, congTocDo);
@@ -205,13 +206,13 @@ async function taiExcel(data: KpiThang) {
   if (tongTocDo) dongTocDo(tongTocDo, "Tổng cộng", "", "tongCong");
 
   const ws1 = XLSX.utils.aoa_to_sheet(aoa as unknown as unknown[][]);
-  ws1["!cols"] = [12, 8, 9, 11, 12, 12, 16, 13, 12, 12, 3, 12, 8, 13, 11, 11, 9, 14, 14, 13].map((w) => ({ wch: w }));
+  ws1["!cols"] = [12, 8, 9, 9, 11, 12, 12, 16, 13, 12, 12, 3, 12, 8, 13, 11, 11, 9, 14, 14, 13].map((w) => ({ wch: w }));
   ws1["!rows"] = [{ hpt: 24 }, { hpt: 18 }, { hpt: 16 }, { hpt: 8 }, { hpt: 20 }, { hpt: 32 }];
   ws1["!merges"] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
-    { s: { r: R_NHOM, c: 0 }, e: { r: R_NHOM, c: 4 } },
-    { s: { r: R_NHOM, c: 5 }, e: { r: R_NHOM, c: 9 } },
-    { s: { r: R_NHOM, c: 11 }, e: { r: R_NHOM, c: 19 } },
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } },
+    { s: { r: R_NHOM, c: 0 }, e: { r: R_NHOM, c: 5 } },
+    { s: { r: R_NHOM, c: 6 }, e: { r: R_NHOM, c: 10 } },
+    { s: { r: R_NHOM, c: 12 }, e: { r: R_NHOM, c: 20 } },
   ];
   XLSX.utils.book_append_sheet(wb, ws1, "1. KPIs KHO");
 
@@ -247,8 +248,9 @@ async function taiExcel(data: KpiThang) {
     ["Phiếu tính tốc độ", "PXK đã được Kế toán chốt trước giờ chốt và: Kho xuất trong tháng, hoặc vẫn chưa xuất tại giờ chốt (bỏ phiếu Kế toán hủy trước giờ chốt)."],
     ["KPI 1 — TỶ LỆ THIẾU HÀNG (bảng trái sheet 1)"],
     ["Đơn vị đếm", "Cộng SL xuất (SL thực xuất, chưa có thì SL đề xuất) của đơn mua + công nợ. Đơn trả hàng không xét."],
-    ["Bình thường", "Đơn không có phiếu thiếu linh kiện tạo trước giờ chốt."],
-    ["B2B", "Đơn có phiếu thiếu, linh kiện nhóm b2b — KHÔNG tính vào tỷ lệ (không có trong kế hoạch)."],
+    ["Bình thường", "Đơn (không phải B2B / KH lẻ) không có phiếu thiếu linh kiện tạo trước giờ chốt."],
+    ["B2B", "Đơn linh kiện nhóm b2b (dù thiếu hay không) — KHÔNG tính vào tỷ lệ (không có trong kế hoạch)."],
+    ["KH lẻ", "Đơn có người nhận là khách lẻ / tài khoản nhóm KH lẻ (đơn bán ngoài, đơn kế hoạch cho doanh nghiệp…), dù thiếu hay không — KHÔNG tính vào tỷ lệ."],
     ["Khách quan", "Đơn có phiếu thiếu, lý do \"Do nhà máy hết hàng\" — KHÔNG tính vào tỷ lệ."],
     ["Có đơn thiếu-Đã về hàng", "Đơn có phiếu thiếu nhưng tại giờ chốt hàng đã về: đơn đã được Kho xuất, HOẶC phiếu thiếu đã \"Kho xác nhận hàng đã về\" / \"Đã kết thúc\", HOẶC có ngày hàng về thực tế, HOẶC đơn đã vào phiếu xuất kho."],
     ["Có đơn thiếu", "Đơn có phiếu thiếu và tại giờ chốt hàng vẫn chưa về (thường là đơn tồn cuối kỳ)."],
@@ -311,6 +313,7 @@ function BangThieu({ data }: { data: KpiThang }) {
         <td>{nhan}</td>
         <td>{dam ? "" : r.tuan}</td>
         <td className="text-right tabular-nums">{r.b2b || ""}</td>
+        <td className="text-right tabular-nums">{r.kh_le || ""}</td>
         <td className="text-right tabular-nums">{r.khach_quan || ""}</td>
         <td className="text-right tabular-nums">{r.thieu || ""}</td>
         <td className="text-right tabular-nums">{r.binh_thuong || ""}</td>
@@ -324,12 +327,12 @@ function BangThieu({ data }: { data: KpiThang }) {
     <Card className="p-3 space-y-2">
       <div className="font-semibold text-sm">1. Tỷ lệ thiếu hàng (Sum SL xuất)</div>
       <div className="text-xs text-[var(--ink-500)]">
-        Tỷ lệ = Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Đã về hàng), trạng thái tại giờ chốt. B2B và "Do nhà máy hết hàng" không tính. Tuần = tuần Kho xuất; "Tồn" = đơn chưa xuất tại giờ chốt.
+        Tỷ lệ = Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Đã về hàng), trạng thái tại giờ chốt. Đơn B2B, đơn KH lẻ và lý do "Do nhà máy hết hàng" không tính. Tuần = tuần Kho xuất; "Tồn" = đơn chưa xuất tại giờ chốt.
       </div>
       <div className="overflow-x-auto">
         <table className="tbl w-full text-sm">
           <thead>
-            <tr><th>Miền</th><th>Tuần</th><th className="text-right">B2B</th><th className="text-right">Khách quan</th><th className="text-right">Có đơn thiếu</th><th className="text-right">Bình thường</th><th className="text-right">Đã về hàng</th><th className="text-right">Tỷ lệ thiếu</th><th className="text-right">Mục tiêu</th></tr>
+            <tr><th>Miền</th><th>Tuần</th><th className="text-right">B2B</th><th className="text-right">KH lẻ</th><th className="text-right">Khách quan</th><th className="text-right">Có đơn thiếu</th><th className="text-right">Bình thường</th><th className="text-right">Đã về hàng</th><th className="text-right">Tỷ lệ thiếu</th><th className="text-right">Mục tiêu</th></tr>
           </thead>
           <tbody>
             {groups.map((g) => [

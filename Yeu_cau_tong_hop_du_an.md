@@ -263,6 +263,7 @@ nếu có khác biệt với C1/C2 ở trên)
   → ✅ Đã làm (v1.587): menu Hệ thống › BC KPIs tháng — bản chụp lưu theo tháng, hiện giờ chốt + giờ tạo + người tạo, nút "Tính lại".
   - (03/12/2026) "sheet data chi tiết chỉ cần: ID + mã sự cố (gộp chung ID CRM và ID LADA vào 1 cột) + thời gian xử lý (giờ)" + "Thêm tô màu và viền
     để báo cáo được đẹp" → ✅ v1.588: Data chi tiết chỉ đơn có mã sự cố, 3 cột; cả 3 sheet tô màu, kẻ viền, ô tỷ lệ xanh/đỏ theo mục tiêu.
+  - (03/12/2026) "đơn B2B và đơn KH lẻ ko tính trong tỷ lệ thiếu hàng" → ✅ v1.590: bỏ hẳn 2 loại đơn này (tử + mẫu số), thêm cột "KH lẻ".
 
 ---
 
