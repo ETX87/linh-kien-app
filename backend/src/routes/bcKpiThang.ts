@@ -6,10 +6,10 @@ import { nowVN } from "../lib/vnTime";
 import { tenNguoiMap } from "../lib/tenNguoi";
 import {
   MUC_TIEU_THIEU, MUC_TIEU_TOC_DO_GIO, MUC_TIEU_TOC_DO_GIO_LV, tuanExcel, mienCuaKhuVuc, gioGiua, gioLv, coMaThat, thangRange,
-} from "./baoCaoKpi";
+} from "../lib/kpiKho";
 
 // "BC KPIs tháng" (2026-12-03, v1.587 — chu he thong: "tạo 1 menu bc kpis tháng tải về báo cáo KPIs tính toán sẵn chia theo tháng...").
-// Khac "BC KPIs" (routes/baoCaoKpi.ts, tinh ngay moi lan bam, theo ngay TAO don/phieu):
+// (Thay menu "BC KPIs" cu v1.562 - da bo o v1.588 vi trung; cu tinh ngay moi lan bam, theo ngay TAO don/phieu.) Diem chinh:
 //  - Moc chot T: thang dang chay -> 00:00 ngay bam tai (so lieu het ngay hom truoc); thang cu -> 00:00 ngay 1 thang sau (= 24h ngay cuoi thang).
 //  - Pham vi = don/phieu KHO XUAT trong [dau thang, T) + TON tai T (da tao/da chot truoc T, chua huy truoc T, chua kho xuat truoc T).
 //    Vd kho xuat 01/12 don tao 30/11 -> van la ton cua thang 11. Moi trang thai dung lai "tai T" tu cac bang log (khong lay trang thai hien tai).
@@ -259,7 +259,7 @@ function tomTat(p: KpiThangPayload) {
     const xet = k.reduce((s, r) => s + r.dat + r.khong_dat, 0);
     tocDo[m] = xet ? dat / xet : null;
   }
-  return { so_don: p.don.length, so_don_co_ma: p.don.filter((d) => d.co_ma_id).length, so_phieu: p.so_phieu, ty_le_thieu: tyLe, toc_do_kho: tocDo };
+  return { so_don: p.don.length, so_don_co_ma: p.don.filter((d) => d.ma_crm || d.ma_lada).length /* v1.588: = so dong sheet Data chi tiet (co ma su co CRM / Lada) */, so_phieu: p.so_phieu, ty_le_thieu: tyLe, toc_do_kho: tocDo };
 }
 
 async function tinhVaLuu(db: D1Database, thang: string, email: string): Promise<KpiThangPayload> {

@@ -162,35 +162,25 @@ hạn = ngày hạn giải trình, khẩn (🔴) khi còn ≤ 6 giờ làm việ
 CEO tự biến mất. Gửi: cron mỗi giờ ngay sau quét, ngay sau khi 1 ca được giải trình, Admin bấm "Đẩy lên App Nhiệm vụ" (tab Cấu hình SLA, hiện lần đẩy
 cuối). Danh sách không đổi so với lần gửi thành công trước thì không gọi cổng. Chưa nạp khoá → bỏ qua, không ảnh hưởng nghiệp vụ.
 
-## 10b. BC KPIs (menu Hệ thống › BC KPIs)
+## 10b. BC KPIs tháng (menu Hệ thống › BC KPIs tháng)
 
-Chỉ tính khi bấm "Tải số liệu" (`GET /api/bao-cao-kpi`, `routes/baoCaoKpi.ts`), không lưu, không chạy nền; nhân viên văn phòng + Admin xem (chặn KTV / Vệ tinh).
-Tuần = WEEKNUM của Excel (tuần bắt đầu Chủ nhật). Miền theo khu vực hiệu lực (có "MB" / "MN"; không có = Khác); phiếu đã chuyển kho xuất thì theo miền xuất.
-- **Tỷ lệ thiếu hàng** (đơn mua / công nợ tạo trong tháng; SL = SL thực xuất, chưa có thì SL đề xuất; mặc định bỏ đơn Đã hủy / Từ chối / TN từ chối):
-  phân loại theo ticket thiếu LK mới nhất của đơn — không có ticket = Bình thường; LK nhóm b2b = B2B; lý do "Do nhà máy hết hàng" = Khách quan;
-  ticket Đã kết thúc / Kho xác nhận hàng về / có ngày hàng về / đơn đã vào phiếu = Đã về hàng; còn lại = Có đơn thiếu.
-  Tỷ lệ = Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Đã về hàng); B2B + Khách quan không tính. Mục tiêu MB 1,5%, MN 2%. "Tỷ lệ phát sinh" = (thiếu + đã về) ÷ cùng mẫu số.
-- **Tốc độ Kho** (phiếu tạo trong tháng): giờ từ `chot_ke_toan_luc` → log đầu tiên Đang gửi KTV / Hàng trừ kho / Kho đã kết thúc / Kho đã nhận hàng trả.
-  Đạt ≤ 24 giờ lịch (kèm ≤ 8 giờ làm việc theo `lib/gioLamViec.ts`). Chưa chốt: không xét; đã chốt chưa xuất còn trong hạn: "Đang xử lý" (không vào tỷ lệ); quá hạn chưa xuất: Không đạt.
-- **Đơn có mã sự cố / Lada** (bỏ đơn hủy; giá trị "Ko", "k", "0", "-"… coi như không có mã): giờ tạo đơn → Kho xuất, giờ tạo đơn → hoàn tất
-  (KTV đã nhận / Hàng trừ kho / Kho đã kết thúc / Kho đã nhận hàng trả), chưa xong thì tính đến lúc chạy.
-
-## 10c. BC KPIs tháng (menu Hệ thống › BC KPIs tháng)
-
-Bản chụp KPIs theo THÁNG lưu trên server (`routes/bcKpiThang.ts`, bảng `bc_kpi_thang` + `bc_kpi_thang_phan`); cùng tập người xem với BC KPIs.
+Bản chụp KPIs theo THÁNG lưu trên server (`routes/bcKpiThang.ts`, bảng `bc_kpi_thang` + `bc_kpi_thang_phan`); nhân viên văn phòng + Admin xem (chặn KTV / Vệ tinh). Menu "BC KPIs" cũ (tính ngay, không lưu) đã bỏ từ v1.588.
+Tuần = WEEKNUM của Excel (tuần bắt đầu Chủ nhật). Miền theo khu vực hiệu lực (có "MB" / "MN"; không có = Khác); PXK đã chuyển kho xuất thì theo miền xuất.
 - **Mốc chốt T** (không bao gồm): tháng đang chạy → 00:00 ngày bấm tạo (số liệu hết ngày hôm trước); tháng đã qua → 00:00 ngày 1 tháng sau (= 24:00 ngày cuối tháng).
 - **Lưu / tính lại**: lần đầu có người mở 1 tháng → tính + lưu (ghi giờ tạo, người tạo). Các lần sau trả đúng bản đã lưu, KHÔNG tự tính lại. Chỉ nút
   "Tính lại" mới tính theo mốc chốt mới và ghi đè. Bản chụp tháng cũ có mốc chốt giữa tháng → màn hình nhắc bấm Tính lại.
 - **Phạm vi đơn** (mua / công nợ / trả hàng): Kho xuất trong [00:00 ngày 1, T) + TỒN tại T (tạo trước T, chưa hủy / từ chối trước T, chưa Kho xuất trước T).
   Đơn tạo 30/11 Kho xuất 01/12 = tồn của tháng 11 và đơn xuất của tháng 12. Kho xuất = log PXK đầu tiên Đang gửi KTV / Hàng trừ kho / Kho đã kết thúc / Kho đã nhận hàng trả.
   Mọi trạng thái dựng lại TẠI T từ log (hủy đơn = log hủy cuối, thiếu LK = ticket mới nhất tạo trước T + log cuối trước T).
-- **Tỷ lệ thiếu hàng**: như BC KPIs (B2B / Khách quan không tính; Tỷ lệ = Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Đã về hàng)), nhưng xét tại T:
+- **Tỷ lệ thiếu hàng** (cộng SL thực xuất, chưa có thì SL đề xuất; ticket thiếu LK mới nhất của đơn): không có ticket = Bình thường; LK nhóm b2b = B2B;
+  lý do "Do nhà máy hết hàng" = Khách quan (2 loại này không tính); Tỷ lệ = Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Đã về hàng); mục tiêu MB 1,5%, MN 2%. Xét tại T:
   "Đã về hàng" = đơn đã Kho xuất trước T, hoặc ticket ở "Đã kết thúc" / "Kho xác nhận hàng đã về", hoặc có ngày hàng về trước T, hoặc đơn vào PXK trước T.
   Đơn trả hàng không xét. Tuần = tuần Kho xuất; đơn tồn ở dòng "Tồn".
 - **Tốc độ Kho**: PXK Kế toán chốt trước T và Kho xuất trong tháng hoặc chưa xuất tại T (bỏ phiếu Kế toán hủy trước T). Giờ = chốt → Kho xuất (chưa xuất: → T).
   Đạt ≤ 24h; quá 24h = Không đạt; chưa xuất chưa quá 24h = Đang xử lý (không vào tỷ lệ). Kèm ≤ 8 giờ làm việc.
-- **Excel** (tạo ở trình duyệt từ bản chụp): "1. KPIs KHO" (bố cục file BC mua hàng, công thức tỷ lệ), "Data chi tiết" (mỗi đơn: mã CRM / ca DVBH / Lada / EO /
-  đơn Sửa chữa, cột "Có mã ID", thời gian xử lý giờ = tạo đơn → Kho xuất hoặc → T), "Hướng dẫn" (mốc chốt, cách tính, mô tả từng cột).
+- **Excel** (tạo ở trình duyệt từ bản chụp, tô màu + kẻ viền): "1. KPIs KHO" (bố cục file BC mua hàng, công thức tỷ lệ; tiêu đề cột nền xanh, dòng Total
+  nền xám, ô tỷ lệ thiếu xanh lá = đạt mục tiêu / đỏ = chưa đạt), "Data chi tiết" (CHỈ đơn có mã sự cố, 3 cột: ID đơn · Mã sự cố = CRM và Lada gộp
+  "CRM / Lada" · Thời gian xử lý giờ = tạo đơn → Kho xuất hoặc → T), "Hướng dẫn" (mốc chốt, cách tính, mô tả từng cột).
   Mã rác ("Ko", "k", "0", ".", "1111", "123456", "Dự phòng", "Dự trù", "Công nợ", "Mua hàng", "Np"…) coi như không có mã.
 
 ## 10. Lịch chạy tự động (cron mỗi giờ)

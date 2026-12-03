@@ -7,7 +7,7 @@ import { useToast } from "../components/ui/Toast";
 
 // "BC KPIs tháng" (2026-12-03, v1.587) — ban chup KPIs theo thang, luu tren server (backend/src/routes/bcKpiThang.ts):
 // lan dau co nguoi mo thang -> tinh + luu; lan sau tra nguyen ban chup; chi "Tính lại" moi doi so. Excel 3 sheet:
-// "1. KPIs KHO" (bo cuc file "BC mua hang 2610.xlsx"), "Data chi tiết" (tung don, cac ma ID + gio xu ly), "Hướng dẫn".
+// "1. KPIs KHO" (bo cuc file "BC mua hang 2610.xlsx"), "Data chi tiết" (v1.588: chi ID + ma su co CRM/Lada + gio xu ly), "Hướng dẫn"; to mau + vien.
 
 type LoaiThieu = "B2B" | "Khách quan" | "Có đơn thiếu" | "Có đơn thiếu - Đã về hàng" | "Bình thường" | "Không xét";
 interface ThieuRow { mien: string; tuan: string; b2b: number; khach_quan: number; thieu: number; binh_thuong: number; da_ve: number; so_don: number }
@@ -78,160 +78,183 @@ function tongToanBo<T extends { mien: string; tuan: string }>(groups: { tong: T 
 }
 
 // ======================= Excel =======================
+// Dinh dang (mau, vien, chu dam) can "xlsx-js-style" (ban fork SheetJS ghi duoc style) — SheetJS ban cong dong "xlsx" khong ghi style (v1.588).
+// Mau theo bang token giao dien Apple (xanh #0071E3 = tieu de, xanh la = dat, do = khong dat, xam = dong tong).
 
-type Cell = { t: "s" | "n"; v: string | number; f?: string; z?: string } | null;
+type St = Record<string, unknown>;
+type Cell = { t: "s" | "n"; v: string | number; f?: string; z?: string; s?: St } | null;
 const s = (v: string | null | undefined): Cell => (v === null || v === undefined || v === "" ? null : { t: "s", v });
 const n = (v: number | null | undefined, z?: string): Cell => (v === null || v === undefined ? null : { t: "n", v, ...(z ? { z } : {}) });
 const fPct = (f: string, v: number | null): Cell => ({ t: "n", v: v ?? 0, f, z: "0.00%" });
-/** "YYYY-MM-DD HH:MM:SS" (gio VN) -> o ngay gio Excel that (loc / sap xep theo ngay duoc). */
-function d(v: string | null | undefined): Cell {
-  if (!v) return null;
-  const [y, mo, da] = v.slice(0, 10).split("-").map(Number);
-  const [h, mi, se] = (v.slice(11, 19) || "00:00:00").split(":").map(Number);
-  const serial = (Date.UTC(y, mo - 1, da, h || 0, mi || 0, se || 0) - Date.UTC(1899, 11, 30)) / 86_400_000;
-  return { t: "n", v: serial, z: "dd/mm/yyyy hh:mm" };
-}
+
+const MAU = {
+  xanh: "0071E3", xanhNhat: "E8F1FC", xanhChu: "0058B0",
+  xamNhat: "F5F5F7", xamVua: "E8E8ED", vien: "C7C7CC", chu: "1D1D1F", chuPhu: "6E6E73",
+  datNen: "E2F6E7", datChu: "1D8A3C", truotNen: "FFE7E5", truotChu: "D70015",
+};
+const FONT = "Calibri";
+const VIEN = { style: "thin", color: { rgb: MAU.vien } };
+const VIEN_DU = { top: VIEN, bottom: VIEN, left: VIEN, right: VIEN };
+const ST = {
+  tieuDe: { font: { name: FONT, sz: 14, bold: true, color: { rgb: MAU.xanhChu } } },
+  nhan: { font: { name: FONT, sz: 10, bold: true, color: { rgb: MAU.chuPhu } } },
+  giaTri: { font: { name: FONT, sz: 11, bold: true, color: { rgb: MAU.chu } } },
+  ghiChu: { font: { name: FONT, sz: 10, italic: true, color: { rgb: MAU.chuPhu } } },
+  nhomCot: { font: { name: FONT, sz: 10, bold: true, color: { rgb: MAU.xanhChu } }, fill: { fgColor: { rgb: MAU.xanhNhat } }, border: VIEN_DU, alignment: { vertical: "center" } },
+  dauCot: { font: { name: FONT, sz: 10, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: MAU.xanh } }, border: VIEN_DU, alignment: { horizontal: "center", vertical: "center", wrapText: true } },
+  o: { font: { name: FONT, sz: 10, color: { rgb: MAU.chu } }, border: VIEN_DU, alignment: { vertical: "center" } },
+  tongMien: { font: { name: FONT, sz: 10, bold: true, color: { rgb: MAU.chu } }, fill: { fgColor: { rgb: MAU.xamNhat } }, border: VIEN_DU },
+  tongCong: { font: { name: FONT, sz: 10.5, bold: true, color: { rgb: MAU.chu } }, fill: { fgColor: { rgb: MAU.xamVua } }, border: VIEN_DU },
+  dat: { font: { bold: true, color: { rgb: MAU.datChu } }, fill: { fgColor: { rgb: MAU.datNen } } },
+  truot: { font: { bold: true, color: { rgb: MAU.truotChu } }, fill: { fgColor: { rgb: MAU.truotNen } } },
+  hdMuc: { font: { name: FONT, sz: 11, bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: MAU.xanh } }, border: VIEN_DU },
+  hdKhoa: { font: { name: FONT, sz: 10, bold: true, color: { rgb: MAU.chu } }, fill: { fgColor: { rgb: MAU.xamNhat } }, border: VIEN_DU, alignment: { vertical: "top", wrapText: true } },
+  hdNoiDung: { font: { name: FONT, sz: 10, color: { rgb: MAU.chu } }, border: VIEN_DU, alignment: { vertical: "top", wrapText: true } },
+} satisfies Record<string, St>;
+/** Gop style: style sau ghi de font / fill cua style truoc (giu vien, can le). */
+const gop = (...ds: St[]): St =>
+  ds.reduce<St>((a, b) => ({
+    ...a, ...b,
+    font: { ...(a.font as St | undefined), ...(b.font as St | undefined) },
+    fill: (b.fill as St | undefined) ?? (a.fill as St | undefined),
+  }), {});
+
+/** Ma su co gop: ma yeu cau su co CRM + ma Lada (co ca 2 thi noi " / "). */
+const maSuCo = (r: Pick<DonRow, "ma_crm" | "ma_lada">) => [r.ma_crm, r.ma_lada].filter(Boolean).join(" / ");
 
 const COT_DATA: { nhan: string; rong: number; lay: (r: DonRow) => Cell; mo_ta: string }[] = [
-  { nhan: "Mã đơn", rong: 13, lay: (r) => s(r.id), mo_ta: "Mã đơn đặt linh kiện (DDH-…). Mỗi dòng = 1 đơn (1 linh kiện)." },
-  { nhan: "Phiếu đặt", rong: 12, lay: (r) => s(r.phieu_dat_id), mo_ta: "Phiếu đặt gốc chứa đơn." },
-  { nhan: "Nhóm", rong: 20, lay: (r) => s(r.nhom), mo_ta: "\"Kho xuất trong tháng\" = Kho xuất hàng trong khoảng từ 00:00 ngày 1 đến giờ chốt. \"Tồn cuối kỳ\" = tại giờ chốt đơn đã tạo, chưa hủy, chưa được Kho xuất." },
-  { nhan: "Tuần", rong: 8, lay: (r) => s(r.tuan), mo_ta: "Tuần của ngày Kho xuất (kiểu WEEKNUM của Excel, tuần bắt đầu Chủ nhật). Đơn tồn ghi \"Tồn\"." },
-  { nhan: "Miền", rong: 7, lay: (r) => s(r.mien), mo_ta: "MB / MN theo khu vực của đơn (khu vực có chữ MB → MB, MN → MN, còn lại → Khác)." },
-  { nhan: "Khu vực", rong: 12, lay: (r) => s(r.khu_vuc), mo_ta: "Khu vực chọn khi đặt (nếu không có thì khu vực của người đặt)." },
-  { nhan: "Loại đơn", rong: 10, lay: (r) => s(r.loai_don), mo_ta: "mua / cong_no / tra_hang. Đơn trả hàng không xét tỷ lệ thiếu hàng." },
-  { nhan: "Mã LK", rong: 13, lay: (r) => s(r.ma_lk), mo_ta: "Mã linh kiện." },
-  { nhan: "Tên LK", rong: 36, lay: (r) => s(r.ten_lk), mo_ta: "Tên linh kiện lúc đặt." },
-  { nhan: "Nhóm LK", rong: 10, lay: (r) => s(r.nhom_lk), mo_ta: "Nhóm linh kiện; nhóm b2b không tính tỷ lệ thiếu." },
-  { nhan: "Loại đề xuất", rong: 22, lay: (r) => s(r.loai_de_xuat), mo_ta: "Loại đề xuất của đơn." },
-  { nhan: "SL xuất", rong: 8, lay: (r) => n(r.sl), mo_ta: "SL thực xuất; chưa có thì lấy SL đề xuất. Đây là số được cộng ở bảng tỷ lệ thiếu hàng." },
-  { nhan: "Người tạo", rong: 28, lay: (r) => s(r.nguoi_tao), mo_ta: "Người đặt đơn." },
-  { nhan: "Ngày tạo", rong: 16, lay: (r) => d(r.ngay_tao), mo_ta: "Lúc tạo đơn (giờ Việt Nam)." },
-  { nhan: "Trạng thái hiện tại", rong: 18, lay: (r) => s(r.trang_thai_hien_tai), mo_ta: "Trạng thái đơn LÚC TÍNH báo cáo (chỉ để tham khảo — phân loại KPI dùng trạng thái tại giờ chốt)." },
-  { nhan: "Mã CRM (yêu cầu sự cố)", rong: 18, lay: (r) => s(r.ma_crm), mo_ta: "Mã yêu cầu sự cố CRM nhập trên đơn. Giá trị rác (\"Ko\", \"k\", \"0\", \".\", \"123456\", \"Dự phòng\"…) coi như trống." },
-  { nhan: "Mã ca DVBH", rong: 16, lay: (r) => s(r.ma_ca_dvbh), mo_ta: "Mã ca bảo hành DVBH gắn với đơn (nhiều mã cách nhau dấu phẩy)." },
-  { nhan: "Mã Lada", rong: 14, lay: (r) => s(r.ma_lada), mo_ta: "Mã Lada nhập trên đơn (lọc giá trị rác như trên)." },
-  { nhan: "Mã EO", rong: 14, lay: (r) => s(r.ma_eo), mo_ta: "Mã EO mua hàng gắn với đơn." },
-  { nhan: "Mã đơn Sửa chữa", rong: 14, lay: (r) => s(r.ma_don_sua_chua), mo_ta: "Mã đơn bên app Sửa chữa (chỉ đơn đồng bộ từ Sửa chữa)." },
-  { nhan: "Có mã ID", rong: 9, lay: (r) => s(r.co_ma_id ? "Có" : "Không"), mo_ta: "Có ít nhất 1 mã: CRM / ca DVBH / Lada / EO / đơn Sửa chữa. Lọc \"Có\" để ra danh sách các ca có mã ID." },
-  { nhan: "Phân loại thiếu LK", rong: 24, lay: (r) => s(r.loai_thieu), mo_ta: "Phân loại tại giờ chốt — xem sheet Hướng dẫn, mục Tỷ lệ thiếu hàng." },
-  { nhan: "Mã thiếu LK", rong: 12, lay: (r) => s(r.tlk_id), mo_ta: "Phiếu thiếu linh kiện MỚI NHẤT của đơn tạo trước giờ chốt." },
-  { nhan: "Trạng thái thiếu LK (tại giờ chốt)", rong: 22, lay: (r) => s(r.tlk_trang_thai), mo_ta: "Trạng thái phiếu thiếu LK ở lần ghi nhận cuối trước giờ chốt." },
-  { nhan: "Lý do thiếu", rong: 22, lay: (r) => s(r.tlk_ly_do), mo_ta: "Lý do thiếu hàng (\"Do nhà máy hết hàng\" = khách quan, không tính tỷ lệ)." },
-  { nhan: "Mã PXK", rong: 13, lay: (r) => s(r.ma_xuat_kho), mo_ta: "Phiếu xuất kho chứa đơn." },
-  { nhan: "Kế toán chốt PXK lúc", rong: 16, lay: (r) => d(r.ke_toan_chot_luc), mo_ta: "Lúc Kế toán chốt phiếu (mốc bắt đầu tính tốc độ Kho). Trống = phiếu chưa chốt trước giờ chốt báo cáo." },
-  { nhan: "Kho xuất lúc", rong: 16, lay: (r) => d(r.kho_xuat_luc), mo_ta: "Lần đầu phiếu sang Đang gửi KTV / Hàng trừ kho / Kho đã kết thúc / Kho đã nhận hàng trả. Trống = chưa xuất tại giờ chốt." },
-  { nhan: "Thời gian xử lý (giờ)", rong: 11, lay: (r) => n(r.gio_xu_ly, "0.00"), mo_ta: "Giờ từ lúc tạo đơn → Kho xuất; đơn tồn tính đến giờ chốt (giờ lịch, 24h/ngày)." },
-  { nhan: "Giờ Kho xử lý PXK", rong: 11, lay: (r) => n(r.gio_kho_xu_ly, "0.00"), mo_ta: "Giờ từ Kế toán chốt PXK → Kho xuất (phiếu tồn tính đến giờ chốt)." },
-  { nhan: "Kết quả tốc độ PXK", rong: 12, lay: (r) => s(r.ket_qua_toc_do), mo_ta: "Đạt (≤24h) / Không đạt (>24h) / Đang xử lý (chưa xuất, chưa quá 24h — không tính tỷ lệ). Mỗi PXK chỉ đếm 1 lần ở bảng tốc độ." },
+  { nhan: "ID", rong: 16, lay: (r) => s(r.id), mo_ta: "Mã đơn đặt linh kiện trên app (DDH-…). Mỗi dòng = 1 đơn (1 linh kiện)." },
+  { nhan: "Mã sự cố (CRM / Lada)", rong: 34, lay: (r) => s(maSuCo(r)), mo_ta: "Gộp mã yêu cầu sự cố CRM và mã Lada nhập trên đơn; có cả hai thì ghi \"CRM / Lada\". Giá trị rác (\"Ko\", \"k\", \"0\", \".\", \"123456\", \"Dự phòng\"…) coi như không có mã." },
+  { nhan: "Thời gian xử lý (giờ)", rong: 20, lay: (r) => n(r.gio_xu_ly, "#,##0.00"), mo_ta: "Giờ từ lúc tạo đơn → Kho xuất; đơn chưa xuất (tồn) tính đến giờ chốt. Giờ lịch, 24h/ngày." },
 ];
 
 async function taiExcel(data: KpiThang) {
-  const XLSX = await import("xlsx");
+  const XLSX = await import("xlsx-js-style");
   const wb = XLSX.utils.book_new();
   const ma = `Y${data.thang.slice(2, 4)}${data.thang.slice(5, 7)}`;
   const mt = data.muc_tieu;
 
   // ---------- Sheet 1: KPIs KHO (bo cuc file mau) ----------
   const aoa: Cell[][] = [];
-  const dat = (r: number, c: number, v: Cell) => {
+  const dat = (r: number, c: number, v: Cell, st?: St) => {
     while (aoa.length <= r) aoa.push([]);
-    aoa[r][c] = v;
+    const o = v ?? { t: "s" as const, v: "" };
+    aoa[r][c] = st ? { ...o, s: st } : o;
   };
-  dat(0, 0, s("Tháng")); dat(0, 1, s(ma));
-  dat(0, 3, s("ĐƠN B2B và lý do \"Do nhà máy hết hàng\" (khách quan) không tính vào tỷ lệ do không có trong kế hoạch"));
-  dat(0, 11, s("Tháng")); dat(0, 12, s(ma));
-  dat(1, 0, s("Chốt số liệu đến")); dat(1, 1, s(`${gioNgay(data.chot_den)} (không bao gồm)`));
-  dat(1, 3, s("Báo cáo tạo lúc")); dat(1, 4, s(`${gioNgay(data.tao_luc)} · ${data.nguoi_tao}`));
-  dat(3, 0, s("Sum of SL xuất")); dat(3, 2, s("Có tính là đơn thiếu LK"));
-  dat(3, 7, s("* Tỷ lệ = Có đơn thiếu /(có đơn thiếu + bình thường + Đã về hàng)"));
-  dat(3, 11, s("Count of Tốc độ KPIs kho")); dat(3, 13, s(`Tốc độ KPIs kho (≤${mt.toc_do_gio}h)`));
-  ["Miền", "Tuần", "B2B", "Khách quan", "Có đơn thiếu", "Bình thường", "Có đơn thiếu-Đã về hàng", "Tỷ lệ thiếu hàng", "MỤC TIÊU MB", "MỤC TIÊU MN"]
-    .forEach((h, i) => dat(4, i, s(h)));
-  ["Miền", "Tuần", "FALSE (Không đạt)", "TRUE (Đạt)", "Đang xử lý", "Tổng", "Tỷ lệ tốc độ xử lý", `Tỷ lệ ≤${mt.toc_do_gio_lv}h làm việc`, "TB giờ Kho xử lý"]
-    .forEach((h, i) => dat(4, 11 + i, s(h)));
+  dat(0, 0, s(`BÁO CÁO KPIs KHO THÁNG ${nhanThang(data.thang)}`), ST.tieuDe);
+  dat(1, 0, s("Tháng"), ST.nhan); dat(1, 1, s(ma), ST.giaTri);
+  dat(1, 3, s("Chốt số liệu đến"), ST.nhan); dat(1, 4, s(`${gioNgay(data.chot_den)} (không bao gồm)`), ST.giaTri);
+  dat(1, 11, s("Báo cáo tạo lúc"), ST.nhan); dat(1, 13, s(`${gioNgay(data.tao_luc)} · ${data.nguoi_tao}`), ST.giaTri);
+  dat(2, 0, s("ĐƠN B2B và lý do \"Do nhà máy hết hàng\" (khách quan) không tính vào tỷ lệ do không có trong kế hoạch"), ST.ghiChu);
 
-  let r = 5;
-  const dongThieu = (row: ThieuRow, nhanMien: string, tuan: string) => {
+  const R_NHOM = 4, R_DAU = 5;
+  for (let c = 0; c <= 9; c++) dat(R_NHOM, c, null, ST.nhomCot);
+  for (let c = 11; c <= 19; c++) dat(R_NHOM, c, null, ST.nhomCot);
+  dat(R_NHOM, 0, s("1. TỶ LỆ THIẾU HÀNG — Sum of SL xuất"), ST.nhomCot);
+  dat(R_NHOM, 5, s("* Tỷ lệ = Có đơn thiếu /(có đơn thiếu + bình thường + Đã về hàng)"), ST.nhomCot);
+  dat(R_NHOM, 11, s(`2. TỐC ĐỘ KHO XỬ LÝ — Count of PXK (đạt ≤ ${mt.toc_do_gio}h)`), ST.nhomCot);
+  ["Miền", "Tuần", "B2B", "Khách quan", "Có đơn thiếu", "Bình thường", "Có đơn thiếu-Đã về hàng", "Tỷ lệ thiếu hàng", "MỤC TIÊU MB", "MỤC TIÊU MN"]
+    .forEach((h, i) => dat(R_DAU, i, s(h), ST.dauCot));
+  ["Miền", "Tuần", "FALSE (Không đạt)", "TRUE (Đạt)", "Đang xử lý", "Tổng", "Tỷ lệ tốc độ xử lý", `Tỷ lệ ≤${mt.toc_do_gio_lv}h làm việc`, "TB giờ Kho xử lý"]
+    .forEach((h, i) => dat(R_DAU, 11 + i, s(h), ST.dauCot));
+
+  type Kieu = "dong" | "tongMien" | "tongCong";
+  const nen = (k: Kieu) => (k === "dong" ? ST.o : k === "tongMien" ? ST.tongMien : ST.tongCong);
+
+  let r = R_DAU + 1;
+  const dongThieu = (row: ThieuRow, nhanMien: string, tuan: string, mien: string, k: Kieu) => {
     const x = r + 1; // so dong Excel
-    dat(r, 0, s(nhanMien)); dat(r, 1, s(tuan));
-    dat(r, 2, n(row.b2b || null)); dat(r, 3, n(row.khach_quan || null)); dat(r, 4, n(row.thieu || null));
-    dat(r, 5, n(row.binh_thuong || null)); dat(r, 6, n(row.da_ve || null));
-    dat(r, 7, fPct(`IFERROR(E${x}/SUM(E${x}:G${x}),0)`, tyLeThieu(row)));
-    dat(r, 8, n(mt.thieu.MB ?? null, "0.0%")); dat(r, 9, n(mt.thieu.MN ?? null, "0.0%"));
+    const b = nen(k);
+    const tl = tyLeThieu(row);
+    const mtMien = data.muc_tieu.thieu[mien] ?? null;
+    const stTl = tl === null || mtMien === null ? b : gop(b, tl <= mtMien ? ST.dat : ST.truot);
+    dat(r, 0, s(nhanMien), b); dat(r, 1, s(tuan), b);
+    dat(r, 2, n(row.b2b || null), b); dat(r, 3, n(row.khach_quan || null), b); dat(r, 4, n(row.thieu || null), b);
+    dat(r, 5, n(row.binh_thuong || null), b); dat(r, 6, n(row.da_ve || null), b);
+    dat(r, 7, fPct(`IFERROR(E${x}/SUM(E${x}:G${x}),0)`, tl), stTl);
+    dat(r, 8, n(mt.thieu.MB ?? null, "0.0%"), b); dat(r, 9, n(mt.thieu.MN ?? null, "0.0%"), b);
     r++;
   };
   const thieu = nhomTheoMien(data.thieu_hang, congThieu);
   for (const g of thieu) {
-    for (const row of g.rows) dongThieu(row, g.mien, row.tuan);
-    dongThieu(g.tong, `${g.mien} Total`, "");
+    for (const row of g.rows) dongThieu(row, g.mien, row.tuan, g.mien, "dong");
+    dongThieu(g.tong, `${g.mien} Total`, "", g.mien, "tongMien");
   }
   const tongThieu = tongToanBo(thieu, congThieu);
-  if (tongThieu) dongThieu(tongThieu, "Tổng cộng", "");
+  if (tongThieu) dongThieu(tongThieu, "Tổng cộng", "", "", "tongCong");
 
-  let r2 = 5;
-  const dongTocDo = (row: TocDoRow, nhanMien: string, tuan: string) => {
+  let r2 = R_DAU + 1;
+  const dongTocDo = (row: TocDoRow, nhanMien: string, tuan: string, k: Kieu) => {
     const x = r2 + 1;
-    dat(r2, 11, s(nhanMien)); dat(r2, 12, s(tuan));
-    dat(r2, 13, n(row.khong_dat || null)); dat(r2, 14, n(row.dat || null)); dat(r2, 15, n(row.dang_xu_ly || null));
-    dat(r2, 16, { t: "n", v: row.dat + row.khong_dat, f: `N${x}+O${x}` });
-    dat(r2, 17, fPct(`IFERROR(O${x}/Q${x},0)`, tyLeTocDo(row)));
-    dat(r2, 18, n(tyLeTocDoLv(row), "0.00%"));
-    dat(r2, 19, n(tbGio(row) === null ? null : Math.round(tbGio(row)! * 100) / 100, "0.00"));
+    const b = nen(k);
+    dat(r2, 11, s(nhanMien), b); dat(r2, 12, s(tuan), b);
+    dat(r2, 13, n(row.khong_dat || null), row.khong_dat ? gop(b, { font: { color: { rgb: MAU.truotChu } } }) : b);
+    dat(r2, 14, n(row.dat || null), b); dat(r2, 15, n(row.dang_xu_ly || null), b);
+    dat(r2, 16, { t: "n", v: row.dat + row.khong_dat, f: `N${x}+O${x}` }, b);
+    dat(r2, 17, fPct(`IFERROR(O${x}/Q${x},0)`, tyLeTocDo(row)), gop(b, { font: { bold: true } }));
+    dat(r2, 18, n(tyLeTocDoLv(row), "0.00%"), b);
+    dat(r2, 19, n(tbGio(row) === null ? null : Math.round(tbGio(row)! * 100) / 100, "0.00"), b);
     r2++;
   };
   const tocDo = nhomTheoMien(data.toc_do_kho, congTocDo);
   for (const g of tocDo) {
-    for (const row of g.rows) dongTocDo(row, g.mien, row.tuan);
-    dongTocDo(g.tong, `${g.mien} Total`, "");
+    for (const row of g.rows) dongTocDo(row, g.mien, row.tuan, "dong");
+    dongTocDo(g.tong, `${g.mien} Total`, "", "tongMien");
   }
   const tongTocDo = tongToanBo(tocDo, congTocDo);
-  if (tongTocDo) dongTocDo(tongTocDo, "Tổng cộng", "");
+  if (tongTocDo) dongTocDo(tongTocDo, "Tổng cộng", "", "tongCong");
 
   const ws1 = XLSX.utils.aoa_to_sheet(aoa as unknown as unknown[][]);
-  ws1["!cols"] = [10, 8, 8, 11, 12, 12, 22, 15, 13, 13, 3, 12, 8, 17, 11, 11, 8, 18, 20, 16].map((w) => ({ wch: w }));
-  ws1["!merges"] = [{ s: { r: 3, c: 7 }, e: { r: 3, c: 9 } }];
+  ws1["!cols"] = [12, 8, 9, 11, 12, 12, 16, 13, 12, 12, 3, 12, 8, 13, 11, 11, 9, 14, 14, 13].map((w) => ({ wch: w }));
+  ws1["!rows"] = [{ hpt: 24 }, { hpt: 18 }, { hpt: 16 }, { hpt: 8 }, { hpt: 20 }, { hpt: 32 }];
+  ws1["!merges"] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
+    { s: { r: R_NHOM, c: 0 }, e: { r: R_NHOM, c: 4 } },
+    { s: { r: R_NHOM, c: 5 }, e: { r: R_NHOM, c: 9 } },
+    { s: { r: R_NHOM, c: 11 }, e: { r: R_NHOM, c: 19 } },
+  ];
   XLSX.utils.book_append_sheet(wb, ws1, "1. KPIs KHO");
 
-  // ---------- Sheet 2: Data chi tiết ----------
-  const rows: Cell[][] = [COT_DATA.map((c) => s(c.nhan)), ...data.don.map((dn) => COT_DATA.map((c) => c.lay(dn)))];
+  // ---------- Sheet 2: Data chi tiết — chi don co ma su co (CRM / Lada) ----------
+  const donCoMa = data.don.filter((d) => d.ma_crm || d.ma_lada);
+  const rows: Cell[][] = [
+    COT_DATA.map((c) => ({ ...s(c.nhan)!, s: ST.dauCot })),
+    ...donCoMa.map((dn) => COT_DATA.map((c) => ({ ...(c.lay(dn) ?? { t: "s" as const, v: "" }), s: ST.o }))),
+  ];
   const ws2 = XLSX.utils.aoa_to_sheet(rows as unknown as unknown[][]);
   ws2["!cols"] = COT_DATA.map((c) => ({ wch: c.rong }));
+  ws2["!rows"] = [{ hpt: 22 }];
   ws2["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(rows.length - 1, 1), c: COT_DATA.length - 1 } }) };
   XLSX.utils.book_append_sheet(wb, ws2, "Data chi tiết");
 
   // ---------- Sheet 3: Hướng dẫn ----------
-  const hd: (string | number)[][] = [
-    ["BÁO CÁO KPIs KHO THÁNG " + nhanThang(data.thang), ""],
-    ["", ""],
-    ["THÔNG TIN BẢN BÁO CÁO", ""],
+  type DongHd = [string, string | number] | [string];
+  const hd: DongHd[] = [
+    ["THÔNG TIN BẢN BÁO CÁO"],
     ["Tháng báo cáo", nhanThang(data.thang)],
     ["Số liệu chốt đến", `${gioNgay(data.chot_den)} (không bao gồm mốc này)`],
     ["Báo cáo tạo lúc", `${gioNgay(data.tao_luc)} — bởi ${data.nguoi_tao}`],
-    ["Số đơn trong báo cáo", data.don.length],
+    ["Số đơn tính KPI", data.don.length],
+    ["Số đơn có mã sự cố (sheet Data chi tiết)", donCoMa.length],
     ["Số phiếu xuất kho xét tốc độ", data.so_phieu],
-    ["", ""],
-    ["MỐC CHỐT & CÁCH LƯU", ""],
+    ["MỐC CHỐT & CÁCH LƯU"],
     ["Mốc chốt", "Tải tháng ĐANG CHẠY: tính đến 00:00 ngày bấm tải (tức hết ngày hôm trước). Tải tháng ĐÃ QUA: tính đến 24:00 ngày cuối tháng."],
     ["Bản chụp", "Lần đầu có người mở / tải tháng nào thì hệ thống tính và LƯU lại. Các lần sau trả đúng bản đã lưu, KHÔNG tự tính lại. Chỉ khi có người bấm \"Tính lại\" mới tính lại theo mốc chốt mới (giờ tạo báo cáo cũng đổi theo)."],
     ["Trạng thái tại giờ chốt", "Mọi phân loại (đã xuất / tồn / đã về hàng / đã hủy) dựng lại TẠI giờ chốt từ nhật ký hệ thống, không lấy trạng thái lúc bấm tính. Vì vậy tính lại tháng cũ ra cùng kết quả, trừ khi dữ liệu gốc bị sửa."],
-    ["", ""],
-    ["PHẠM VI DỮ LIỆU", ""],
+    ["PHẠM VI DỮ LIỆU"],
     ["Kho xuất trong tháng", "Đơn / phiếu được Kho xuất từ 00:00 ngày 1 của tháng đến trước giờ chốt (dù đơn tạo từ tháng trước)."],
     ["Tồn cuối kỳ", "Đơn đã tạo trước giờ chốt, chưa hủy / từ chối trước giờ chốt, chưa được Kho xuất trước giờ chốt. Ví dụ: đơn tạo 30/11, Kho xuất 01/12 → tính là tồn của tháng 11 (và là đơn xuất của tháng 12)."],
     ["Phiếu tính tốc độ", "PXK đã được Kế toán chốt trước giờ chốt và: Kho xuất trong tháng, hoặc vẫn chưa xuất tại giờ chốt (bỏ phiếu Kế toán hủy trước giờ chốt)."],
-    ["", ""],
-    ["KPI 1 — TỶ LỆ THIẾU HÀNG (bảng trái sheet 1)", ""],
+    ["KPI 1 — TỶ LỆ THIẾU HÀNG (bảng trái sheet 1)"],
     ["Đơn vị đếm", "Cộng SL xuất (SL thực xuất, chưa có thì SL đề xuất) của đơn mua + công nợ. Đơn trả hàng không xét."],
     ["Bình thường", "Đơn không có phiếu thiếu linh kiện tạo trước giờ chốt."],
     ["B2B", "Đơn có phiếu thiếu, linh kiện nhóm b2b — KHÔNG tính vào tỷ lệ (không có trong kế hoạch)."],
     ["Khách quan", "Đơn có phiếu thiếu, lý do \"Do nhà máy hết hàng\" — KHÔNG tính vào tỷ lệ."],
     ["Có đơn thiếu-Đã về hàng", "Đơn có phiếu thiếu nhưng tại giờ chốt hàng đã về: đơn đã được Kho xuất, HOẶC phiếu thiếu đã \"Kho xác nhận hàng đã về\" / \"Đã kết thúc\", HOẶC có ngày hàng về thực tế, HOẶC đơn đã vào phiếu xuất kho."],
     ["Có đơn thiếu", "Đơn có phiếu thiếu và tại giờ chốt hàng vẫn chưa về (thường là đơn tồn cuối kỳ)."],
-    ["Tỷ lệ thiếu hàng", "= Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Có đơn thiếu-Đã về hàng). Đạt khi ≤ mục tiêu: MB " + pct(mt.thieu.MB) + ", MN " + pct(mt.thieu.MN) + "."],
-    ["Tuần", "Tuần của ngày Kho xuất (WEEKNUM Excel). Đơn tồn nằm ở dòng \"Tồn\". Dòng \"<Miền> Total\" = cả tháng của miền; \"Tổng cộng\" = toàn quốc."],
-    ["", ""],
-    ["KPI 2 — TỐC ĐỘ KHO XỬ LÝ (bảng phải sheet 1)", ""],
+    ["Tỷ lệ thiếu hàng", `= Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Có đơn thiếu-Đã về hàng). Đạt khi ≤ mục tiêu: MB ${pct(mt.thieu.MB)}, MN ${pct(mt.thieu.MN)}. Ô tô xanh = đạt, đỏ = chưa đạt.`],
+    ["Tuần", "Tuần của ngày Kho xuất (WEEKNUM Excel, tuần bắt đầu Chủ nhật). Đơn tồn nằm ở dòng \"Tồn\". Dòng \"<Miền> Total\" (nền xám) = cả tháng của miền; \"Tổng cộng\" = toàn quốc."],
+    ["KPI 2 — TỐC ĐỘ KHO XỬ LÝ (bảng phải sheet 1)"],
     ["Cách đo", "Giờ từ lúc Kế toán chốt PXK → Kho xuất lần đầu (Đang gửi KTV / Hàng trừ kho / Kho đã kết thúc / Kho đã nhận hàng trả). Phiếu chưa xuất tính đến giờ chốt. Giờ lịch, 24h/ngày."],
     ["TRUE (Đạt)", `Đã xuất và ≤ ${mt.toc_do_gio} giờ.`],
     ["FALSE (Không đạt)", `Quá ${mt.toc_do_gio} giờ (đã xuất muộn, hoặc chưa xuất mà đã quá ${mt.toc_do_gio} giờ tại giờ chốt).`],
@@ -241,12 +264,23 @@ async function taiExcel(data: KpiThang) {
     ["TB giờ Kho xử lý", "Trung bình giờ của các phiếu đã xuất."],
     ["Tuần", "Tuần của ngày Kho xuất; phiếu chưa xuất nằm ở dòng \"Tồn\"."],
     ["Khác file Excel cũ", "File \"BC mua hang\" cũ tính (chốt − xuất) nên gần như phiếu nào cũng \"TRUE\"; báo cáo này tính đúng chiều (xuất − chốt)."],
-    ["", ""],
-    ["MÔ TẢ CỘT SHEET \"Data chi tiết\"", ""],
-    ...COT_DATA.map((c) => [c.nhan, c.mo_ta]),
+    ["SHEET \"Data chi tiết\""],
+    ["Phạm vi", "Chỉ các đơn trong phạm vi báo cáo có mã sự cố (CRM hoặc Lada)."],
+    ...COT_DATA.map((c): DongHd => [c.nhan, c.mo_ta]),
   ];
-  const ws3 = XLSX.utils.aoa_to_sheet(hd);
-  ws3["!cols"] = [{ wch: 34 }, { wch: 130 }];
+  const hdAoa: Cell[][] = [[{ ...s(`HƯỚNG DẪN — BÁO CÁO KPIs KHO THÁNG ${nhanThang(data.thang)}`)!, s: ST.tieuDe }], []];
+  const hdMerges: { s: { r: number; c: number }; e: { r: number; c: number } }[] = [];
+  for (const dong of hd) {
+    if (dong.length === 1) {
+      hdMerges.push({ s: { r: hdAoa.length, c: 0 }, e: { r: hdAoa.length, c: 1 } });
+      hdAoa.push([{ ...s(dong[0])!, s: ST.hdMuc }, { t: "s", v: "", s: ST.hdMuc }]);
+    } else {
+      hdAoa.push([{ ...s(dong[0])!, s: ST.hdKhoa }, { ...(typeof dong[1] === "number" ? n(dong[1])! : s(dong[1])!), s: ST.hdNoiDung }]);
+    }
+  }
+  const ws3 = XLSX.utils.aoa_to_sheet(hdAoa as unknown as unknown[][]);
+  ws3["!cols"] = [{ wch: 34 }, { wch: 110 }];
+  ws3["!merges"] = hdMerges;
   XLSX.utils.book_append_sheet(wb, ws3, "Hướng dẫn");
 
   XLSX.writeFile(wb, `BC_KPIs_thang_${data.thang}_chot_${data.chot_den.slice(0, 10)}.xlsx`);
@@ -369,7 +403,7 @@ function DanhSachBanChup({ items, thangHienTai, onChon }: { items: BanChup[]; th
           <thead>
             <tr>
               <Th cot="thang">Tháng</Th><Th cot="chot_den">Chốt số liệu đến</Th><Th cot="tao_luc">Tạo lúc</Th><th>Người tạo</th>
-              <Th cot="so_don" phai>Số đơn</Th><th className="text-right">Có mã ID</th><th className="text-right">Số PXK</th>
+              <Th cot="so_don" phai>Số đơn</Th><th className="text-right">Có mã sự cố</th><th className="text-right">Số PXK</th>
               <th className="text-right">Thiếu MB</th><th className="text-right">Thiếu MN</th><th className="text-right">Tốc độ MB</th><th className="text-right">Tốc độ MN</th><th />
             </tr>
           </thead>
@@ -456,7 +490,7 @@ export function BcKpisThangModule() {
 
   const thieuG = banDangXem ? nhomTheoMien(banDangXem.thieu_hang, congThieu).filter((g) => g.mien !== "Khác") : [];
   const tocDoG = banDangXem ? nhomTheoMien(banDangXem.toc_do_kho, congTocDo).filter((g) => g.mien !== "Khác") : [];
-  const soCoMa = banDangXem ? banDangXem.don.filter((x) => x.co_ma_id).length : 0;
+  const soCoMa = banDangXem ? banDangXem.don.filter((x) => x.ma_crm || x.ma_lada).length : 0;
 
   return (
     <div className="anim-in space-y-3">
@@ -499,7 +533,7 @@ export function BcKpisThangModule() {
             <span>Tháng <b>{nhanThang(banDangXem.thang)}</b></span>
             <span>Chốt số liệu đến <b>{gioNgay(banDangXem.chot_den)}</b> <span className="text-[var(--ink-500)]">(không bao gồm)</span></span>
             <span>Báo cáo tạo lúc <b>{gioNgay(banDangXem.tao_luc)}</b> bởi {banDangXem.nguoi_tao}</span>
-            <span>{banDangXem.don.length} đơn ({soCoMa} có mã ID) · {banDangXem.so_phieu} PXK</span>
+            <span>{banDangXem.don.length} đơn ({soCoMa} có mã sự cố) · {banDangXem.so_phieu} PXK</span>
           </Card>
           {canhBaoChot && (
             <div className="rounded-xl px-3 py-2 text-sm bg-[var(--color-warning-soft)] text-[var(--color-warning-strong)]">

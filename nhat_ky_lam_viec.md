@@ -946,3 +946,20 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck BE + FE qua; local: tạo / mở lại / tính lại / tháng đang chạy / tháng tương lai / tháng sai; đọc lại file Excel (3 sheet, công thức,
   ngày, lọc). Truy vấn tháng 11 trên D1 thật (chỉ đọc) ~3 giây — 4.431 đơn trong phạm vi (≈3.950 Kho xuất trong tháng + ≈480 tồn).
 - Việc còn dở: chưa có bản chụp nào trên production — lần đầu ai mở tháng nào thì tháng đó được tính.
+
+## 03/12/2026 — v1.588: Bỏ menu "BC KPIs" cũ (trùng BC KPIs tháng)
+
+- Yêu cầu nguyên văn: "BC KPIs và BC tháng KPIs là trùng nhau, bỏ BC KPIs cũ".
+- Đã làm: xoá menu `bc-kpis`, màn `BcKpisModule.tsx`, route `routes/baoCaoKpi.ts` (`/api/bao-cao-kpi`). Hằng mục tiêu + hàm dùng chung (tuần Excel, miền,
+  giờ, lọc mã rác, khoảng tháng) chuyển sang `backend/src/lib/kpiKho.ts` cho BC KPIs tháng dùng. Người đang lưu trang cuối là BC KPIs cũ → app tự về trang đầu.
+  Không đụng dữ liệu (BC KPIs cũ không lưu gì). TONG_HOP_LOGIC: bỏ mục BC KPIs cũ, mục BC KPIs tháng thành 10b và tự đủ cách tính.
+- Kiểm thử: typecheck BE + build qua; local: menu chỉ còn "BC KPIs tháng", `/api/bao-cao-kpi` trả 404, bản chụp tháng 11 vẫn mở được.
+- Cùng đợt (yêu cầu thêm nguyên văn): "1. sheet data chi tiết chỉ cần: ID + mã sự cố (gộp chung ID CRM và ID LADA vào 1 cột) + thời gian xử lý (giờ)
+  2. Thêm tô màu và viền để báo cáo được đẹp".
+  - Data chi tiết: chỉ đơn có mã CRM hoặc Lada; 3 cột ID · Mã sự cố (CRM / Lada) · Thời gian xử lý (giờ). Dữ liệu lưu trong bản chụp không đổi.
+  - Định dạng: thêm gói `xlsx-js-style` (bản SheetJS ghi được màu / viền, chỉ nạp khi bấm Tải Excel). Sheet 1: tiêu đề lớn, nhóm cột nền xanh nhạt, tiêu đề cột
+    nền xanh chữ trắng, mọi ô kẻ viền mảnh, dòng "<Miền> Total" nền xám, "Tổng cộng" xám đậm, ô tỷ lệ thiếu xanh lá = đạt / đỏ = chưa đạt, ô Không đạt chữ đỏ.
+    Data chi tiết: tiêu đề xanh, viền, lọc tự động. Hướng dẫn: thanh mục nền xanh, cột tên mục nền xám, nội dung tự xuống dòng.
+  - Màn hình: "có mã ID" → "có mã sự cố" (đếm CRM / Lada, khớp số dòng Data chi tiết).
+  - Kiểm thử local: tải file tháng 11, đọc lại bằng thư viện: 3 sheet, Data chi tiết 3 cột / 55 dòng, nền tiêu đề 0071E3, ô tỷ lệ đạt E2F6E7 / trượt FFE7E5,
+    viền thin C7C7CC trong styles.xml. Typecheck + build qua.

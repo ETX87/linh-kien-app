@@ -1659,7 +1659,9 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
   Tiền phiếu: `tinhToanPxk` đã ưu tiên `gia_chot` cho mọi nhánh có tiền → không đổi công thức.
 - Không áp: đơn công nợ / hỗ trợ (tiền = `so_tien_cong_no`), Import Excel, API đối tác, form sửa đơn của người tạo.
 
-## BC KPIs — báo cáo mua hàng tháng (25/11/2026) — v1.562
+## BC KPIs — báo cáo mua hàng tháng (25/11/2026) — v1.562 — ⛔ ĐÃ BỎ v1.588
+- 03/12/2026 chủ hệ thống: "BC KPIs và BC tháng KPIs là trùng nhau, bỏ BC KPIs cũ" → xoá `routes/baoCaoKpi.ts` (`/api/bao-cao-kpi` giờ 404),
+  `modules/BcKpisModule.tsx`, menu key `bc-kpis`. Hằng + hàm dùng chung chuyển sang `backend/src/lib/kpiKho.ts`. Mục dưới giữ làm lịch sử.
 - Nguyên văn: "xây dựng trên app mục BC KPIs cho phép tải về (bc này không cần chạy liên tục, chỉ cần thêm nút load bc, thì mới load số liệu khi cần)" —
   dựng lại 3 chỉ số của file Excel "BC mua hang 2610.xlsx" (sheet 1. KPIs KHO, 2. Ms Hằng, DON, PHIEU, THIEU LK).
 - BE `routes/baoCaoKpi.ts` mount `/api/bao-cao-kpi` (cạnh `/api/bao-cao-toc-do`); 2 truy vấn (đơn tháng + phiếu tháng, log qua `json_each` 1 bind), gom trong JS.
@@ -1681,10 +1683,15 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
 - Migration `0138_bc_kpi_thang.sql`: `bc_kpi_thang` (thang PK, chot_den, tao_luc, nguoi_tao, so_phan, tom_tat JSON) + `bc_kpi_thang_phan` (thang, phan, du_lieu).
   Payload ~3–4 MB/tháng (≈4.400 đơn tháng 11) > giới hạn 2 MB/dòng D1 → cắt 400.000 ký tự/phần; ghi bằng 1 `db.batch` (xóa phần cũ + chèn + upsert đầu).
 - BE `routes/bcKpiThang.ts` mount `/api/bc-kpi-thang`: `GET /danh-sach`, `GET /?thang=` (chưa có → tính + lưu, `moi_tinh: true`), `POST /tinh-lai {thang}`.
-  Tháng tương lai / sai định dạng → 400. `mocChotThang()` = luật mốc chốt. Dùng lại từ `baoCaoKpi.ts` (đã export): `tuanExcel`, `mienCuaKhuVuc`, `gioGiua`, `gioLv`,
-  `thangRange`, `coMaThat` (tách từ hàm nội bộ, thêm lọc mã rác: số lặp 1 chữ số, 1234…, Np, Dự phòng, Dự trù, Công nợ, Mua hàng, O — áp dụng cả BC KPIs cũ).
+  Tháng tương lai / sai định dạng → 400. `mocChotThang()` = luật mốc chốt. Dùng lại từ `lib/kpiKho.ts` (v1.588, trước nằm ở `baoCaoKpi.ts`): `MUC_TIEU_*`, `tuanExcel`, `mienCuaKhuVuc`, `gioGiua`, `gioLv`,
+  `thangRange`, `coMaThat` (tách từ hàm nội bộ, thêm lọc mã rác: số lặp 1 chữ số, 1234…, Np, Dự phòng, Dự trù, Công nợ, Mua hàng, O).
 - FE `modules/BcKpisThangModule.tsx`, key `bc-kpis-thang` (navConfig + App.tsx cùng tập với `bc-kpis`, dịch EN/ID tên menu). Nút: Mở / Tạo báo cáo,
   Tải Excel, Tính lại (hỏi xác nhận). Bảng "Các tháng đã có bản chụp" (sắp xếp tiêu đề; ≤ 12 dòng/năm nên không làm lọc cột phía server).
+- v1.588 (03/12/2026, nguyên văn: "1. sheet data chi tiết chỉ cần: ID + mã sự cố (gộp chung ID CRM và ID LADA vào 1 cột) + thời gian xử lý (giờ)
+  2. Thêm tô màu và viền để báo cáo được đẹp"): Data chi tiết chỉ còn đơn có `ma_crm || ma_lada`, 3 cột (ID, "Mã sự cố (CRM / Lada)", giờ xử lý).
+  Excel ghi bằng `xlsx-js-style` (fork SheetJS ghi được style; `xlsx` bản cộng đồng KHÔNG ghi style) — import động chỉ khi bấm Tải Excel, bảng màu `MAU`
+  + style `ST` đầu khối Excel trong `BcKpisThangModule.tsx`. `tom_tat.so_don_co_ma` đổi nghĩa = số đơn có mã sự cố (= số dòng Data chi tiết).
+  Payload bản chụp VẪN giữ đủ trường từng đơn (phân loại thiếu, PXK…) — chỉ Excel rút gọn; cần thêm cột thì sửa `COT_DATA`, không phải tính lại.
 - Kiểm thử local: tạo tháng 11 (chốt 00:00 01/12), mở lại giữ nguyên giờ tạo, Tính lại đổi giờ tạo, tháng 12 chốt 00:00 03/12, 2027-01 / 2026-13 bị chặn;
   file Excel 3 sheet đọc lại đúng (công thức H/R, ô ngày thật, autofilter). Truy vấn phạm vi tháng 11 trên D1 thật (chỉ đọc) ~3 giây, 4.431 đơn.
 
