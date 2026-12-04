@@ -1015,3 +1015,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã sửa: backend chặn `LK_TUONG_DUONG_KHONG_DU_TON` khi tồn kho công ty khu vực của đơn (cùng công thức tự duyệt) < SL đơn; form hiện "Tồn n"
   từng mã, mã không đủ bị khoá. Đổi mã đủ tồn vẫn chạy như cũ; "Hàng đã về" không đổi mã vẫn do Kho xác nhận như cũ.
 - Kiểm thử: typecheck backend + frontend qua, kiểm tra dịch (thêm EN/ID cho 4 câu mới). Chưa thử trên giao diện thật (local không có ticket chờ hàng có mã tương đương).
+
+## 04/12/2026 — v1.594: File tải phiếu xuất thêm cột Mã vận đơn + Ghi chú
+
+- Yêu cầu nguyên văn (ảnh chi tiết PMH-003571, khung "Mã vận đơn"): "Khi tải phiếu xuất bổ sung thêm cột ghi chú, + mã vận đơn".
+- Đã làm: "⬇ Tải chi tiết phiếu" có 3 cột tên tiếng Việt ngay sau "Kho xuất": Mã vận đơn, Ghi chú Kho gửi KTV (ghi chú Kho nhập lúc gửi thùng), Ghi chú phiếu
+  (trước đó mã vận đơn / ghi chú nằm cuối file với tên khoá thô, không có ghi chú gửi KTV). "⬇ Tải chi tiết đơn" và nút tải danh sách đơn trong chi tiết phiếu
+  thêm Mã vận đơn + Ghi chú Kho gửi KTV của phiếu chứa đơn, ngay sau cột mã phiếu. Backend danh sách phiếu trả thêm `ghi_chu_gui_ktv`.
+- Kiểm thử: typecheck backend + frontend, build qua; đối chiếu D1 thật: mã phiếu của đơn = `pxk.ma_xuat_kho` (1.561 phiếu khác id) nên map theo cả 2.
+  Chưa bấm tải thử trên production.

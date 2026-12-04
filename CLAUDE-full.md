@@ -1896,4 +1896,7 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   `ghi_chu_gui_ktv` ở `partnerDatHang` `GET /v1/dat-hang`. FE: `DonCuaToiTab.tsx` vùng "Phiếu xuất kho"; `PhieuXuatKhoTab.tsx` đầu chi tiết lấy từ `data.logs`
   (đã sắp mới → cũ, lấy dòng `Dang gui KTV` đầu tiên — khớp BE).
 - Thông báo: `lib/thongTinThung.ts` (`thongTinThung(maVanDon, ghiChu)`) nối vào nội dung "Kho đã gửi hàng" ở `routes/phieuXuatKho.ts` và `routes/partnerKho.ts`.
+- File tải (v1.594 — "Khi tải phiếu xuất bổ sung thêm cột ghi chú, + mã vận đơn"): `GET /phieu-xuat-kho` trả thêm `ghi_chu_gui_ktv` (cùng subquery log `Dang gui KTV`).
+  FE `PhieuXuatKhoTab.tsx`: "Tải chi tiết phiếu" cột "Mã vận đơn" / "Ghi chú Kho gửi KTV" / "Ghi chú phiếu" sau "Kho xuất"; `themCotThung()` chèn "Mã vận đơn" +
+  "Ghi chú Kho gửi KTV" sau `ma_xuat_kho` cho "Tải chi tiết đơn" (map theo cả `pxk.id` và `pxk.ma_xuat_kho` — `ddh.ma_xuat_kho` = MÃ phiếu, có thể khác id) và nút tải đơn trong chi tiết phiếu.
 

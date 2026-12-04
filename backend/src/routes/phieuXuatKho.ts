@@ -474,6 +474,8 @@ phieuXuatKho.get("/", async (c) => {
           WHERE k.phieu_xuat_kho_id = pxk.id AND k.trang_thai = 'Da duyet') as tien_thuc_chuyen,
        pxk.trang_thai_hien_tai as trang_thai, COALESCE(pxk.quy_kh, 0) as quy_kh,
        (SELECT COUNT(*) FROM phieu_xuat_kho_dong WHERE phieu_xuat_kho_id = pxk.id) as so_dong,
+       -- Ghi chu Kho nhap luc gui thung hang (lan "Dang gui KTV" moi nhat, cung nguon v1.589) - cot file tai ve (v1.594).
+       (SELECT l.ghi_chu FROM phieu_xuat_kho_log l WHERE l.phieu_xuat_kho_id = pxk.id AND l.trang_thai = 'Dang gui KTV' ORDER BY l.id DESC LIMIT 1) as ghi_chu_gui_ktv,
        -- Cot "Loai phieu" (2026-09-30) = cac loai de xuat KHAC NHAU cua dong don trong phieu (JSON mang - binh thuong 1
        -- phan tu vi 1 phieu chi gom 1 loai). Loc/sap xep cot nay dung PXK_COT_LOC.loai_de_xuat (cung quan he).
        (SELECT json_group_array(DISTINCT lcd.loai_de_xuat) ${PXK_DONG_TU} AND lcd.loai_de_xuat IS NOT NULL) as loai_phieu,

@@ -70,6 +70,24 @@ function khopDongKhaDung(r: DonHangKhaDungRow, q: string): boolean {
 // + dong "TRỪ CÔNG NỢ" bi bo khoi file Chuyen kho (2026-09-30): hang da o kho KTV, KTV tra tien giam cong no -> chi
 // hach toan bang "MISA Bán hàng" (tru kho KTV). `ok` = da tai duoc file.
 // "Loại phiếu" (2026-09-30) - badge loai de xuat cua cac dong trong phieu (loai_phieu = JSON mang tu GET /phieu-xuat-kho).
+// File don hang tai tu man Phieu xuat kho (v1.594, "Khi tải phiếu xuất bổ sung thêm cột ghi chú, + mã vận đơn"): chen 2 cot thong tin thung
+// hang Kho gui KTV cua PHIEU chua don, ngay sau cot ma_xuat_kho (don chua vao phieu -> de trong).
+type ThongTinThung = { ma_van_don: string | null; ghi_chu_gui_ktv: string | null };
+function themCotThung(rows: DonHangRow[], layThung: (maPhieu: string) => ThongTinThung | undefined): Record<string, unknown>[] {
+  return rows.map((r) => {
+    const thung = r.ma_xuat_kho ? layThung(r.ma_xuat_kho) : undefined;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(r)) {
+      out[k] = v;
+      if (k === "ma_xuat_kho") {
+        out["Mã vận đơn"] = thung?.ma_van_don ?? "";
+        out["Ghi chú Kho gửi KTV"] = thung?.ghi_chu_gui_ktv ?? "";
+      }
+    }
+    return out;
+  });
+}
+
 function LoaiPhieu({ r }: { r: PhieuXuatKhoRow }) {
   let ds: string[] = [];
   try {
@@ -341,7 +359,9 @@ export function PhieuXuatKhoTab({
       // Cot chuyen tien dat DAU file (2026-09-29, quy du KTV): Ma HD, nguoi chuyen, can/thuc chuyen, quy, link anh.
       // 4 cot chi dung cho "Xem ảnh nhanh" (XemAnhNhanh.tsx) - bo khoi file.
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const rows = res.rows.map(({ bang_chung_chuyen_tien_anh, bang_chung_chuyen_tien_url, da_thanh_toan, tien_thuc_chuyen, bang_chung_tien_doc, bang_chung_chuyen_tien_ghi_chu, ly_do_tu_choi_chuyen_tien, ngay_ktv_chuyen, anh_da_ghi_nhan, mien_xuat, mien_xuat_hieu_luc, ...r }) => {
+      // + "Mã vận đơn" / "Ghi chú Kho gửi KTV" / "Ghi chú phiếu" (v1.594, "Khi tải phiếu xuất bổ sung thêm cột ghi chú, + mã vận đơn") - nhan tieng Viet,
+      //   dat ngay sau "Kho xuất" (truoc day ma_van_don / ghi_chu nam cuoi file voi ten khoa tho).
+      const rows = res.rows.map(({ bang_chung_chuyen_tien_anh, bang_chung_chuyen_tien_url, da_thanh_toan, tien_thuc_chuyen, bang_chung_tien_doc, bang_chung_chuyen_tien_ghi_chu, ly_do_tu_choi_chuyen_tien, ngay_ktv_chuyen, anh_da_ghi_nhan, mien_xuat, mien_xuat_hieu_luc, ma_van_don, ghi_chu_gui_ktv, ghi_chu, ...r }) => {
         const tong = r.so_tien_can_chuyen ?? 0;
         const daTra = da_thanh_toan ?? 0;
         const thucChuyen = tien_thuc_chuyen ?? 0;
@@ -356,6 +376,9 @@ export function PhieuXuatKhoTab({
           "Còn phải chuyển": Math.max(0, tong - daTra),
           ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`Ảnh chuyển tiền ${i + 1}`, anh[i] ?? ""])),
           "Kho xuất": mien_xuat_hieu_luc ? MIEN_XUAT_LABEL[mien_xuat_hieu_luc] + (mien_xuat ? " (đã chuyển)" : "") : "",
+          "Mã vận đơn": ma_van_don ?? "",
+          "Ghi chú Kho gửi KTV": ghi_chu_gui_ktv ?? "",
+          "Ghi chú phiếu": ghi_chu ?? "",
           ...r,
         };
       });
@@ -376,7 +399,10 @@ export function PhieuXuatKhoTab({
   async function taiChiTietDon() {
     setDangTaiDon(true);
     try {
-      const ids = (await taiPhieuTheoBoLoc()).rows.map((r) => r.id);
+      const phieu = (await taiPhieuTheoBoLoc()).rows;
+      const ids = phieu.map((r) => r.id);
+      // ddh.ma_xuat_kho = MA phieu (pxk.ma_xuat_kho, co the khac id - vd PCN-001910 / ĐH44675BN) -> map theo ca 2.
+      const thung = new Map(phieu.flatMap((p) => { const v = { ma_van_don: p.ma_van_don, ghi_chu_gui_ktv: p.ghi_chu_gui_ktv ?? null }; return [[p.id, v], [p.ma_xuat_kho, v]] as const; }));
       if (ids.length === 0) {
         addToast(t("Không có phiếu nào trong danh sách đang xem"));
         return;
@@ -389,7 +415,7 @@ export function PhieuXuatKhoTab({
         );
         for (const r of res.rows) if (!daCo.has(r.id)) { daCo.add(r.id); don.push(r); }
       }
-      await exportRowsToExcel(doiNguoiThanhTen(don, personDir), "don_hang_trong_phieu.xlsx", "Đơn hàng");
+      await exportRowsToExcel(doiNguoiThanhTen(themCotThung(don, (ma) => thung.get(ma)), personDir), "don_hang_trong_phieu.xlsx", "Đơn hàng");
       addToast(t("Đã tải {n} đơn của {m} phiếu", { n: don.length, m: ids.length }));
     } catch (err) {
       addToast(t("Không tải được danh sách chi tiết: ") + describeApiError(err));
@@ -1672,7 +1698,9 @@ export function PxkDetailModal({
     setDangTaiDs(true);
     try {
       const res = await api.get<{ rows: DonHangRow[] }>("/dat-mua-lk/don-hang" + buildQuery({ pxk_id: id, loai_don: "all" }));
-      await exportRowsToExcel(doiNguoiThanhTen(res.rows, personDir), `don_hang_${id}.xlsx`, "Đơn hàng");
+      // + Ma van don / ghi chu Kho gui KTV cua phieu nay (v1.594) - logs sap moi -> cu, lay lan "Dang gui KTV" moi nhat (cung dau chi tiet).
+      const thung = { ma_van_don: data?.phieuXuatKho.ma_van_don ?? null, ghi_chu_gui_ktv: data?.logs.find((l) => l.trang_thai === "Dang gui KTV")?.ghi_chu ?? null };
+      await exportRowsToExcel(doiNguoiThanhTen(themCotThung(res.rows, () => thung), personDir), `don_hang_${id}.xlsx`, "Đơn hàng");
     } catch (err) {
       addToast(t("Không tải được danh sách chi tiết: ") + describeApiError(err));
     } finally {

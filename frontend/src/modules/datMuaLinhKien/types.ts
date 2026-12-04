@@ -326,6 +326,7 @@ export interface PhieuXuatKhoRow {
   ma_xuat_kho_xac_nhan: number;
   ma_misa: string | null;
   ma_van_don: string | null;
+  ghi_chu_gui_ktv?: string | null; // ghi chu Kho nhap luc gui thung (chi danh sach tra - v1.594, file tai ve)
   anh_bien_ban_url: string | null;
   nguoi_tao: string;
   nguoi_nhan_hang: string | null;

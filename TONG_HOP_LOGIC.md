@@ -54,6 +54,8 @@ duy nhất tính tiền (`tinhToanPxk`), form tạo đơn có bản sao để xe
 - **Thùng hàng Kho gửi KTV** (chuyển `Dang gui KTV`, ở app hoặc qua khovan): Kho nhập **Mã vận đơn** (lưu `phieu_xuat_kho.ma_van_don`) + **ghi chú**
   (lưu ở log phiếu bước `Dang gui KTV`). Hiện ở: chi tiết đơn của KTV (vùng Phiếu xuất kho: "Mã vận đơn", "Ghi chú Kho gửi hàng" + người gửi — lấy lần
   gửi gần nhất), đầu chi tiết phiếu, thông báo/Web Push "Kho đã gửi hàng" (nối "— Mã vận đơn: … · Ghi chú Kho: …"), API đối tác `GET /v1/dat-hang` (`ghi_chu_gui_ktv`).
+  File tải ở màn Phiếu xuất kho (v1.594): "Tải chi tiết phiếu" có cột Mã vận đơn, Ghi chú Kho gửi KTV, Ghi chú phiếu; "Tải chi tiết đơn" và nút tải
+  danh sách đơn trong chi tiết phiếu có cột Mã vận đơn + Ghi chú Kho gửi KTV của phiếu chứa đơn (ngay sau cột mã phiếu).
 - 1 phiếu chỉ chứa đơn cùng người nhận + loại đơn + nhóm loại đề xuất + hình thức hóa đơn + đối tác + cờ chờ hàng.
 - Người đặt TỰ CHỌN gộp / tách phiếu khi tạo đơn (v1.578 — hệ thống không tự quyết). Form hiện ô chọn BẮT BUỘC (chưa chọn thì nút Tạo đơn khoá) khi:
   - **Có đơn kho thiếu** ("Chờ thanh toán") cùng nhóm phiếu với đơn có hàng trong lần đặt, hoặc với phiếu đang tạo của người nhận: **Gộp chung 1 phiếu**
