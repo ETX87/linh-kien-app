@@ -209,10 +209,12 @@ function ngayNgan(d: string | null | undefined): string {
 // lieu o danh sach mo thang Drawer cua ticket do (thay Modal khong co ngu canh ticket nao).
 function ThieuLkActionForm({
   trangThai, ngayDuKien, setNgayDuKien, ghiChu, setGhiChu, goiY, pending, onCancel, onSubmit, maEo = "", setMaEo,
-  maLkHienTai, maLkMoi = "", setMaLkMoi,
+  maLkHienTai, maLkMoi = "", setMaLkMoi, khuVucDon, soLuongDon,
 }: {
   trangThai: string;
   maLkHienTai?: string | null;
+  khuVucDon?: string | null;
+  soLuongDon?: number | null;
   maLkMoi?: string;
   setMaLkMoi?: (v: string) => void;
   maEo?: string;
@@ -235,11 +237,17 @@ function ThieuLkActionForm({
   const isChuyenMua = trangThai === "Cho mua hang";
   const isDoiMa = trangThai === DOI_MA_TUONG_DUONG;
   // LK cung nhom thay the voi ma dang dat (chi ma co trong danh muc) - nguon chung voi goi y luc tao don.
+  // + ton kho cong ty o khu vuc cua don (v1.593, bug DDH-009657: Kho doi sang ma ton 0 -> don tu duyet, sang Ke toan du khong co hang):
+  //   ma khong du SL don -> khoa chon (backend cung chan LK_TUONG_DUONG_KHONG_DU_TON).
   const { data: tuongDuong, isLoading: dangTaiTuongDuong } = useQuery({
-    queryKey: ["lk-thay-the", maLkHienTai ?? ""],
-    queryFn: () => api.get<{ rows: { ma_linh_kien: string; ten_linh_kien: string; gia_ban: number | null }[] }>(`/lk-settings/thay-the/${encodeURIComponent(maLkHienTai ?? "")}`),
+    queryKey: ["lk-thay-the", maLkHienTai ?? "", khuVucDon ?? ""],
+    queryFn: () => api.get<{ rows: { ma_linh_kien: string; ten_linh_kien: string; gia_ban: number | null; ton?: number }[] }>(
+      `/lk-settings/thay-the/${encodeURIComponent(maLkHienTai ?? "")}${khuVucDon ? `?khu_vuc=${encodeURIComponent(khuVucDon)}` : ""}`,
+    ),
     enabled: isDoiMa && !!maLkHienTai,
   });
+  const slCan = soLuongDon ?? 1;
+  const duTon = (ton: number | undefined) => ton != null && ton >= slCan;
   const thieuThongTin =
     ((isGiaiTrinh || isTuChoi || isHuyBo) && !ghiChu.trim()) || (isCapNhat && !ghiChu.trim() && !ngayDuKien) || (isDatHang && !maEo.trim()) ||
     (isDoiMa && !maLkMoi) || ((isGiaiTrinh || isCapNhat || isDatHang) && !!canhBaoNgayDuKien(ngayDuKien));
@@ -252,6 +260,7 @@ function ThieuLkActionForm({
         <div className="space-y-1.5">
           <div className="text-[11px] text-[var(--color-text-secondary)]">
             {t("Đơn gốc đang đặt {ma}. Chọn linh kiện tương đương (cùng nhóm thay thế) Kho đang có — đơn đổi sang mã mới (giá theo mã mới), ticket ghi hàng đã về, đơn tự duyệt và vào phiếu xuất kho.", { ma: maLkHienTai ?? "" })}
+            {" "}{t("Chỉ chọn được mã còn đủ tồn kho công ty khu vực {kv} (đã trừ các đơn khác đang giữ).", { kv: khuVucDon ?? "—" })}
           </div>
           {dangTaiTuongDuong ? (
             <div className="text-[12px] text-[var(--color-text-secondary)]">{t("Đang tải…")}</div>
@@ -264,12 +273,16 @@ function ThieuLkActionForm({
               {(tuongDuong?.rows ?? []).map((r) => (
                 <label
                   key={r.ma_linh_kien}
-                  className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-btn)] border px-2.5 py-1.5 ${maLkMoi === r.ma_linh_kien ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)]" : "border-[var(--color-border)] bg-[var(--color-surface)]"}`}
+                  title={duTon(r.ton) ? undefined : t("Không đủ tồn — không đổi được")}
+                  className={`flex min-h-10 items-center gap-2 rounded-[var(--radius-btn)] border px-2.5 py-1.5 ${!duTon(r.ton) ? "cursor-not-allowed border-[var(--color-border)] bg-[var(--color-subtle)] opacity-60" : maLkMoi === r.ma_linh_kien ? "cursor-pointer border-[var(--color-primary)] bg-[var(--color-primary-soft)]" : "cursor-pointer border-[var(--color-border)] bg-[var(--color-surface)]"}`}
                 >
-                  <input type="radio" name="ma-lk-tuong-duong" checked={maLkMoi === r.ma_linh_kien} onChange={() => setMaLkMoi?.(r.ma_linh_kien)} />
+                  <input type="radio" name="ma-lk-tuong-duong" disabled={!duTon(r.ton)} checked={maLkMoi === r.ma_linh_kien} onChange={() => setMaLkMoi?.(r.ma_linh_kien)} />
                   <span className="shrink-0 font-mono text-[12px] font-semibold text-[var(--color-text)]">{r.ma_linh_kien}</span>
                   <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--color-text-body)]" title={r.ten_linh_kien}>{r.ten_linh_kien}</span>
                   {r.gia_ban != null && <span className="shrink-0 text-[12px] tabular-nums text-[var(--color-text-secondary)]">{r.gia_ban.toLocaleString("vi-VN")}đ</span>}
+                  <span className={`shrink-0 text-[12px] font-semibold tabular-nums ${duTon(r.ton) ? "text-[var(--color-success)]" : "text-[var(--color-danger)]"}`}>
+                    {t("Tồn {n}", { n: r.ton == null ? "?" : Math.max(r.ton, 0) })}
+                  </span>
                 </label>
               ))}
             </div>
@@ -1310,7 +1323,7 @@ export function ThieuLkDetailModal({
   // phuc hoi THEO TICKET (ticket ve trang thai mo truoc do, don goc ve Cho hang, lay lai tien da hoan - lib/dayLaiThieuLk.ts, TN/Ke toan/
   // Kho/Admin); khong phuc hoi duoc theo ticket ma don goc van day lai duoc -> nut cu dua don ve "Chờ TN duyệt".
   const tkDonGoc = tk as (ThieuLkRow & {
-    ddh_trang_thai?: string | null; ddh_day_lai_han?: string | null; day_lai_ticket_han?: string | null; day_lai_ticket_ve?: string | null;
+    ddh_trang_thai?: string | null; ddh_khu_vuc?: string | null; ddh_day_lai_han?: string | null; day_lai_ticket_han?: string | null; day_lai_ticket_ve?: string | null;
   }) | undefined;
   const authDayLai = useAuth();
   const laAdminDayLai = authDayLai.status === "authenticated" && authDayLai.user.vai_tro === "Admin";
@@ -1403,6 +1416,8 @@ export function ThieuLkDetailModal({
         maEo={maEo}
         setMaEo={setMaEo}
         maLkHienTai={tk.ma_lk}
+        khuVucDon={tkDonGoc?.ddh_khu_vuc}
+        soLuongDon={tk.so_luong_de_xuat}
         maLkMoi={maLkMoi}
         setMaLkMoi={setMaLkMoi}
         goiY={giaiTrinhGoiYData?.rows ?? []}

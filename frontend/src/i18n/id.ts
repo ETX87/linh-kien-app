@@ -3283,5 +3283,9 @@ const tuDien: Record<string, string> = {
   "Đơn trả hàng: chọn được cả tài khoản đã khoá (trả tồn của KTV đã nghỉ).": "Pesanan retur: akun terkunci dapat dipilih (mengembalikan stok teknisi yang sudah keluar).",
   "Đơn đang trong phiếu xuất \"Đang tạo phiếu\" sẽ tự gỡ khỏi phiếu của người cũ và vào phiếu mới của người nhận mới. Không đổi được: đơn đang giữ tiền đã thanh toán, đơn TRỪ CÔNG NỢ, phiếu đã gửi Kế toán hoặc Kế toán đã duyệt tiền.": "Pesanan dalam slip keluar \"Sedang dibuat\" dikeluarkan dari slip penerima lama dan masuk slip baru penerima baru. Tidak bisa: pesanan yang menyimpan uang dibayar, pesanan POTONG UTANG, slip yang sudah dikirim ke Akuntansi atau pembayarannya disetujui.",
   "Đã đổi người nhận {n} đơn sang {a}": "Penerima {n} pesanan diubah ke {a}",
+  "Chỉ chọn được mã còn đủ tồn kho công ty khu vực {kv} (đã trừ các đơn khác đang giữ).": "Hanya kode dengan stok perusahaan cukup di area {kv} yang bisa dipilih (setelah dikurangi pesanan lain yang menahannya).",
+  "Không đủ tồn — không đổi được": "Stok tidak cukup — tidak bisa diganti",
+  "Mã tương đương không đủ tồn kho công ty khu vực của đơn — không đổi được": "Kode setara tidak punya stok perusahaan cukup di area pesanan — tidak bisa diganti",
+  "Tồn {n}": "Stok {n}",
 };
 export default tuDien;

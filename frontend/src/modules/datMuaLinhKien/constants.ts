@@ -93,6 +93,7 @@ export const GENERIC_ERROR_MESSAGES: Record<string, string> = {
   INVALID_URL: "Đường dẫn ảnh không hợp lệ - vui lòng tải lại ảnh",
   QUA_NHIEU_DONG: "Tối đa 300 dòng mỗi lần tạo đơn - dùng Import Excel",
   MA_LK_NOT_FOUND: "Không tìm thấy mã linh kiện này trong danh mục",
+  LK_TUONG_DUONG_KHONG_DU_TON: "Mã tương đương không đủ tồn kho công ty khu vực của đơn — không đổi được",
   MISSING_DON_HANG: "Cần chọn ít nhất 1 dòng đơn hàng",
   MISSING_NGUOI_NHAN_HANG: "Cần chọn người nhận hàng",
   MISSING_LOAI_DON: "Cần chọn loại đơn",

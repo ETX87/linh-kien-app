@@ -6146,6 +6146,8 @@ datMuaLinhKien.get("/thieu-lk/:id", async (c) => {
     `SELECT tlk.*, sldc.ten_ly_do, ddh.ma_lk, ddh.ten_lk_snapshot, ddh.uu_tien, ddh.khieu_nai as ddh_khieu_nai, (SELECT y.bo_phan FROM yeu_cau_huy_don y WHERE y.dat_don_hang_id = ddh.id AND y.trang_thai = 'Cho dong y') as ddh_yeu_cau_huy, ddh.nguoi_nhan_hang, ddh.loai_don, ddh.loai_de_xuat, ddh.nguoi_tao as ddh_nguoi_tao, ddh.so_luong_de_xuat, ${latestThieuLkStatusExpr("tlk.id")} as trang_thai, ${LK_TRANG_THAI_MA_SQL} as lk_trang_thai_ma, ${LK_NHOM_SQL} as lk_nhom_lk,
             -- Nut "Đẩy lại đơn gốc" tren ticket (2026-10-16): trang thai + han day lai cua DON GOC (cung dayLaiHanSql voi danh sach don).
             ddh.trang_thai_hien_tai as ddh_trang_thai, ${dayLaiHanSql("ddh")} as ddh_day_lai_han,
+            -- Khu vuc cua don (v1.593): form "Đổi LK tương đương" lay ton tung ma tuong duong theo khu vuc nay.
+            COALESCE(ddh.khu_vuc_chon, ddh.khu_vuc_ma) as ddh_khu_vuc,
             -- "Đẩy lại ticket" (2026-10-16, lib/dayLaiThieuLk.ts): han + trang thai ticket se phuc hoi.
             ${hanDayLaiTicketSql("tlk")} as day_lai_ticket_han, ${trangThaiTruocTicketSql("tlk")} as day_lai_ticket_ve
      FROM thieu_lk tlk
@@ -6190,7 +6192,7 @@ async function applyThieuLkLog(
   ngayDuKienCoHang: string | undefined,
   maEo?: string,
   maLkTuongDuong?: string,
-): Promise<{ error: string; status: 404 | 409 | 403 | 400 } | { ok: true }> {
+): Promise<{ error: string; status: 404 | 409 | 403 | 400; message?: string } | { ok: true }> {
   // 01/01/1900 (Mua hang tung dien khi chua ro ngay) = trong (v1.545).
   if (ngayDuKienCoHang !== undefined) ngayDuKienCoHang = chuanNgayDuKien(ngayDuKienCoHang);
   // BUG THAT (cung dot ma-misa PXK) - phai qualify "thieu_lk.id", xem giai thich o openThieuLkForDonHang.
@@ -6355,6 +6357,19 @@ async function applyThieuLkLog(
         "SELECT 1 FROM lk_nhom_thay_the_ct a JOIN lk_nhom_thay_the_ct b ON b.nhom_id = a.nhom_id WHERE a.ma_lk = ? AND b.ma_lk = ? LIMIT 1",
       ).bind(donGoc.ma_lk, maMoi).first();
       if (!cungNhom) return { error: "KHONG_PHAI_LK_TUONG_DUONG", status: 400 };
+      // Ma moi PHAI du ton kho cong ty o khu vuc cua don (sua 2026-12-04, v1.593 - bug DDH-009657 / PMH-003457: Kho doi 2008050074 ->
+      // 2008050025 khi ma moi ton MB3 = 0 va con DDH-009348 x20 dang cho chinh ma do -> don tu duyet, vao phieu "gui Ke toan xuat ngay"
+      // du khong co hang). Doi ma = "Kho dang co ma tuong duong" -> kiem bang CUNG cong thuc tu duyet (computeTonKhoChot, da tru cac don
+      // khac dang giu ma moi; don nay con ma cu nen khong bi tru 2 lan). Ma moi cung dang thieu -> Kho xu ly ticket nhu thuong (cho hang ve).
+      const kvDon = await c.env.DB.prepare("SELECT COALESCE(khu_vuc_chon, khu_vuc_ma) as kv FROM dat_don_hang WHERE id = ?")
+        .bind(tlk.dat_don_hang_id).first<{ kv: string | null }>();
+      const tonMoi = await computeTonKhoChot(c.env.DB, kvDon?.kv ?? null, maMoi);
+      if (tonMoi < donGoc.so_luong_de_xuat) {
+        return {
+          error: "LK_TUONG_DUONG_KHONG_DU_TON", status: 400,
+          message: `Mã ${maMoi} ở kho công ty khu vực ${kvDon?.kv ?? "—"} chỉ còn ${Math.max(tonMoi, 0)} (đơn cần ${donGoc.so_luong_de_xuat}, đã trừ các đơn khác đang giữ mã này) — không đổi được. Chọn mã khác còn hàng, hoặc giữ ticket chờ hàng về.`,
+        };
+      }
       doiMa = { cu: donGoc.ma_lk, moi: maMoi };
       // Gia chot nhap tay la gia cua MA CU -> bo khi doi ma (sua 2026-11-19, v1.528: DDH-007748 doi 2003030346 -> 2003030291 van giu
       // gia chot 425.000 = gia du phong ma cu, trong khi gia du phong ma moi 515.000 -> phieu thieu tien). Gia tinh lai theo ma moi.
@@ -6479,7 +6494,7 @@ datMuaLinhKien.post("/thieu-lk/:id/log", async (c) => {
   const id = c.req.param("id");
   const body = await c.req.json<{ trang_thai: string; ghi_chu?: string; ngay_du_kien_co_hang?: string; ma_eo?: string; ma_lk_tuong_duong?: string }>();
   const result = await applyThieuLkLog(c, id, body.trang_thai, body.ghi_chu, body.ngay_du_kien_co_hang, body.ma_eo, body.ma_lk_tuong_duong);
-  if ("error" in result) return c.json({ error: result.error }, result.status);
+  if ("error" in result) return c.json({ error: result.error, ...(result.message ? { message: result.message } : {}) }, result.status);
 
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true });

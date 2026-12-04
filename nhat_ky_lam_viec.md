@@ -1004,3 +1004,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Số trên màn hình app và các cột không công thức vẫn đúng.
 - Đã sửa: mọi công thức dùng SUM() (bỏ qua ô rỗng); không có mẫu số thì ô tỷ lệ để trống. Chỉ đổi file Excel, không cần Tính lại — tải lại file là đúng.
 - Kiểm thử local: Tổng = SUM(O:P) đúng ở dòng có ô trống (MB w45: 1, tỷ lệ 100%), dòng Tồn chỉ có Không đạt ra 0%, Tổng cộng 16,67%. Typecheck + build qua.
+
+## 04/12/2026 — v1.593: Đổi LK tương đương phải kiểm tồn mã mới (đơn tự sang Kế toán dù không có hàng)
+
+- Báo lỗi nguyên văn (ảnh phiếu PMH-003457): "kiểm tra logic lỗi kho chuyển mã, đơn lại tự đẩy sang kế toán (dù không có hàng)".
+- Tra D1 thật: đơn DDH-009657 (mã 2008050074, MB3) chờ hàng → 01/12 Kho bấm "Đổi LK tương đương" sang 2008050025 → hệ thống coi là "hàng đã về",
+  tự duyệt, tạo phiếu riêng PMH-003457 gửi Kế toán. Mã 2008050025 ở MB3 tồn 0, còn DDH-009348 (x20) đang chờ chính mã này. 04/12 Kế toán trả về
+  "chưa có hàng", đơn về chờ hàng (TLK-001743), phiếu trống tự hủy — dữ liệu đã tự về đúng, không cần sửa tay.
+- Nguyên nhân: đổi mã chỉ kiểm "cùng nhóm thay thế", không kiểm tồn mã mới; form chọn mã không hiện tồn.
+- Đã sửa: backend chặn `LK_TUONG_DUONG_KHONG_DU_TON` khi tồn kho công ty khu vực của đơn (cùng công thức tự duyệt) < SL đơn; form hiện "Tồn n"
+  từng mã, mã không đủ bị khoá. Đổi mã đủ tồn vẫn chạy như cũ; "Hàng đã về" không đổi mã vẫn do Kho xác nhận như cũ.
+- Kiểm thử: typecheck backend + frontend qua, kiểm tra dịch (thêm EN/ID cho 4 câu mới). Chưa thử trên giao diện thật (local không có ticket chờ hàng có mã tương đương).

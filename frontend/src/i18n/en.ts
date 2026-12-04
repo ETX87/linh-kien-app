@@ -3283,5 +3283,9 @@ const tuDien: Record<string, string> = {
   "Đơn trả hàng: chọn được cả tài khoản đã khoá (trả tồn của KTV đã nghỉ).": "Return orders: locked accounts can be chosen (returning stock of a technician who left).",
   "Đơn đang trong phiếu xuất \"Đang tạo phiếu\" sẽ tự gỡ khỏi phiếu của người cũ và vào phiếu mới của người nhận mới. Không đổi được: đơn đang giữ tiền đã thanh toán, đơn TRỪ CÔNG NỢ, phiếu đã gửi Kế toán hoặc Kế toán đã duyệt tiền.": "Orders in a delivery slip still \"Creating\" are removed from the old receiver's slip and put on a new slip for the new receiver. Not allowed: orders holding paid money, DEBT DEDUCTION orders, slips sent to Accounting or with payment approved.",
   "Đã đổi người nhận {n} đơn sang {a}": "Changed receiver of {n} orders to {a}",
+  "Chỉ chọn được mã còn đủ tồn kho công ty khu vực {kv} (đã trừ các đơn khác đang giữ).": "Only codes with enough company stock in area {kv} can be chosen (after other orders holding it).",
+  "Không đủ tồn — không đổi được": "Not enough stock — cannot switch",
+  "Mã tương đương không đủ tồn kho công ty khu vực của đơn — không đổi được": "The equivalent code lacks company stock in the order's area — cannot switch",
+  "Tồn {n}": "Stock {n}",
 };
 export default tuDien;
