@@ -104,7 +104,9 @@ interface GiaoDichRow {
   email: string;
   loai: string;
   so_tien: number;
-  so_du_sau: number;
+  so_du_sau: number | null; // null = dong "Tiền theo đơn" (khong doi quy)
+  tien_theo_don?: number | null; // loai 'theo_don': so tien don mang theo tu phieu_nguon sang phieu_xuat_kho_id
+  phieu_nguon?: string | null;
   phieu_xuat_kho_id: string | null;
   ma_xuat_kho: string | null;
   ghi_chu: string | null;
@@ -169,13 +171,62 @@ function thucChiExcel(g: GiaoDichRow): { tien: number | string; tt: string } {
 interface TongKetQuy {
   da_nop: number; dieu_chinh: number; hoan_ktv: number; so_du: number; da_mua: number; so_phieu_mua: number;
   tam_giu: number; giu_phieu: number; so_phieu_giu: number; giu_don: number; so_don_giu: number; chenh_lech: number;
+  // Tong theo ky (2026-12-05) - tinh tu so quy theo ngay; khong loc ngay = tu dau den nay.
+  ky_tu: string | null; ky_den: string | null;
+  ky_dau: number; ky_nop: number; ky_so_nop: number; ky_dieu_chinh: number; ky_hoan_ktv: number;
+  ky_tra: number; ky_so_phieu: number; ky_treo: number; ky_so_don_treo: number; ky_len_don: number; ky_cuoi: number;
+  ky_theo_don: number; ky_so_theo_don: number;
 }
+
+// The tong theo ky cho Ke toan (2026-12-05, "khi xem Sổ quỹ (theo filter và lọc ngày): cần số chuyển trong kỳ, số đã lên đơn, số còn treo
+// theo linh kiện hết hàng, số dư cuối"): Dau ky + Chuyen vao (+/- dieu chinh, hoan KTV) - Da len don - Treo = Cuoi ky. Chi tiet "noi tien
+// dang nam that" (ban 2026-11-17) de trong "▾ Xem chi tiết".
 function TongKetQuyStrip({ qs }: { qs: string }) {
+  const [moChiTiet, setMoChiTiet] = useState(false);
   const { data } = useQuery({
     queryKey: ["quy-ktv-tong-ket", qs],
     queryFn: () => api.get<TongKetQuy>(`/quy-ktv/giao-dich/tong-ket?${qs}`),
   });
   if (!data) return null;
+  const nhanKy = data.ky_tu || data.ky_den ? `${data.ky_tu ? fmtNgay(data.ky_tu) : t("đầu")} → ${data.ky_den ? fmtNgay(data.ky_den) : t("nay")}` : t("Từ đầu đến nay");
+  const the = (label: string, v: number, sub: string, mau: string, dam = false) => (
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3" style={{ borderLeft: `4px solid ${mau}` }}>
+      <div className="text-xs text-[var(--color-text-secondary)]">{label}</div>
+      <div className={`text-lg ${dam ? "font-extrabold" : "font-bold"}`} style={{ color: mau }}><Money>{fmtVND(v)}</Money></div>
+      <div className="truncate text-[11px] text-[var(--color-text-faint)]" title={sub}>{sub}</div>
+    </div>
+  );
+  const khac = data.ky_dieu_chinh - data.ky_hoan_ktv;
+  const kyGrid = (
+    <div className="space-y-1">
+      <div className="text-xs font-semibold text-[var(--color-text-secondary)]">{t("Tổng theo kỳ")}: {nhanKy}</div>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        {the(t("Số dư đầu kỳ"), data.ky_dau, data.ky_tu ? t("Trước ngày {a}", { a: fmtNgay(data.ky_tu) }) : t("Từ đầu"), "var(--color-text-secondary)")}
+        {the(t("Chuyển vào quỹ trong kỳ"), data.ky_nop, t("{n} lần Kế toán xác nhận", { n: String(data.ky_so_nop) }), "var(--color-primary)")}
+        {the(t("Đã lên đơn"), data.ky_len_don, t("{n} phiếu được quỹ trả", { n: String(data.ky_so_phieu) }), "var(--color-success-strong)")}
+        {the(t("Còn treo — LK hết hàng"), data.ky_treo, data.ky_so_don_treo ? t("{n} đơn chờ hàng đang giữ tiền (tính tới hiện tại)", { n: String(data.ky_so_don_treo) }) : t("Không có"), "var(--color-warning-strong)")}
+        {the(t("Số dư cuối kỳ"), data.ky_cuoi, data.ky_den ? t("Hết ngày {a}", { a: fmtNgay(data.ky_den) }) : t("Đến nay"), "var(--color-text-body)", true)}
+      </div>
+      <div className="text-[11px] text-[var(--color-text-faint)]">
+        {t("Đầu kỳ")} <Money>{fmtVND(data.ky_dau)}</Money> + {t("chuyển vào")} <Money>{fmtVND(data.ky_nop)}</Money>
+        {khac !== 0 && <> {khac > 0 ? "+" : "−"} {t("điều chỉnh / hoàn tiền KTV")} <Money>{fmtVND(Math.abs(khac))}</Money></>}
+        {" "}− {t("đã lên đơn")} <Money>{fmtVND(data.ky_len_don)}</Money> − {t("còn treo")} <Money>{fmtVND(data.ky_treo)}</Money> = {t("cuối kỳ")} <b><Money>{fmtVND(data.ky_cuoi)}</Money></b>
+        {data.ky_theo_don > 0 && <>{" · "}{t("Tiền theo đơn giữa các phiếu trong kỳ (không qua quỹ, không tính lại)")}: <Money>{fmtVND(data.ky_theo_don)}</Money> ({data.ky_so_theo_don})</>}
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-2">
+      {kyGrid}
+      <button type="button" className="text-xs font-medium text-[var(--color-primary)]" onClick={() => setMoChiTiet((v) => !v)}>
+        {moChiTiet ? t("▴ Thu gọn") : t("▾ Xem chi tiết theo nơi tiền đang nằm (hiện tại)")}
+      </button>
+      {moChiTiet && <TongKetNoiTien data={data} />}
+    </div>
+  );
+}
+
+function TongKetNoiTien({ data }: { data: TongKetQuy }) {
   const o = (label: string, v: number, sub: string, mau: string) => (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3" style={{ borderLeft: `4px solid ${mau}` }}>
       <div className="text-xs text-[var(--color-text-secondary)]">{label}</div>
@@ -223,6 +274,8 @@ const LOAI_GIAO_DICH: Record<string, { label: string; tone: BadgeTone }> = {
   hoan_phieu: { label: dichSau("Hoàn từ phiếu"), tone: "violet" },
   dieu_chinh: { label: dichSau("Điều chỉnh"), tone: "amber" },
   hoan_tien_ktv: { label: dichSau("Hoàn tiền cho KTV"), tone: "coral" },
+  // Dong xem (2026-12-05): don mang tien da tra tu phieu cu sang phieu moi - khong qua quy (backend lay tu log phieu).
+  theo_don: { label: dichSau("Tiền theo đơn (không qua quỹ)"), tone: "gray" },
 };
 
 const anhCua = (k: KhoanRow) => docAnhBangChung({ bang_chung_chuyen_tien_anh: k.anh });
@@ -962,10 +1015,18 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
 }) {
   const [page, setPage] = useState(1);
   const [loai, setLoai] = useState("");
+  // Loc ngay + tim ma phieu / don (2026-12-05): ap cho ca bang, file tai ve va the tong theo ky.
+  const [tu, setTu] = useState("");
+  const [den, setDen] = useState("");
+  const [tim, setTim] = useState("");
+  const kySai = !!(tu && den && tu > den);
   const params = new URLSearchParams();
   params.set("quy", quy);
   if (emailLoc) params.set("email", emailLoc);
   if (loai) params.set("loai", loai);
+  if (tu && !kySai) params.set("tu", tu);
+  if (den && !kySai) params.set("den", den);
+  if (tim.trim()) params.set("q", tim.trim());
   const qs = params.toString();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["quy-ktv-giao-dich", qs, page],
@@ -985,15 +1046,17 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
           "Email": g.email,
           "Loại": n ? t(n.label) : g.loai,
           "Biến động": g.so_tien,
+          "Tiền theo đơn (không qua quỹ)": g.tien_theo_don ?? "",
           "Thực chi mua hàng": thucChiExcel(g).tien,
           "Tình trạng thực chi": thucChiExcel(g).tt,
-          "Số dư sau": g.so_du_sau,
+          "Số dư sau": g.so_du_sau ?? "",
           "Mã HĐ / Phiếu": g.phieu_xuat_kho_id ? (g.ma_xuat_kho ?? g.phieu_xuat_kho_id) : (g.phieu_hoan_tien_id ?? ""),
           "ID phiếu xuất": g.phieu_xuat_kho_id ?? "",
+          "Từ phiếu (tiền theo đơn)": g.phieu_nguon ?? "",
           "Ghi chú": g.ghi_chu ?? "",
           "Người thực hiện": g.nguoi_tao === "he-thong" ? t("Hệ thống") : ten(g.nguoi_tao),
         };
-      }), "so_quy.xlsx", "Sổ quỹ");
+      }), tu || den ? `so_quy_${tu || "dau"}_${den || "nay"}.xlsx` : "so_quy.xlsx", "Sổ quỹ");
     } catch (err) {
       addToast(t("Không tải được file: ") + describeApiError(err));
     } finally {
@@ -1013,18 +1076,31 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
     // The dien thoai (2026-11-09): truoc day chi hien Thoi gian + Loai, KHONG co so tien - KTV (khong co cot nguoi) dung so tien lam tieu de.
     {
       key: "tien", header: t("Biến động"), className: "text-right", mobile: xemTatCa ? "meta" : "title",
-      render: (g) => <b className={g.so_tien > 0 ? "text-[var(--color-success-strong)]" : "text-[var(--color-danger-strong)]"}>{g.so_tien > 0 ? "+" : "−"}<Money>{fmtVND(Math.abs(g.so_tien))}</Money></b>,
+      render: (g) => (g.loai === "theo_don"
+        // Tien theo don: khong doi quy (bien dong 0) - hien so tien don mang theo de doi chieu.
+        ? <span className="text-[var(--color-text-secondary)]" title={t("Tiền đã thanh toán đi theo đơn từ phiếu khác sang — không cộng / trừ quỹ")}>0 <span className="text-xs">(<Money>{fmtVND(g.tien_theo_don ?? 0)}</Money> {t("theo đơn")})</span></span>
+        : <b className={g.so_tien > 0 ? "text-[var(--color-success-strong)]" : "text-[var(--color-danger-strong)]"}>{g.so_tien > 0 ? "+" : "−"}<Money>{fmtVND(Math.abs(g.so_tien))}</Money></b>),
     },
     { key: "thuc_chi", header: t("Thực chi mua hàng"), className: "text-right", mobile: "meta", render: (g) => <ThucChiCell g={g} /> },
-    { key: "sau", header: t("Số dư sau"), className: "text-right", render: (g) => <Money>{fmtVND(g.so_du_sau)}</Money>, mobile: "meta" },
-    { key: "pxk", header: t("Phiếu||cột"), mobile: "meta", render: (g) => (g.phieu_xuat_kho_id ? <MaPhieuLink id={g.phieu_xuat_kho_id} nhan={g.ma_xuat_kho ?? g.phieu_xuat_kho_id} /> : g.phieu_hoan_tien_id ?? "—") },
+    { key: "sau", header: t("Số dư sau"), className: "text-right", render: (g) => (g.so_du_sau == null ? "—" : <Money>{fmtVND(g.so_du_sau)}</Money>), mobile: "meta" },
+    {
+      key: "pxk", header: t("Phiếu||cột"), mobile: "meta",
+      render: (g) => (g.phieu_xuat_kho_id
+        ? <span className="inline-flex items-center gap-1">
+            {g.phieu_nguon && <><MaPhieuLink id={g.phieu_nguon} nhan={g.phieu_nguon} /><span className="text-[var(--color-text-faint)]">→</span></>}
+            <MaPhieuLink id={g.phieu_xuat_kho_id} nhan={g.ma_xuat_kho ?? g.phieu_xuat_kho_id} />
+          </span>
+        : g.phieu_hoan_tien_id ?? "—"),
+    },
     { key: "ghi_chu", header: t("Ghi chú"), mobile: "sub", render: (g) => <span className="block max-w-[300px] truncate" title={g.ghi_chu ?? ""}>{g.ghi_chu}</span> },
     { key: "nguoi_tao", header: t("Người thực hiện"), render: (g) => (g.nguoi_tao === "he-thong" ? t("Hệ thống") : ten(g.nguoi_tao)) },
   ];
-  const qsTong = new URLSearchParams({ quy, ...(emailLoc ? { email: emailLoc } : {}) }).toString();
+  const qsTong = new URLSearchParams({
+    quy, ...(emailLoc ? { email: emailLoc } : {}), ...(tu && !kySai ? { tu } : {}), ...(den && !kySai ? { den } : {}),
+  }).toString();
+  const oNgay = (v: string) => `focus-ring rounded-lg border px-2 py-1 text-base sm:text-sm ${v ? "border-[var(--color-primary)]" : "border-[var(--color-border)]"}`;
   return (
     <div className="space-y-3">
-      <TongKetQuyStrip qs={qsTong} />
       <div className="flex flex-wrap items-center gap-2">
         {xemTatCa && <Select value={emailLoc} onChange={(v) => { setEmailLoc(v); setPage(1); }} options={nguoiOptions} className="w-full sm:w-60" />}
         <Select
@@ -1033,8 +1109,18 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
           options={[{ value: "", label: t("Tất cả loại") }, ...Object.entries(LOAI_GIAO_DICH).map(([value, v]) => ({ value, label: t(v.label) }))]}
           className="w-full sm:w-52"
         />
+        <input value={tim} onChange={(e) => { setTim(e.target.value); setPage(1); }} placeholder={t("Tìm mã phiếu / mã đơn")} className="o-tim focus-ring w-48 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-base sm:text-sm" />
+        <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">{t("Từ||ngày")}
+          <input type="date" value={tu} onChange={(e) => { setTu(e.target.value); setPage(1); }} className={oNgay(tu)} />
+        </label>
+        <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">{t("đến||ngày")}
+          <input type="date" value={den} onChange={(e) => { setDen(e.target.value); setPage(1); }} className={oNgay(den)} />
+        </label>
+        {(tu || den) && <Btn variant="ghost" size="sm" onClick={() => { setTu(""); setDen(""); setPage(1); }}>{t("× Bỏ lọc ngày")}</Btn>}
         <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => void taiExcel()} disabled={dangTai || !data?.total}>{dangTai ? t("Đang tải...") : t("⬇ Tải Excel")}</Btn>
       </div>
+      {kySai && <div className="text-xs text-[var(--color-danger-strong)]">{t("Ngày bắt đầu phải trước ngày kết thúc")}</div>}
+      <TongKetQuyStrip qs={qsTong} />
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}

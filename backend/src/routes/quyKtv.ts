@@ -55,6 +55,8 @@ async function phamViXem(c: C): Promise<string[] | null | undefined> {
   }
   return undefined;
 }
+/** "YYYY-MM-DD" hop le -> giu nguyen, con lai null (bo loc ngay). */
+const ngayHopLe = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 const coTheDieuChinh = (c: C) => c.get("user").vai_tro === "Admin" || !!c.get("user").la_ke_toan;
 
 /** ?quy=kh | ktv (2026-11-09, tab rieng "Quỹ KH chuyển khoản"): "kh" = chi "Quỹ KH chuyển khoản" (khoa khhd:), "ktv" = chi quy du
@@ -181,9 +183,8 @@ quyKtv.get("/tong-quan", async (c) => {
 quyKtv.get("/so-du-ky", async (c) => {
   const pv = await phamViXem(c);
   if (pv === undefined) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
-  const ngay = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
-  const tu = ngay(c.req.query("tu"));
-  const den = ngay(c.req.query("den"));
+  const tu = ngayHopLe(c.req.query("tu"));
+  const den = ngayHopLe(c.req.query("den"));
   if (tu && den && tu > den) return c.json({ error: "INVALID_KY" }, 400);
   const loc = locEmail("g.email", pv ? pv.flatMap((e) => [e, khoaQuy(e, true)]) : null);
   // ?1 = tu (null = tu dau), ?2 = den (null = den nay); ngay_tao luu gio VN "YYYY-MM-DD HH:MM:SS".
@@ -268,7 +269,31 @@ quyKtv.get("/khoan-chuyen", async (c) => {
   return c.json({ rows: results, page, pageSize, total: tong?.total ?? 0, tongThucNhan: tong?.tong_thuc_nhan ?? 0, tongDu: tong?.tong_du ?? 0 });
 });
 
-// GET /api/quy-ktv/giao-dich?email=&page=&pageSize= - so quy (chi ghi them), moi nhat truoc.
+// "Tiền theo đơn" (2026-12-05, "PMH-002286 có linh kiện bên trong đã thanh toán, nhưng khi check trong mục sổ quỹ lại không tìm thấy"):
+// don roi phieu A mang theo tien da tra (dat_don_hang.tien_da_tra) roi vao phieu B -> tien chuyen A -> B KHONG qua quy nen so quy khong
+// co dong nao ghi B. Nguon duy nhat la log 'Da them don vao phieu' do lenhNhanTienDaTraDon (lib/quyKtv.ts) ghi, khuon co dinh:
+// "Đơn <id> (<ma>) mang theo <1.234>đ đã thanh toán[ ở phiếu <A>] → cộng vào tiền đã trả của phiếu". Doi khuon o do = sua 3 bieu thuc nay.
+const LOG_THEO_DON_DK = "l.trang_thai = 'Da them don vao phieu' AND instr(l.ghi_chu, 'mang theo ') > 0 AND instr(l.ghi_chu, 'cộng vào tiền đã trả') > 0";
+const LOG_THEO_DON_TIEN =
+  "CAST(replace(substr(l.ghi_chu, instr(l.ghi_chu, 'mang theo ') + 10, instr(l.ghi_chu, 'đ đã thanh toán') - instr(l.ghi_chu, 'mang theo ') - 10), '.', '') AS INTEGER)";
+const LOG_THEO_DON_NGUON =
+  "CASE WHEN instr(l.ghi_chu, ' ở phiếu ') > 0 THEN substr(l.ghi_chu, instr(l.ghi_chu, ' ở phiếu ') + 9, instr(l.ghi_chu, ' → cộng') - instr(l.ghi_chu, ' ở phiếu ') - 9) END";
+const KHOA_QUY_PX = "(CASE WHEN COALESCE(px.quy_kh, 0) = 1 THEN 'khhd:' || px.nguoi_nhan_hang ELSE px.nguoi_nhan_hang END)";
+/** So quy + dong "Tiền theo đơn" (loai 'theo_don', so_tien 0, id am = -log.id) - cung cot de UNION / phan trang chung. */
+const SO_QUY_VA_THEO_DON = `(
+  SELECT id, email, loai, so_tien, so_du_sau, phieu_xuat_kho_id, khoan_chuyen_tien_id, ghi_chu, nguoi_tao, ngay_tao, phieu_hoan_tien_id,
+         khoan_tien_ngoai_id, NULL AS tien_theo_don, NULL AS phieu_nguon
+  FROM quy_ktv_giao_dich
+  UNION ALL
+  SELECT -l.id, ${KHOA_QUY_PX}, 'theo_don', 0, NULL, l.phieu_xuat_kho_id, NULL, l.ghi_chu, l.nguoi_xu_ly, l.ngay_xu_ly, NULL, NULL,
+         ${LOG_THEO_DON_TIEN}, ${LOG_THEO_DON_NGUON}
+  FROM phieu_xuat_kho_log l JOIN phieu_xuat_kho px ON px.id = l.phieu_xuat_kho_id
+  WHERE ${LOG_THEO_DON_DK}
+)`;
+const LOAI_SO_QUY = ["nop_tien", "tra_phieu", "hoan_phieu", "dieu_chinh", "hoan_tien_ktv"];
+
+// GET /api/quy-ktv/giao-dich?email=&quy=&loai=&tu=&den=&q=&page=&pageSize= - so quy (chi ghi them) + dong "Tiền theo đơn", moi nhat truoc.
+// loai = 1 loai so quy -> chi loai do; loai=theo_don -> chi dong tien theo don. q = ma phieu / ma don / ghi chu.
 quyKtv.get("/giao-dich", async (c) => {
   const pv = await phamViXem(c);
   if (pv === undefined) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
@@ -279,14 +304,24 @@ quyKtv.get("/giao-dich", async (c) => {
   const binds = [...loc.binds];
   const loaiQuy = loaiQuyLoc(c);
   if (loaiQuy) where += loaiQuy === "kh" ? " AND g.email LIKE 'khhd:%'" : " AND g.email NOT LIKE 'khhd:%'";
-  if (loai && ["nop_tien", "tra_phieu", "hoan_phieu", "dieu_chinh", "hoan_tien_ktv"].includes(loai)) {
+  if (loai && (LOAI_SO_QUY.includes(loai) || loai === "theo_don")) {
     where += " AND g.loai = ?";
     binds.push(loai);
+  }
+  const tu = ngayHopLe(c.req.query("tu"));
+  const den = ngayHopLe(c.req.query("den"));
+  if (tu) { where += " AND g.ngay_tao >= ?"; binds.push(tu); }
+  if (den) { where += " AND g.ngay_tao < date(?, '+1 day')"; binds.push(den); }
+  const q = c.req.query("q")?.trim();
+  if (q) {
+    where += " AND (g.phieu_xuat_kho_id LIKE ? OR p.ma_xuat_kho LIKE ? OR g.ghi_chu LIKE ? OR g.phieu_hoan_tien_id LIKE ?)";
+    binds.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
   }
   const pageParam = c.req.query("page");
   const page = Math.max(1, (Math.trunc(Number(pageParam)) || 1));
   const pageSize = Math.min(200, Math.max(1, (Math.trunc(Number(c.req.query("pageSize"))) || 20)));
-  const tong = await c.env.DB.prepare(`SELECT COUNT(*) AS total FROM quy_ktv_giao_dich g WHERE ${where}`).bind(...binds).first<{ total: number }>();
+  const from = `FROM ${SO_QUY_VA_THEO_DON} g LEFT JOIN phieu_xuat_kho p ON p.id = g.phieu_xuat_kho_id`;
+  const tong = await c.env.DB.prepare(`SELECT COUNT(*) AS total ${from} WHERE ${where}`).bind(...binds).first<{ total: number }>();
   // Thuc chi mua hang (2026-11-17): tien phieu dang giu that (pxk_da_tt) + tien quy rong cua (nguoi, phieu) de biet da hoan / di theo don.
   // Hien o dong tra_phieu CUOI cung cua phieu (dong truoc gop vao dong cuoi, tranh cong trung). "Da mua" = Ke toan da duyet
   // tien (trang_thai_chuyen_tien = 'TN da duyet') va phieu khong bi huy.
@@ -297,9 +332,8 @@ quyKtv.get("/giao-dich", async (c) => {
          (SELECT -COALESCE(SUM(x.so_tien), 0) FROM quy_ktv_giao_dich x WHERE x.phieu_xuat_kho_id = g.phieu_xuat_kho_id AND x.email = g.email AND x.loai IN ('tra_phieu','hoan_phieu')) END AS thuc_chi_phieu,
        CASE WHEN g.loai = 'tra_phieu' AND g.phieu_xuat_kho_id IS NOT NULL THEN
          (SELECT MAX(x.id) FROM quy_ktv_giao_dich x WHERE x.phieu_xuat_kho_id = g.phieu_xuat_kho_id AND x.email = g.email AND x.loai = 'tra_phieu') END AS tra_cuoi_id
-     FROM quy_ktv_giao_dich g LEFT JOIN phieu_xuat_kho p ON p.id = g.phieu_xuat_kho_id
-       LEFT JOIN phieu_hoan_tien ht ON ht.id = g.phieu_hoan_tien_id
-     WHERE ${where} ORDER BY g.id DESC ${pageParam ? "LIMIT ? OFFSET ?" : ""}`,
+     ${from} LEFT JOIN phieu_hoan_tien ht ON ht.id = g.phieu_hoan_tien_id
+     WHERE ${where} ORDER BY g.ngay_tao DESC, g.id DESC ${pageParam ? "LIMIT ? OFFSET ?" : ""}`,
   )
     .bind(...binds, ...(pageParam ? [pageSize, (page - 1) * pageSize] : []))
     .all();
@@ -348,7 +382,63 @@ quyKtv.get("/giao-dich/tong-ket", async (c) => {
   const n = (k: string) => Number(x[k] ?? 0);
   const tamGiu = n("giu_phieu") + n("giu_don");
   const chenhLech = n("da_nop") + n("dieu_chinh") - n("hoan_ktv") - (n("da_mua") + tamGiu + n("so_du"));
-  return c.json({ ...x, tam_giu: tamGiu, chenh_lech: chenhLech });
+
+  // TONG THEO KY (2026-12-05, Ke toan: "khi xem Sổ quỹ (theo filter và lọc ngày): cần số chuyển trong kỳ, số đã lên đơn, số còn treo theo
+  // linh kiện hết hàng, số dư cuối") - ?tu=&den= (bo trong = tu dau / den nay), tinh tu so quy theo ngay_tao (gio VN):
+  //   ky_dau = bien dong truoc "tu"; ky_nop = nop_tien trong ky; ky_dieu_chinh = dieu_chinh (ca tien ngoai); ky_hoan_ktv = -hoan_tien_ktv
+  //   ky_tra = -(tra_phieu + hoan_phieu) trong ky = tien quy dua vao phieu (rong - phieu huy / giam hoan lai thi tru)
+  //   ky_treo = tien don HIEN DANG giu cho hang (dat_don_hang.tien_da_tra) xuat phat tu phieu duoc quy tra trong ky (lan theo chuoi
+  //     "Tiền theo đơn" A -> B -> ...), toi da = ky_tra; khong loc ngay = moi don dang giu tien cua chu quy
+  //   ky_len_don = ky_tra - ky_treo; ky_cuoi = bien dong den het "den" (= dau + nop + dieu chinh - hoan KTV - tra)
+  //   ky_theo_don = tong "Tiền theo đơn" trong ky (chi de xem, khong doi quy).
+  // tu/den da qua ngayHopLe (chi so + "-") nen ghep thang vao SQL, khong vuong thu tu bind.
+  const tu = ngayHopLe(c.req.query("tu"));
+  const den = ngayHopLe(c.req.query("den"));
+  if (tu && den && tu > den) return c.json({ error: "INVALID_KY" }, 400);
+  const trongKy = (cot: string) => [tu ? `${cot} >= '${tu}'` : "", den ? `${cot} < date('${den}', '+1 day')` : ""].filter(Boolean).join(" AND ") || "1 = 1";
+  const KY = trongKy("g.ngay_tao");
+  const theoDonDk = dk(KHOA_QUY_PX);
+  const [ky, treo, theoDon] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `SELECT
+         COALESCE(SUM(CASE WHEN ${tu ? `g.ngay_tao < '${tu}'` : "0"} THEN g.so_tien END), 0) AS ky_dau,
+         COALESCE(SUM(CASE WHEN ${KY} AND g.loai = 'nop_tien' THEN g.so_tien END), 0) AS ky_nop,
+         COUNT(CASE WHEN ${KY} AND g.loai = 'nop_tien' THEN 1 END) AS ky_so_nop,
+         COALESCE(SUM(CASE WHEN ${KY} AND g.loai = 'dieu_chinh' THEN g.so_tien END), 0) AS ky_dieu_chinh,
+         COALESCE(-SUM(CASE WHEN ${KY} AND g.loai = 'hoan_tien_ktv' THEN g.so_tien END), 0) AS ky_hoan_ktv,
+         COALESCE(-SUM(CASE WHEN ${KY} AND g.loai IN ('tra_phieu', 'hoan_phieu') THEN g.so_tien END), 0) AS ky_tra,
+         COUNT(DISTINCT CASE WHEN ${KY} AND g.loai = 'tra_phieu' THEN g.phieu_xuat_kho_id END) AS ky_so_phieu,
+         COALESCE(SUM(CASE WHEN ${den ? `g.ngay_tao < date('${den}', '+1 day')` : "1"} THEN g.so_tien END), 0) AS ky_cuoi
+       FROM quy_ktv_giao_dich g WHERE 1 = 1${g.sql}`,
+    ).bind(...g.binds),
+    c.env.DB.prepare(
+      `WITH RECURSIVE canh(src, dst) AS (
+         SELECT ${LOG_THEO_DON_NGUON}, l.phieu_xuat_kho_id FROM phieu_xuat_kho_log l WHERE ${LOG_THEO_DON_DK} AND instr(l.ghi_chu, ' ở phiếu ') > 0
+       ),
+       ph(id) AS (
+         SELECT DISTINCT g.phieu_xuat_kho_id FROM quy_ktv_giao_dich g
+          WHERE g.loai = 'tra_phieu' AND g.phieu_xuat_kho_id IS NOT NULL AND ${KY}${g.sql}
+         UNION SELECT canh.dst FROM canh JOIN ph ON canh.src = ph.id
+       )
+       SELECT COALESCE(SUM(d.tien_da_tra), 0) AS ky_treo, COUNT(*) AS ky_so_don_treo FROM dat_don_hang d
+       WHERE d.tien_da_tra > 0${dd.sql}${tu || den ? " AND d.tien_da_tra_pxk IN (SELECT id FROM ph)" : ""}`,
+    ).bind(...g.binds, ...dd.binds),
+    c.env.DB.prepare(
+      `SELECT COALESCE(SUM(${LOG_THEO_DON_TIEN}), 0) AS ky_theo_don, COUNT(*) AS ky_so_theo_don
+       FROM phieu_xuat_kho_log l JOIN phieu_xuat_kho px ON px.id = l.phieu_xuat_kho_id
+       WHERE ${LOG_THEO_DON_DK} AND ${trongKy("l.ngay_xu_ly")}${theoDonDk.sql}`,
+    ).bind(...theoDonDk.binds),
+  ]);
+  const k = (ky.results?.[0] ?? {}) as Record<string, number>;
+  const tr = (treo.results?.[0] ?? {}) as Record<string, number>;
+  const td = (theoDon.results?.[0] ?? {}) as Record<string, number>;
+  const kyTra = Number(k.ky_tra ?? 0);
+  const kyTreo = Math.min(Math.max(kyTra, 0), Number(tr.ky_treo ?? 0));
+  return c.json({
+    ...x, tam_giu: tamGiu, chenh_lech: chenhLech,
+    ...k, ky_tu: tu, ky_den: den, ky_treo: kyTreo, ky_treo_that: Number(tr.ky_treo ?? 0), ky_so_don_treo: Number(tr.ky_so_don_treo ?? 0),
+    ky_len_don: kyTra - kyTreo, ky_theo_don: Number(td.ky_theo_don ?? 0), ky_so_theo_don: Number(td.ky_so_theo_don ?? 0),
+  });
 });
 
 // POST /api/quy-ktv/dieu-chinh { email, loai: 'dieu_chinh' | 'hoan_tien_ktv', so_tien, ghi_chu } - Ke toan/Admin.

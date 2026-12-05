@@ -1034,3 +1034,19 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Backend: `GET /api/quy-ktv/so-du-ky?tu=&den=` — tính từ Sổ quỹ (`quy_ktv_giao_dich`, giờ VN), cùng phạm vi xem như tab.
 - Kiểm thử: typecheck backend + frontend, kiểm tra dịch (thêm EN/ID). Chạy câu SQL trên D1 local ra đúng; D1 thật: 334 quỹ, tổng Sổ quỹ = Quỹ dư ở cả 334
   (0 lệch) nên Cuối kỳ (đến hôm nay) khớp Quỹ dư hiện tại. Chưa bấm thử trên giao diện production.
+
+## 05/12/2026 — v1.596: Sổ quỹ hiện "Tiền theo đơn" + lọc ngày, tìm mã, thẻ tổng theo kỳ cho Kế toán
+
+- Yêu cầu nguyên văn: "1. check giúp tôi trong mục mã phiếu này "PMH-002286" có linh kiện bên trong đã thanh toán, nhưng khi check trong mục sổ quỹ
+  lại không tìm thấy => rất khó quản lý. 2. Với kế toán, họ muốn khi xem "Sổ quỹ" (theo filter và lọc ngày): cần số chuyển trong kỳ, số đã lên đơn,
+  số còn treo theo linh kiện hết hàng, số dư cuối".
+- Tra D1 thật PMH-002286 (KTV maianhtuan36): 24/10 quỹ trừ 399.500đ trả PMH-001265 (2 đơn) → cùng ngày đơn DDH-003358 rời PMH-001265 mang theo
+  199.750đ (hết hàng) → 10/11 hàng về, đơn vào phiếu mới PMH-002286 mang theo 199.750đ. Tiền không đi qua quỹ nên Sổ quỹ không có dòng nào ghi
+  PMH-002286. Dữ liệu tiền đúng, chỉ thiếu dấu vết. Toàn hệ có 703 lần như vậy (≈ 466,5 triệu, từ 01/10).
+- Đã làm (1): Sổ quỹ thêm dòng loại "Tiền theo đơn (không qua quỹ)" lấy từ log phiếu: Biến động 0 (kèm số tiền đơn mang theo), Số dư sau "—",
+  cột Phiếu hiện "phiếu cũ → phiếu mới" (bấm mở được); có ô "Tìm mã phiếu / mã đơn"; chọn được riêng loại này. Không ghi thêm gì vào quỹ.
+- Đã làm (2): Sổ quỹ thêm lọc Từ – Đến ngày (áp cho bảng, file Excel, thẻ tổng) + thẻ "Tổng theo kỳ": Số dư đầu kỳ · Chuyển vào quỹ trong kỳ ·
+  Đã lên đơn · Còn treo — LK hết hàng · Số dư cuối kỳ, kèm dòng công thức. Thẻ "nơi tiền đang nằm" cũ chuyển vào "▾ Xem chi tiết".
+- Kiểm thử: typecheck + build; chạy câu SQL trên D1 thật: tìm PMH-002286 ra dòng tiền theo đơn 199.750đ từ PMH-001265; tháng 11 toàn hệ
+  đầu kỳ 68.739.388 + chuyển vào 1.139.969.984 + điều chỉnh 636.880.566 − trả phiếu 1.346.932.019 = cuối kỳ 498.657.919 (khớp); treo 68.159.250 (79 đơn).
+  Local: thẻ tổng + dòng tiền theo đơn hiện đúng. Chưa bấm thử trên production.

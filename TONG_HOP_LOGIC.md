@@ -77,6 +77,11 @@ duy nhất tính tiền (`tinhToanPxk`), form tạo đơn có bản sao để xe
   đã trả đủ phiếu thì phiếu đóng luôn "Kế toán đã duyệt" (TN đẩy lại thì giữ "Chờ KTV chuyển").
 - **Số dư quỹ theo kỳ**: chọn Từ – Đến ngày ở tab Số dư quỹ → Đầu kỳ (tổng biến động Sổ quỹ trước ngày bắt đầu), Tăng / Giảm trong kỳ, Cuối kỳ = Đầu kỳ + Tăng − Giảm;
   bỏ trống "từ" = từ đầu, "đến" = đến nay; tải Excel theo đúng kỳ đã chọn. Tổng Sổ quỹ luôn bằng Quỹ dư nên Cuối kỳ đến hôm nay = Quỹ dư hiện tại.
+- **Sổ quỹ — Tiền theo đơn**: đơn rời phiếu A mang theo tiền đã trả rồi vào phiếu B → tiền đi thẳng A → B, KHÔNG qua quỹ. Sổ quỹ hiện dòng xem
+  "Tiền theo đơn (không qua quỹ)" (biến động 0, ghi A → B + số tiền) lấy từ log phiếu để tra được theo mã phiếu B; không ảnh hưởng số dư.
+- **Sổ quỹ — Tổng theo kỳ** (lọc Từ – Đến ngày, theo người / loại quỹ đang lọc): Đầu kỳ + Chuyển vào quỹ (nộp tiền KT xác nhận) ± điều chỉnh / hoàn tiền KTV
+  − Đã lên đơn − Còn treo = Cuối kỳ. "Trả phiếu" ròng trong kỳ (trừ phần phiếu hủy / giảm hoàn lại) chia thành Còn treo = tiền các đơn HIỆN đang chờ hàng
+  giữ, xuất phát từ phiếu được quỹ trả trong kỳ (lần theo chuỗi tiền theo đơn), và Đã lên đơn = phần còn lại.
 - Thêm / bớt / tách / chuyển đơn được tới khi Kế toán chốt; đẩy lùi từng bước có lý do; Kế toán duyệt nhanh hàng loạt.
 - OCR đọc số tiền ảnh chuyển khoản trên trình duyệt + đối soát ảnh nghi trùng — chỉ cảnh báo, không chặn.
 - **Đơn rời phiếu mà không ai gộp lại (v1.585, 02/12/2026 — hết vai trò TN thật sự)**: mọi đường làm đơn "TN đã duyệt" / "Chờ thanh toán" rời khỏi
