@@ -1024,3 +1024,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   thêm Mã vận đơn + Ghi chú Kho gửi KTV của phiếu chứa đơn, ngay sau cột mã phiếu. Backend danh sách phiếu trả thêm `ghi_chu_gui_ktv`.
 - Kiểm thử: typecheck backend + frontend, build qua; đối chiếu D1 thật: mã phiếu của đơn = `pxk.ma_xuat_kho` (1.561 phiếu khác id) nên map theo cả 2.
   Chưa bấm tải thử trên production.
+
+## 05/12/2026 — v1.595: Số dư quỹ lọc theo kỳ (từ ngày – đến ngày) + tải Excel theo kỳ
+
+- Yêu cầu nguyên văn (ảnh tab Quỹ & chuyển tiền › Số dư quỹ): "thêm cái lọc số dư từ ngày nào đến ngày nào rồi tải".
+- Đã làm: tab Số dư quỹ thêm ô "Số dư từ ngày … đến ngày" (+ nút "× Bỏ lọc ngày"). Có chọn ngày → bảng thêm 4 cột Đầu kỳ / Tăng trong kỳ / Giảm trong kỳ /
+  Cuối kỳ, cột "Quỹ dư" đổi tên "Quỹ dư hiện tại"; "Chỉ người có quỹ dư" lọc theo số dư cuối kỳ. "⬇ Tải Excel" thêm cột Kỳ, Số dư đầu kỳ, Tăng, Giảm,
+  Số dư cuối kỳ, Số giao dịch trong kỳ, tên file `so_du_quy_<từ>_<đến>.xlsx`. Bỏ trống "từ" = từ đầu, bỏ trống "đến" = đến nay.
+- Backend: `GET /api/quy-ktv/so-du-ky?tu=&den=` — tính từ Sổ quỹ (`quy_ktv_giao_dich`, giờ VN), cùng phạm vi xem như tab.
+- Kiểm thử: typecheck backend + frontend, kiểm tra dịch (thêm EN/ID). Chạy câu SQL trên D1 local ra đúng; D1 thật: 334 quỹ, tổng Sổ quỹ = Quỹ dư ở cả 334
+  (0 lệch) nên Cuối kỳ (đến hôm nay) khớp Quỹ dư hiện tại. Chưa bấm thử trên giao diện production.

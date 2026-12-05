@@ -54,6 +54,16 @@ interface TongQuanRow {
   con_phai_chuyen: number;
   so_phieu_cho: number;
 }
+interface SoDuKyRow {
+  email: string; // KHOA quy (giong TongQuanRow.email)
+  dau_ky: number;
+  tang_ky: number;
+  giam_ky: number; // so am
+  cuoi_ky: number;
+  so_gd_ky: number;
+}
+/** "YYYY-MM-DD" -> "DD/MM/YYYY". */
+const fmtNgay = (d: string) => d.split("-").reverse().join("/");
 interface KhoanRow {
   id: number;
   phieu_xuat_kho_id: string;
@@ -833,15 +843,36 @@ function SoDuTab({ rows, isLoading, isError, ten, coTheDieuChinh, onXemSoQuy, on
   const [q, setQ] = useState("");
   const [chiCoQuy, setChiCoQuy] = useState(false);
   const [page, setPage] = useState(1);
-  const loc = rows.filter((r) => (!chiCoQuy || r.so_du > 0) && (!q.trim() || khopTim(`${ten(r.email)} ${r.email}`, q)));
+  // Loc so du theo ky (2026-12-05): chon Tu / Den ngay -> them cot Dau ky / Tang / Giam / Cuoi ky (GET /quy-ktv/so-du-ky).
+  const [tu, setTu] = useState("");
+  const [den, setDen] = useState("");
+  const coKy = !!(tu || den);
+  const kySai = !!(tu && den && tu > den);
+  const kyQ = useQuery({
+    queryKey: ["quy-ktv-so-du-ky", tu, den],
+    queryFn: () => api.get<{ rows: SoDuKyRow[] }>(`/quy-ktv/so-du-ky?${new URLSearchParams({ ...(tu ? { tu } : {}), ...(den ? { den } : {}) })}`),
+    enabled: coKy && !kySai,
+  });
+  const kyMap = useMemo(() => new Map((kyQ.data?.rows ?? []).map((k) => [k.email, k])), [kyQ.data]);
+  const kyCua = (email: string): SoDuKyRow => kyMap.get(email) ?? { email, dau_ky: 0, tang_ky: 0, giam_ky: 0, cuoi_ky: 0, so_gd_ky: 0 };
+  const loc = rows.filter((r) => (!chiCoQuy || (coKy ? kyCua(r.email).cuoi_ky : r.so_du) > 0) && (!q.trim() || khopTim(`${ten(r.email)} ${r.email}`, q)));
   const trang = loc.slice((page - 1) * 20, page * 20);
   const addToast = useToast();
   async function taiExcel() {
     try {
+      const nhanKy = `${tu ? fmtNgay(tu) : t("đầu")} → ${den ? fmtNgay(den) : t("nay")}`;
       await exportRowsToExcel(loc.map((r) => ({
         "Người nhận hàng": ten(r.email) || r.email,
         "Email": r.email,
-        "Quỹ dư": r.so_du,
+        ...(coKy ? {
+          "Kỳ": nhanKy,
+          "Số dư đầu kỳ": kyCua(r.email).dau_ky,
+          "Tăng trong kỳ": kyCua(r.email).tang_ky,
+          "Giảm trong kỳ": -kyCua(r.email).giam_ky,
+          "Số dư cuối kỳ": kyCua(r.email).cuoi_ky,
+          "Số giao dịch trong kỳ": kyCua(r.email).so_gd_ky,
+        } : {}),
+        "Quỹ dư hiện tại": r.so_du,
         "Tạm giữ hoàn tiền": r.tam_giu ?? 0,
         "Còn phải chuyển": r.con_phai_chuyen,
         "Số phiếu chờ tiền": r.so_phieu_cho,
@@ -850,14 +881,20 @@ function SoDuTab({ rows, isLoading, isError, ten, coTheDieuChinh, onXemSoQuy, on
         "Số lần từ chối": r.so_lan_tu_choi,
         "Lần cuối": r.lan_cuoi ?? "",
         "Quỹ cập nhật lúc": r.cap_nhat_luc ?? "",
-      })), "so_du_quy.xlsx", "Số dư quỹ");
+      })), coKy ? `so_du_quy_${tu || "dau"}_${den || "nay"}.xlsx` : "so_du_quy.xlsx", "Số dư quỹ");
     } catch (err) {
       addToast(t("Không tải được file: ") + describeApiError(err));
     }
   }
   const columns: Column<TongQuanRow>[] = [
     { key: "nguoi", header: t("Người nhận hàng"), render: (r) => <span className="font-semibold">{ten(r.email) || r.email}</span>, mobile: "title" },
-    { key: "so_du", header: t("Quỹ dư"), className: "text-right", render: (r) => <b className={r.so_du > 0 ? "text-[var(--color-success-strong)]" : "text-[var(--color-text-faint)]"}><Money>{fmtVND(r.so_du)}</Money></b>, mobile: "badge" },
+    ...(coKy ? [
+      { key: "dau_ky", header: t("Đầu kỳ"), className: "text-right", render: (r: TongQuanRow) => <Money>{fmtVND(kyCua(r.email).dau_ky)}</Money> },
+      { key: "tang_ky", header: t("Tăng trong kỳ"), className: "text-right", render: (r: TongQuanRow) => (kyCua(r.email).tang_ky ? <span className="text-[var(--color-success-strong)]">+<Money>{fmtVND(kyCua(r.email).tang_ky)}</Money></span> : "—") },
+      { key: "giam_ky", header: t("Giảm trong kỳ"), className: "text-right", render: (r: TongQuanRow) => (kyCua(r.email).giam_ky ? <span className="text-[var(--color-danger-strong)]">−<Money>{fmtVND(-kyCua(r.email).giam_ky)}</Money></span> : "—") },
+      { key: "cuoi_ky", header: t("Cuối kỳ"), className: "text-right", mobile: "meta" as const, render: (r: TongQuanRow) => <b><Money>{fmtVND(kyCua(r.email).cuoi_ky)}</Money></b> },
+    ] : []),
+    { key: "so_du", header: coKy ? t("Quỹ dư hiện tại") : t("Quỹ dư"), className: "text-right", render: (r) => <b className={r.so_du > 0 ? "text-[var(--color-success-strong)]" : "text-[var(--color-text-faint)]"}><Money>{fmtVND(r.so_du)}</Money></b>, mobile: "badge" },
     {
       key: "tam_giu", header: t("Tạm giữ hoàn tiền"), className: "text-right",
       render: (r) => ((r.tam_giu ?? 0) > 0 ? <span className="text-[var(--color-warning-strong)]"><Money>{fmtVND(r.tam_giu)}</Money></span> : "—"),
@@ -884,8 +921,21 @@ function SoDuTab({ rows, isLoading, isError, ten, coTheDieuChinh, onXemSoQuy, on
         <label className="flex items-center gap-1.5 text-sm text-[var(--color-text-body)]">
           <input type="checkbox" checked={chiCoQuy} onChange={(e) => { setChiCoQuy(e.target.checked); setPage(1); }} /> {t("Chỉ người có quỹ dư")}
         </label>
-        <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => void taiExcel()} disabled={loc.length === 0}>{t("⬇ Tải Excel")}</Btn>
+        <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">{t("Số dư từ ngày")}
+          <input type="date" value={tu} onChange={(e) => { setTu(e.target.value); setPage(1); }} className={`focus-ring rounded-lg border px-2 py-1 text-base sm:text-sm ${tu ? "border-[var(--color-primary)]" : "border-[var(--color-border)]"}`} />
+        </label>
+        <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">{t("đến||ngày")}
+          <input type="date" value={den} onChange={(e) => { setDen(e.target.value); setPage(1); }} className={`focus-ring rounded-lg border px-2 py-1 text-base sm:text-sm ${den ? "border-[var(--color-primary)]" : "border-[var(--color-border)]"}`} />
+        </label>
+        {coKy && <Btn variant="ghost" size="sm" onClick={() => { setTu(""); setDen(""); setPage(1); }}>{t("× Bỏ lọc ngày")}</Btn>}
+        <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => void taiExcel()} disabled={loc.length === 0 || kySai || (coKy && !kyQ.data)}>{t("⬇ Tải Excel")}</Btn>
       </div>
+      {kySai && <div className="text-xs text-[var(--color-danger-strong)]">{t("Ngày bắt đầu phải trước ngày kết thúc")}</div>}
+      {coKy && !kySai && (
+        <div className="text-xs text-[var(--color-text-secondary)]">
+          {kyQ.isLoading ? t("Đang tính số dư theo kỳ...") : kyQ.isError ? t("Không tính được số dư theo kỳ") : t("Số dư cuối kỳ = Đầu kỳ + Tăng − Giảm, tính từ Sổ quỹ. {a} / {b} người.", { a: loc.length, b: rows.length })}
+        </div>
+      )}
       <PaginatedTable
         columns={columns}
         rows={trang}

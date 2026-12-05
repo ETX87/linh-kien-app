@@ -175,6 +175,34 @@ quyKtv.get("/tong-quan", async (c) => {
   return c.json({ rows: results, coTheDieuChinh: coTheDieuChinh(c) });
 });
 
+// GET /api/quy-ktv/so-du-ky?tu=YYYY-MM-DD&den=YYYY-MM-DD (2026-12-05, "thêm cái lọc số dư từ ngày nào đến ngày nào rồi tải"):
+// so du quy THEO KY cua tung khoa quy, tinh tu so quy (bat bien so_du = tong so_tien): dau ky = tong bien dong TRUOC ngay "tu",
+// tang / giam = bien dong +/- trong [tu, den], cuoi ky = dau ky + tang + giam. Bo trong "tu" = tu dau; bo trong "den" = den nay.
+quyKtv.get("/so-du-ky", async (c) => {
+  const pv = await phamViXem(c);
+  if (pv === undefined) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const ngay = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const tu = ngay(c.req.query("tu"));
+  const den = ngay(c.req.query("den"));
+  if (tu && den && tu > den) return c.json({ error: "INVALID_KY" }, 400);
+  const loc = locEmail("g.email", pv ? pv.flatMap((e) => [e, khoaQuy(e, true)]) : null);
+  // ?1 = tu (null = tu dau), ?2 = den (null = den nay); ngay_tao luu gio VN "YYYY-MM-DD HH:MM:SS".
+  const trongKy = "(?1 IS NULL OR g.ngay_tao >= ?1) AND (?2 IS NULL OR g.ngay_tao < date(?2, '+1 day'))";
+  const { results } = await c.env.DB.prepare(
+    `SELECT g.email,
+       COALESCE(SUM(CASE WHEN ?1 IS NOT NULL AND g.ngay_tao < ?1 THEN g.so_tien END), 0) AS dau_ky,
+       COALESCE(SUM(CASE WHEN ${trongKy} AND g.so_tien > 0 THEN g.so_tien END), 0) AS tang_ky,
+       COALESCE(SUM(CASE WHEN ${trongKy} AND g.so_tien < 0 THEN g.so_tien END), 0) AS giam_ky,
+       COALESCE(SUM(CASE WHEN ${trongKy} THEN 1 END), 0) AS so_gd_ky
+     FROM quy_ktv_giao_dich g WHERE 1 = 1${loc.sql.replace(/\?/g, "?3")}
+     GROUP BY g.email`,
+  )
+    .bind(tu, den, ...loc.binds)
+    .all<{ email: string; dau_ky: number; tang_ky: number; giam_ky: number; so_gd_ky: number }>();
+  const rows = (results ?? []).map((r) => ({ ...r, cuoi_ky: r.dau_ky + r.tang_ky + r.giam_ky }));
+  return c.json({ rows, tu, den });
+});
+
 // GET /api/quy-ktv/khoan-chuyen?email=&trang_thai=&tu=&den=&q=&page=&pageSize= - so cac lan Ke toan duyet/tu choi.
 // Khong truyen page = tra HET (tai Excel).
 quyKtv.get("/khoan-chuyen", async (c) => {
