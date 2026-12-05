@@ -174,6 +174,7 @@ interface TongKetQuy {
   // Tong theo ky (2026-12-05) - tinh tu so quy theo ngay; khong loc ngay = tu dau den nay.
   ky_tu: string | null; ky_den: string | null;
   ky_dau: number; ky_nop: number; ky_so_nop: number; ky_dieu_chinh: number; ky_hoan_ktv: number;
+  ky_tien_ngoai: number; ky_so_tien_ngoai: number; ky_so_dieu_chinh_tay: number;
   ky_tra: number; ky_so_phieu: number; ky_treo: number; ky_so_don_treo: number; ky_len_don: number; ky_cuoi: number;
   ky_theo_don: number; ky_so_theo_don: number;
 }
@@ -181,7 +182,7 @@ interface TongKetQuy {
 // The tong theo ky cho Ke toan (2026-12-05, "khi xem Sổ quỹ (theo filter và lọc ngày): cần số chuyển trong kỳ, số đã lên đơn, số còn treo
 // theo linh kiện hết hàng, số dư cuối"): Dau ky + Chuyen vao (+/- dieu chinh, hoan KTV) - Da len don - Treo = Cuoi ky. Chi tiet "noi tien
 // dang nam that" (ban 2026-11-17) de trong "▾ Xem chi tiết".
-function TongKetQuyStrip({ qs }: { qs: string }) {
+function TongKetQuyStrip({ qs, ghiChu }: { qs: string; ghiChu?: string }) {
   const [moChiTiet, setMoChiTiet] = useState(false);
   const { data } = useQuery({
     queryKey: ["quy-ktv-tong-ket", qs],
@@ -189,23 +190,37 @@ function TongKetQuyStrip({ qs }: { qs: string }) {
   });
   if (!data) return null;
   const nhanKy = data.ky_tu || data.ky_den ? `${data.ky_tu ? fmtNgay(data.ky_tu) : t("đầu")} → ${data.ky_den ? fmtNgay(data.ky_den) : t("nay")}` : t("Từ đầu đến nay");
-  const the = (label: string, v: number, sub: string, mau: string, dam = false) => (
+  // dau: dau phep tinh truoc so (+ cong vao / − tru ra / = ket qua) de 6 the doc lien thanh 1 phep cong tru.
+  const the = (label: string, v: number, sub: string, mau: string, dau = "", dam = false) => (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3" style={{ borderLeft: `4px solid ${mau}` }}>
       <div className="text-xs text-[var(--color-text-secondary)]">{label}</div>
-      <div className={`text-lg ${dam ? "font-extrabold" : "font-bold"}`} style={{ color: mau }}><Money>{fmtVND(v)}</Money></div>
+      <div className={`text-lg ${dam ? "font-extrabold" : "font-bold"}`} style={{ color: mau }}>
+        {dau && <span className="mr-0.5 text-[var(--color-text-faint)]">{dau}</span>}<Money>{fmtVND(v)}</Money>
+      </div>
       <div className="truncate text-[11px] text-[var(--color-text-faint)]" title={sub}>{sub}</div>
     </div>
   );
+  // The "Tiền ngoài / điều chỉnh" (2026-12-05, "sao số dư cuối kỳ lại cao vụt lên như vậy?" - thang 11 co 636,9 trieu tien ngoai, phan lon
+  // "Nhập quỹ dư đến 29.10.2026", truoc chi nam o dong chu nho nen 5 the khong cong ra so cuoi): dieu chinh (ca tien ngoai) − hoan tien KTV.
   const khac = data.ky_dieu_chinh - data.ky_hoan_ktv;
+  const subKhac = [
+    data.ky_so_tien_ngoai ? t("{n} khoản tiền ngoài", { n: String(data.ky_so_tien_ngoai) }) : "",
+    data.ky_so_dieu_chinh_tay ? t("{n} điều chỉnh tay", { n: String(data.ky_so_dieu_chinh_tay) }) : "",
+    data.ky_hoan_ktv ? t("hoàn tiền KTV {a}", { a: fmtVND(data.ky_hoan_ktv) }) : "",
+  ].filter(Boolean).join(" · ") || t("Không có");
   const kyGrid = (
     <div className="space-y-1">
-      <div className="text-xs font-semibold text-[var(--color-text-secondary)]">{t("Tổng theo kỳ")}: {nhanKy}</div>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+      <div className="text-xs font-semibold text-[var(--color-text-secondary)]">
+        {t("Tổng theo kỳ")}: {nhanKy}
+        {ghiChu && <span className="ml-2 font-normal text-[var(--color-text-faint)]">{ghiChu}</span>}
+      </div>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
         {the(t("Số dư đầu kỳ"), data.ky_dau, data.ky_tu ? t("Trước ngày {a}", { a: fmtNgay(data.ky_tu) }) : t("Từ đầu"), "var(--color-text-secondary)")}
-        {the(t("Chuyển vào quỹ trong kỳ"), data.ky_nop, t("{n} lần Kế toán xác nhận", { n: String(data.ky_so_nop) }), "var(--color-primary)")}
-        {the(t("Đã lên đơn"), data.ky_len_don, t("{n} phiếu được quỹ trả", { n: String(data.ky_so_phieu) }), "var(--color-success-strong)")}
-        {the(t("Còn treo — LK hết hàng"), data.ky_treo, data.ky_so_don_treo ? t("{n} đơn chờ hàng đang giữ tiền (tính tới hiện tại)", { n: String(data.ky_so_don_treo) }) : t("Không có"), "var(--color-warning-strong)")}
-        {the(t("Số dư cuối kỳ"), data.ky_cuoi, data.ky_den ? t("Hết ngày {a}", { a: fmtNgay(data.ky_den) }) : t("Đến nay"), "var(--color-text-body)", true)}
+        {the(t("Chuyển vào quỹ trong kỳ"), data.ky_nop, t("{n} lần Kế toán xác nhận", { n: String(data.ky_so_nop) }), "var(--color-primary)", "+")}
+        {the(t("Tiền ngoài vào quỹ / điều chỉnh"), Math.abs(khac), subKhac, "var(--color-primary)", khac < 0 ? "−" : "+")}
+        {the(t("Đã lên đơn"), data.ky_len_don, t("{n} phiếu được quỹ trả", { n: String(data.ky_so_phieu) }), "var(--color-success-strong)", "−")}
+        {the(t("Còn treo — LK hết hàng"), data.ky_treo, data.ky_so_don_treo ? t("{n} đơn chờ hàng đang giữ tiền (tính tới hiện tại)", { n: String(data.ky_so_don_treo) }) : t("Không có"), "var(--color-warning-strong)", "−")}
+        {the(t("Số dư cuối kỳ"), data.ky_cuoi, data.ky_den ? t("Hết ngày {a}", { a: fmtNgay(data.ky_den) }) : t("Đến nay"), "var(--color-text-body)", "=", true)}
       </div>
       <div className="text-[11px] text-[var(--color-text-faint)]">
         {t("Đầu kỳ")} <Money>{fmtVND(data.ky_dau)}</Money> + {t("chuyển vào")} <Money>{fmtVND(data.ky_nop)}</Money>
@@ -1120,7 +1135,10 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
         <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => void taiExcel()} disabled={dangTai || !data?.total}>{dangTai ? t("Đang tải...") : t("⬇ Tải Excel")}</Btn>
       </div>
       {kySai && <div className="text-xs text-[var(--color-danger-strong)]">{t("Ngày bắt đầu phải trước ngày kết thúc")}</div>}
-      <TongKetQuyStrip qs={qsTong} />
+      <TongKetQuyStrip
+        qs={qsTong}
+        ghiChu={tim.trim() || loai ? t("(thẻ tính theo người + ngày đang lọc, không theo ô tìm / loại)") : undefined}
+      />
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}

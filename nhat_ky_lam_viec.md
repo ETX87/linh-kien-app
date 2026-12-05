@@ -1050,3 +1050,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck + build; chạy câu SQL trên D1 thật: tìm PMH-002286 ra dòng tiền theo đơn 199.750đ từ PMH-001265; tháng 11 toàn hệ
   đầu kỳ 68.739.388 + chuyển vào 1.139.969.984 + điều chỉnh 636.880.566 − trả phiếu 1.346.932.019 = cuối kỳ 498.657.919 (khớp); treo 68.159.250 (79 đơn).
   Local: thẻ tổng + dòng tiền theo đơn hiện đúng. Chưa bấm thử trên production.
+
+## 05/12/2026 — v1.597: Sổ quỹ thêm thẻ "Tiền ngoài vào quỹ / điều chỉnh"
+
+- Câu hỏi nguyên văn (ảnh Sổ quỹ lọc 01/11–30/11): "sao số dư cuối kỳ lại cao vụt lên như vậy?"
+- Tra D1 thật: số cuối kỳ đúng. Tháng 11 có 636,9 triệu điều chỉnh, gồm 100 khoản "Tiền ngoài vào quỹ" 639,8 triệu (01/11: 65 khoản 397,3 triệu,
+  phần lớn "Nhập quỹ dư đến 29.10.2026" — đưa quỹ dư cũ vào app; 30/11: 9 khoản 118,8 triệu; 18/11: 17 khoản 58,4 triệu có "Trừ lương T10/2026")
+  + 8 điều chỉnh tay (+1,8 / −4,8 triệu). Khoản này chỉ nằm ở dòng chữ nhỏ nên 5 thẻ không cộng ra số cuối.
+- Đã làm: thêm thẻ thứ 6 "Tiền ngoài vào quỹ / điều chỉnh" (đếm số khoản tiền ngoài / điều chỉnh tay / hoàn tiền KTV); các thẻ có dấu + / − / = để đọc
+  liền 1 phép tính; khi đang tìm mã hoặc lọc loại thì ghi chú "thẻ tính theo người + ngày đang lọc, không theo ô tìm / loại".
+- Kiểm thử: typecheck + build; xem giao diện local. Chưa bấm thử trên production.

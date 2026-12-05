@@ -79,7 +79,7 @@ duy nhất tính tiền (`tinhToanPxk`), form tạo đơn có bản sao để xe
   bỏ trống "từ" = từ đầu, "đến" = đến nay; tải Excel theo đúng kỳ đã chọn. Tổng Sổ quỹ luôn bằng Quỹ dư nên Cuối kỳ đến hôm nay = Quỹ dư hiện tại.
 - **Sổ quỹ — Tiền theo đơn**: đơn rời phiếu A mang theo tiền đã trả rồi vào phiếu B → tiền đi thẳng A → B, KHÔNG qua quỹ. Sổ quỹ hiện dòng xem
   "Tiền theo đơn (không qua quỹ)" (biến động 0, ghi A → B + số tiền) lấy từ log phiếu để tra được theo mã phiếu B; không ảnh hưởng số dư.
-- **Sổ quỹ — Tổng theo kỳ** (lọc Từ – Đến ngày, theo người / loại quỹ đang lọc): Đầu kỳ + Chuyển vào quỹ (nộp tiền KT xác nhận) ± điều chỉnh / hoàn tiền KTV
+- **Sổ quỹ — Tổng theo kỳ** (lọc Từ – Đến ngày, theo người / loại quỹ đang lọc): Đầu kỳ + Chuyển vào quỹ (nộp tiền KT xác nhận) ± Tiền ngoài vào quỹ / điều chỉnh (− hoàn tiền KTV) — thẻ riêng
   − Đã lên đơn − Còn treo = Cuối kỳ. "Trả phiếu" ròng trong kỳ (trừ phần phiếu hủy / giảm hoàn lại) chia thành Còn treo = tiền các đơn HIỆN đang chờ hàng
   giữ, xuất phát từ phiếu được quỹ trả trong kỳ (lần theo chuỗi tiền theo đơn), và Đã lên đơn = phần còn lại.
 - Thêm / bớt / tách / chuyển đơn được tới khi Kế toán chốt; đẩy lùi từng bước có lý do; Kế toán duyệt nhanh hàng loạt.
