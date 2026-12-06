@@ -248,6 +248,7 @@ export interface StageInstance {
   toState: string;
   nguoiXuLy: string;
   ngayXuLy: string; // moc dong giai doan (VN local "YYYY-MM-DD HH:MM:SS") - dung de loc theo ky
+  batDau: string; // moc vao giai doan (v1.598 - cong /v1/toc-do so voi han SLA)
   gioCho: number;
   ktvEmail: string | null;
   loaiDeXuat: string | null;
@@ -304,6 +305,7 @@ function collapseAndMatch(rows: RawLogRow[], logTable: LogTable, stageDefs: Stag
             toState: row.trang_thai,
             nguoiXuLy: row.nguoi_xu_ly,
             ngayXuLy: row.ngay_xu_ly,
+            batDau: prevReal.ngay_xu_ly,
             gioCho: hoursBetween(prevReal.ngay_xu_ly, row.ngay_xu_ly),
             ktvEmail: row.ktv_email,
             loaiDeXuat: row.loai_de_xuat,
@@ -360,6 +362,7 @@ function computePxkChuyenTienInstances(rows: RawLogRow[]): StageInstance[] {
           toState: "KTV da chuyen",
           nguoiXuLy: row.nguoi_xu_ly,
           ngayXuLy: row.ngay_xu_ly,
+          batDau: pendingRequest.ngay_xu_ly,
           gioCho: hoursBetween(pendingRequest.ngay_xu_ly, row.ngay_xu_ly),
           ktvEmail: row.ktv_email,
           loaiDeXuat: row.loai_de_xuat,
@@ -376,6 +379,7 @@ function computePxkChuyenTienInstances(rows: RawLogRow[]): StageInstance[] {
           toState: "TN da duyet",
           nguoiXuLy: row.nguoi_xu_ly,
           ngayXuLy: row.ngay_xu_ly,
+          batDau: pendingConfirm.ngay_xu_ly,
           gioCho: hoursBetween(pendingConfirm.ngay_xu_ly, row.ngay_xu_ly),
           ktvEmail: row.ktv_email,
           loaiDeXuat: row.loai_de_xuat,
@@ -436,6 +440,14 @@ export async function computeAllStageInstances(db: D1Database): Promise<StageIns
     ...collapseAndMatch(pxkRows, "phieu_xuat_kho_log", STAGE_DEFS),
     ...computePxkChuyenTienInstances(pxkRows),
   ];
+  return locNguoiPhuTrach(all, await docVaiTroNguoiXuLy(db));
+}
+
+/** Chi doc 2 bang log duyet don + tra hang (v1.598, cong /v1/toc-do) - cung luat loc nguoi phu trach nhu computeAllStageInstances,
+ * nhung khong quet thieu_lk_log / phieu_xuat_kho_log (giam dong doc D1). */
+export async function computeDuyetDonTraHangInstances(db: D1Database): Promise<StageInstance[]> {
+  const [ddhRows, thRows] = await Promise.all([fetchRaw(db, "dat_don_hang_log"), fetchRaw(db, "tra_hang_log")]);
+  const all = [...collapseAndMatch(ddhRows, "dat_don_hang_log", STAGE_DEFS), ...collapseAndMatch(thRows, "tra_hang_log", STAGE_DEFS)];
   return locNguoiPhuTrach(all, await docVaiTroNguoiXuLy(db));
 }
 

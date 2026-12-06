@@ -1900,3 +1900,11 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   FE `PhieuXuatKhoTab.tsx`: "Tải chi tiết phiếu" cột "Mã vận đơn" / "Ghi chú Kho gửi KTV" / "Ghi chú phiếu" sau "Kho xuất"; `themCotThung()` chèn "Mã vận đơn" +
   "Ghi chú Kho gửi KTV" sau `ma_xuat_kho` cho "Tải chi tiết đơn" (map theo cả `pxk.id` và `pxk.ma_xuat_kho` — `ddh.ma_xuat_kho` = MÃ phiếu, có thể khác id) và nút tải đơn trong chi tiết phiếu.
 
+## Cổng tốc độ xử lý cho App Mục tiêu (v1.598, 2026-12-06)
+
+- Yêu cầu "Việc nhờ anh Thái" việc 2 (muctieu.web.app/thiet-ke/viec-nho-anh-thai.html). `GET /api/partner/v1/toc-do?tu=&den=` → `{ tu, den, tinh_luc, rows[] }`,
+  dòng `{ loai, buoc, email, ten, so_don, tb_gio, dung_han, tre, ton_ceo }`. Mã: `lib/tocDoDoiTac.ts`, route cuối `routes/partnerApi.ts`.
+- Lượt = `computeDuyetDonTraHangInstances()` (slaMetrics.ts, chỉ quét `dat_don_hang_log` + `tra_hang_log`, cùng `locNguoiPhuTrach`). `StageInstance.batDau` mới
+  = mốc vào bước. Bước ↔ giai đoạn: tbp_xac_nhan↔tbp_xac_nhan, gs_duyet↔gs_duyet_vuot_tran, tn_duyet↔tn_duyet_don, th_*↔th_*_….
+- `dung_han` = `ngayXuLy <= tinhHan(batDau, sla_buoc.so_gio, tinh_cuoi_tuan)`; SLA tắt → null. `ton_ceo`: `vi_pham` `Ton CEO` + `ket_thuc_luc IS NULL`, `json_each(nguoi_phu_trach)`.
+- Cache: `precomputed_cache` khoá `doi-tac:toc-do:<tu>:<den>`, payload `{ ngay, data }` — khác ngày VN thì tính lại.

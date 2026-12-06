@@ -1060,3 +1060,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: thêm thẻ thứ 6 "Tiền ngoài vào quỹ / điều chỉnh" (đếm số khoản tiền ngoài / điều chỉnh tay / hoàn tiền KTV); các thẻ có dấu + / − / = để đọc
   liền 1 phép tính; khi đang tìm mã hoặc lọc loại thì ghi chú "thẻ tính theo người + ngày đang lọc, không theo ô tìm / loại".
 - Kiểm thử: typecheck + build; xem giao diện local. Chưa bấm thử trên production.
+
+## 2026-12-06 — v1.598: Cổng tốc độ xử lý cho App Mục tiêu (`GET /api/partner/v1/toc-do`)
+
+- Yêu cầu (nguyên văn): "https://muctieu.web.app/thiet-ke/viec-nho-anh-thai.html triển khai api cho giám đốc theo yêu cầu này" → "Làm tiếp 2 cổng"
+  (việc 2: cổng `/v1/toc-do` — tốc độ xử lý theo người × bước, cho mục tiêu BS-13 duyệt đơn đặt LK, BS-14 xử lý đơn trả hàng).
+- Đã làm: `lib/tocDoDoiTac.ts` + route ở `routes/partnerApi.ts`; dùng lại luật lượt của màn "Tốc độ xử lý" (`slaMetrics.ts`, thêm `batDau` + hàm chỉ quét
+  2 bảng log duyệt đơn / trả hàng); đúng hạn / trễ so `tinhHan(mốc vào, sla_buoc)`; `ton_ceo` từ `vi_pham` Tồn CEO còn kẹt theo `nguoi_phu_trach`.
+  Lưu 1 bản / ngày / khoảng trong `precomputed_cache`. Tài liệu đối tác lên 2.8 (mục 4.20) — bản này đã có 4.18 `/v1/vi-pham`, 4.19 `/v1/danh-sach-ton` (việc 1).
+- Kiểm thử local (khoá thử, đã xoá): thiếu khoá 401; 2026-02-30 → 400; tu > den → 400; khoảng 08–12/2026 ra đúng khung (dữ liệu local ít). Typecheck.
+- Còn lại: Admin tạo khoá đối tác "App Mục tiêu" ở Cài đặt › API đối tác và gửi riêng.

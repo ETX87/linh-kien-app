@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp API — Hệ thống Mua hàng linh kiện (dành cho đối tác DVBH)
 
-Phiên bản tài liệu: 2.4 — 2026-11-21 · Phiên bản API: **v1**
+Phiên bản tài liệu: 2.8 — 2026-12-06 · Phiên bản API: **v1**
 
 Tài liệu này mô tả các API **chỉ đọc** mà hệ thống Mua hàng linh kiện mở cho đối tác tra cứu:
 lịch sử đơn hàng theo mã ca, tồn kho, lịch sử đặt hàng của từng mã linh kiện, và danh mục linh kiện chi
@@ -12,6 +12,7 @@ Thay đổi 1.3: bổ sung 4.11 thiếu hàng (ticket chờ hàng) và 4.12 tồ
 Thay đổi 1.4: 4.7 nhóm thay thế đã CÓ DỮ LIỆU (trước 2026-10-19 trả `rows: []` vì dữ liệu nằm ngoài hệ thống); mỗi mã thêm `co_trong_danh_muc` + `ghi_chu`.
 Thay đổi 1.5: bổ sung **ID Lada** (`ma_lada`) — trước đây API chỉ trả mã ca / mã YCSC (ID CRM) nên đối tác không nhận được ID Lada. Thêm trường
 `ma_lada` + `ma_yeu_cau_su_co` cho đơn ở 4.1 `case-timeline`, 4.4 `linh-kien/lich-su`, 4.11 `thieu-hang`; thêm mục 4.15 giải thích 2 loại mã.
+Thay đổi 2.8 (v1.598, 2026-12-06): bổ sung mục 4.20 **tốc độ xử lý theo người × bước** (`GET /v1/toc-do`) cho App Mục tiêu.
 Thay đổi 2.6 (v1.567, 2026-11-26): 4.1 `case-timeline` nhận thêm tham số tuỳ chọn `ma_don` (mã đơn DDH ghi trong giải trình DVBH); không đổi cấu trúc kết quả.
 Thay đổi 2.7 (v1.568, 2026-11-26): đơn ở 4.1 `case-timeline` và 4.4 `linh-kien/lich-su` trả thêm `trang_thai_pxk` — mã trạng thái phiếu xuất kho chứa đơn (`cho_tao_phieu`, `cho_ktv_chuyen_tien`, `cho_xac_nhan_chuyen_tien`, `cho_gui_ke_toan`, `cho_ke_toan_chot`, `cho_kho_gui_hang`, `cho_ktv_xac_nhan`, `ktv_da_nhan`, `hang_tru_kho`, `kho_da_ket_thuc`, `phieu_da_huy`…; `null` khi đơn chưa duyệt) để hiện trạng thái mới nhất của đơn theo phiếu.
 Thay đổi 2.5 (v1.553): giải trình mới chỉ còn `phan_loai_loi` = `noi_bo` | `doi_tac`, `bang_chung` tùy chọn (có thể rỗng); `cua_toi` / `khac` chỉ còn ở ca giải trình trước đó.
@@ -885,6 +886,29 @@ Tham số: `tu_ngay`, `den_ngay` (`YYYY-MM-DD`, theo ngày chuyển Tồn CEO, g
 Mỗi ca đến **1 lần** khi chuyển Tồn CEO; chỉ đến thêm **1 lần nữa** khi đơn / phiếu rời bước (`con_ton` → `false`, `ket_thuc_luc` có giá trị).
 Đối tác vẫn nên lưu theo `id` (thêm mới hoặc ghi đè) để an toàn khi gọi lại. Ở chế độ con trỏ, `tong_hop` / `so_ca` chỉ đếm các ca trong trang này. Lỗi thêm: `INVALID_CAP_NHAT_TU` (400).
 Lỗi: `INVALID_LOAI` (kèm `loai_hop_le`), `INVALID_NGAY`, `INVALID_NHOM`, `INVALID_CAP_NHAT_TU` (400).
+
+### 4.20. Tốc độ xử lý theo người × bước — `GET /v1/toc-do`
+
+`GET /api/partner/v1/toc-do?tu=YYYY-MM-DD&den=YYYY-MM-DD` — mỗi dòng = 1 người × 1 bước, gom các lượt **rời bước** trong khoảng ngày (giờ VN,
+gồm cả 2 đầu). Bỏ trống: từ ngày 1 của tháng hôm qua tới hết hôm qua. Khoảng tối đa 366 ngày.
+
+```json
+{ "tu": "2026-11-01", "den": "2026-11-30", "tinh_luc": "2026-12-06 05:00:12",
+  "rows": [ { "loai": "duyet_don", "buoc": "tn_duyet", "email": "ketoan@...", "ten": "Nguyễn Văn A",
+              "so_don": 412, "tb_gio": 2.35, "dung_han": 398, "tre": 14, "ton_ceo": 1 } ] }
+```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `loai` | `duyet_don` hoặc `tra_hang` |
+| `buoc` | Duyệt đơn: `tbp_xac_nhan` TBP xác nhận LK đặc thù · `gs_duyet` GS duyệt đơn vượt trần · `tn_duyet` Kế toán duyệt đơn (thay TN). Trả hàng: `th_ke_toan` · `th_kho` · `th_qc` · `th_tn` |
+| `so_don` | Số đơn người đó xử lý xong ở bước (duyệt + từ chối). Không tính đơn máy tự duyệt, Admin làm hộ, người đặt tự huỷ — cùng nguồn màn "Tốc độ xử lý" |
+| `tb_gio` | Thời gian xử lý trung bình, **giờ làm việc** (T2–T6 8 giờ, T7 sáng 4 giờ, CN nghỉ) |
+| `dung_han` / `tre` | Số đơn rời bước trước / sau hạn SLA của bước (cấu hình màn Vi phạm / SLA). Bước đang tắt SLA → `null` |
+| `ton_ceo` | Số ca Tồn CEO **còn kẹt** ở bước mà người đó đứng tên phụ trách, tại lúc tính |
+
+Người chỉ có `ton_ceo` (không xử lý đơn nào trong khoảng) vẫn có dòng với `so_don = 0`, `tb_gio = null`. Số tính 1 lần / ngày / khoảng
+(gọi lại trong ngày trả bản đã tính). Lỗi: `INVALID_NGAY`, `TU_SAU_DEN`, `KHOANG_QUA_DAI` (400).
 
 ## 5. Bảo mật & sử dụng dữ liệu
 

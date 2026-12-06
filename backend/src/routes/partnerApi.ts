@@ -13,6 +13,7 @@ import { docDongHoaDon } from "../lib/hoaDonDvbh";
 import { VI_PHAM_COT_SQL, VI_PHAM_FROM_SQL, boSungViPham, type ViPhamRow } from "./viPham";
 import { BUOC_THEO_MA } from "../lib/viPham";
 import { nowVN } from "../lib/vnTime";
+import { tinhTocDoDoiTac } from "../lib/tocDoDoiTac";
 
 // API tra cuu cho CAC HE THONG DOI TAC ben ngoai (khac hoan toan cac router khac trong app - khong
 // dung verifySessionMiddleware/cookie, xac thuc rieng qua header "X-API-Key", xem
@@ -745,6 +746,34 @@ partnerApi.get("/v1/danh-sach-ton", async (c) => {
     next,
     cases: ds,
   });
+});
+
+// GET /api/partner/v1/toc-do?tu=YYYY-MM-DD&den=YYYY-MM-DD (v1.598, App Muc tieu - "Viec nho anh Thai" viec 2) - toc do xu ly theo nguoi x buoc
+// (duyet don: tbp_xac_nhan, gs_duyet, tn_duyet; tra hang: th_ke_toan, th_kho, th_qc, th_tn). Tinh o lib/tocDoDoiTac.ts. Bo trong: dau thang cua
+// hom qua -> hom qua. Luu 1 ban / ngay / khoang trong precomputed_cache (quet 2 bang log toan bo, khong tinh lai moi lan goi).
+const ngayThat = (s: string) => NGAY_RE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+partnerApi.get("/v1/toc-do", async (c) => {
+  const homNay = nowVN().slice(0, 10);
+  const homQua = new Date(Date.parse(`${homNay}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const den = c.req.query("den")?.trim() || homQua;
+  const tu = c.req.query("tu")?.trim() || `${den.slice(0, 7)}-01`;
+  if (!ngayThat(tu) || !ngayThat(den)) return c.json({ error: "INVALID_NGAY", message: "tu / den dang YYYY-MM-DD" }, 400);
+  if (tu > den) return c.json({ error: "TU_SAU_DEN" }, 400);
+  if ((Date.parse(`${den}T00:00:00Z`) - Date.parse(`${tu}T00:00:00Z`)) / 86_400_000 >= 366) return c.json({ error: "KHOANG_QUA_DAI", max_ngay: 366 }, 400);
+  const key = `doi-tac:toc-do:${tu}:${den}`;
+  const daLuu = await c.env.DB.prepare("SELECT payload FROM precomputed_cache WHERE key = ?").bind(key).first<{ payload: string }>();
+  if (daLuu) {
+    const env = JSON.parse(daLuu.payload) as { ngay: string; data: unknown };
+    if (env.ngay === homNay) return c.json(env.data);
+  }
+  const data = await tinhTocDoDoiTac(c.env.DB, tu, den);
+  await c.env.DB.prepare(
+    `INSERT INTO precomputed_cache (key, payload, updated_at) VALUES (?, ?, datetime('now'))
+     ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at`,
+  )
+    .bind(key, JSON.stringify({ ngay: homNay, data }))
+    .run();
+  return c.json(data);
 });
 
 // Dat linh kien qua API (v1.470) - xem routes/partnerDatHang.ts.
