@@ -1070,3 +1070,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Lưu 1 bản / ngày / khoảng trong `precomputed_cache`. Tài liệu đối tác lên 2.8 (mục 4.20) — bản này đã có 4.18 `/v1/vi-pham`, 4.19 `/v1/danh-sach-ton` (việc 1).
 - Kiểm thử local (khoá thử, đã xoá): thiếu khoá 401; 2026-02-30 → 400; tu > den → 400; khoảng 08–12/2026 ra đúng khung (dữ liệu local ít). Typecheck.
 - Còn lại: Admin tạo khoá đối tác "App Mục tiêu" ở Cài đặt › API đối tác và gửi riêng.
+- **Đã lên bản thật** 06/12/2026 · v1.598 · commit `0a54ee2`; `npm run deploy` (Version ID 001d1b19). Kiểm thật: thiếu / sai khoá → 401.
