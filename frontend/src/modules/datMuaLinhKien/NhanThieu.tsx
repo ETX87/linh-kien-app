@@ -136,6 +136,16 @@ export function BaoNhanThieuModal({
     return !Number.isInteger(v) || v < 0 || v > xuat(d);
   });
   const coThieu = dong.some((d) => nhanCua(d) < xuat(d));
+  // Ly do nut Gui bi khoa - hien thanh chu duoi form (dien thoai khong co tooltip, v1.599).
+  const lyDoKhoa = dangTai > 0
+    ? t("Đang tải ảnh, chờ xong rồi gửi")
+    : loiSl
+      ? t("SL thực nhận phải là số nguyên từ 0 đến SL xuất")
+      : !coThieu
+        ? t("Nhập SL thực nhận nhỏ hơn SL xuất ở dòng bị thiếu")
+        : !ghiChu.trim()
+          ? t("Nhập mô tả sự cố")
+          : null;
 
   async function taiAnh(files: File[]) {
     const chon = files.slice(0, Math.max(0, MAX_ANH - anh.length));
@@ -178,16 +188,14 @@ export function BaoNhanThieuModal({
       title={t("Báo nhận thiếu / không nhận được hàng — {a}", { a: pxkId })}
       width="max-w-2xl"
       footer={
-        <div className="flex justify-end gap-2">
-          <Btn variant="ghost" onClick={onClose}>{t("Hủy")}</Btn>
-          <Btn
-            onClick={() => gui.mutate()}
-            loading={gui.isPending}
-            disabled={!ghiChu.trim() || loiSl || !coThieu || dangTai > 0}
-            title={!coThieu ? t("Nhập SL thực nhận nhỏ hơn SL xuất ở dòng bị thiếu") : !ghiChu.trim() ? t("Nhập mô tả sự cố") : undefined}
-          >
-            {t("Gửi báo cáo")}
-          </Btn>
+        <div className="space-y-2">
+          {lyDoKhoa && <div className="text-xs text-right text-[var(--color-danger-strong)]">⚠ {lyDoKhoa}</div>}
+          <div className="flex justify-end gap-2">
+            <Btn variant="ghost" onClick={onClose}>{t("Hủy")}</Btn>
+            <Btn onClick={() => gui.mutate()} loading={gui.isPending} disabled={!!lyDoKhoa} title={lyDoKhoa ?? undefined}>
+              {t("Gửi báo cáo")}
+            </Btn>
+          </div>
         </div>
       }
     >
@@ -203,9 +211,9 @@ export function BaoNhanThieuModal({
             <thead className="tbl-head">
               <tr>
                 <th className="text-left">{t("Mã LK")}</th>
-                <th className="text-left">{t("Tên linh kiện")}</th>
                 <th className="text-right">{t("SL xuất")}</th>
                 <th className="text-right">{t("SL thực nhận")}</th>
+                <th className="text-left">{t("Tên linh kiện")}</th>
               </tr>
             </thead>
             <tbody>
@@ -215,7 +223,6 @@ export function BaoNhanThieuModal({
                 return (
                   <tr key={d.id} className={v < xuat(d) ? "bg-[var(--color-warning-soft)]" : ""}>
                     <td className="font-mono">{d.ma_lk}</td>
-                    <td className="max-w-[260px] truncate" title={d.ten_lk_snapshot ?? ""}>{d.ten_lk_snapshot}</td>
                     <td className="text-right">{xuat(d)}</td>
                     <td className="text-right">
                       <input
@@ -228,12 +235,16 @@ export function BaoNhanThieuModal({
                         className={`${INPUT} w-20 text-right ${sai ? "border-[var(--color-danger)]" : ""}`}
                       />
                     </td>
+                    <td className="max-w-[260px] truncate" title={d.ten_lk_snapshot ?? ""}>{d.ten_lk_snapshot}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
+        {lyDo !== "khong_nhan" && (
+          <div className="text-xs text-[var(--ink-500)]">{t("Sửa ô SL thực nhận về đúng số bạn nhận được (VD: xuất 4, nhận 2 → nhập 2).")}</div>
+        )}
         <div>
           <div className="text-xs text-[var(--ink-500)] mb-1">{t("Ảnh hiện trạng hàng nhận được / vận đơn (tối đa {n} ảnh)", { n: MAX_ANH })}</div>
           <div className="flex items-center gap-2 flex-wrap">

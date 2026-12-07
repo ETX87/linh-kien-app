@@ -956,6 +956,8 @@ nhận…", `nguoi_xu_ly` = người nhận) + 1 thông báo/KTV/ngày liệt k�
 (`NhanThieuCard` — hạn, ticket, thao tác Kho/Kế toán); menu Thiếu hàng có 2 mục "Thiếu hàng đặt mua" | "KTV báo nhận thiếu"
 (`ThieuHangTabs`/`NhanThieuList`); số việc (Kho: chờ kiểm tra, Kế toán: chờ cân đối) cộng vào badge `thieuLkCanXuLy`
 (`nhanThieuCanXuLy`). Chưa đẩy ticket sang khovan (Kho thao tác trong app). Chỉ báo được khi phiếu còn "Dang gui KTV".
+Form báo (v1.599): cột "SL thực nhận" đặt ngay sau "SL xuất" (tên LK cuối) để điện thoại thấy ô nhập không phải cuộn ngang; lý do nút
+"Gửi báo cáo" bị khoá hiện thành chữ đỏ trên nút (`lyDoKhoa` — đang tải ảnh / SL sai / chưa có dòng thiếu / chưa mô tả), không chỉ tooltip.
 
 **Nút "Đã có hàng"** (chốt 2026-10-16, v1.344): ở bước "Cho kho xu ly" Kho bấm 1 lần = ghi 'Kho da tiep nhan' + 'Kho xac nhan hang da
 ve', lý do "Kho đã có hàng" — `applyThieuLkLog` nhận `trang_thai = "Da co hang"` (chỉ Kho/Admin, chỉ từ "Cho kho xu ly", có cả hàng loạt)

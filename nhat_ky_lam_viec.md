@@ -1071,3 +1071,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử local (khoá thử, đã xoá): thiếu khoá 401; 2026-02-30 → 400; tu > den → 400; khoảng 08–12/2026 ra đúng khung (dữ liệu local ít). Typecheck.
 - Còn lại: Admin tạo khoá đối tác "App Mục tiêu" ở Cài đặt › API đối tác và gửi riêng.
 - **Đã lên bản thật** 06/12/2026 · v1.598 · commit `0a54ee2`; `npm run deploy` (Version ID 001d1b19). Kiểm thật: thiếu / sai khoá → 401.
+
+## 07/12/2026 — v1.599: Sửa lỗi KTV không gửi được "Báo nhận thiếu" trên điện thoại
+
+- Báo lỗi nguyên văn (ảnh form PMH-003524 trên iPhone, nút "Gửi báo cáo" mờ): "bug: không tạo được yc thiếu hàng".
+- Vì sao bị: bảng trong form có 4 cột, tên linh kiện rộng nên cột "SL thực nhận" (ô nhập) bị đẩy ra ngoài màn hình điện thoại. KTV không thấy
+  ô để sửa 4 → 2, SL nhận vẫn = SL xuất → máy coi là không thiếu → khoá nút; lý do khoá chỉ nằm trong tooltip, điện thoại không hiện.
+- Đã làm: đổi thứ tự cột Mã LK · SL xuất · SL thực nhận · Tên linh kiện; thêm dòng hướng dẫn "xuất 4, nhận 2 → nhập 2"; lý do nút bị khoá hiện
+  thành chữ đỏ ngay trên nút. Không đổi luật báo thiếu / backend.
+- Kiểm thử: typecheck frontend, kiểm tra dịch (câu mới đủ EN/ID), build. Chưa bấm thử trên điện thoại thật.
