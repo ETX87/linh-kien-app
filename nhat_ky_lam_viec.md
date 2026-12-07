@@ -1081,3 +1081,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   thành chữ đỏ ngay trên nút. Không đổi luật báo thiếu / backend.
 - Kiểm thử: typecheck frontend, kiểm tra dịch (câu mới đủ EN/ID), build. Chưa bấm thử trên điện thoại thật.
 - **Đã lên bản thật** 07/12/2026 · v1.599 · commit `8120f5f`; `npm run deploy` (Version ID 2476a3f3).
+
+## 2026-12-07 — v1.600: API Kho cho khovan (Giao nhận tại kho — nhận hàng trả TRA-)
+
+- Yêu cầu (nguyên văn, chủ hệ thống ở repo khovan): "nếu hàng gửi về trả hàng thì đẩy sang app đặt linh kiện" (Giao nhận tại kho 1 lần thao tác) → duyệt kế hoạch GĐ0 + GĐ1 ("Duyệt, làm theo"); chốt "hàng trả = chỉ thùng TRA-". Kế hoạch: repo khovan `KE_HOACH_GD0_GD1.md`.
+- Đã làm (`routes/partnerKho.ts`, cùng khoá `KHOVAN_PARTNER_API_KEY`, chỉ THÊM):
+  - `GET /api/khovan-partner/kho-action/ping`; `GET /tra-hang/cho-kho?q=&ktv=` (dòng trả hàng "Cho kho xac nhan" có mã thùng TRA-, kèm cờ quá hạn + đơn quá 10 ngày); `GET /ly-do-cham` (danh mục lý do chậm "Mua hàng").
+  - `POST /tra-hang/:maThung/kho-xac-nhan` nhận `actor_email` → nạp tài khoản bằng `taiAppUserTheoEmail` (không tự tạo tài khoản; lỗi → `UNKNOWN_ACTOR`) rồi chạy ĐÚNG `applyTraHangLog` như Kho bấm trên app (kiểm quyền Kho, `so_luong_thuc_nhan` = SL thực tế, `ly_do_cham_id` khi quá hạn, CAS). Không có `actor_email` = đường cũ.
+  - `applyTraHangLog` (`routes/traHang.ts`) chỉ thêm `export`, không đổi logic.
+- Kiểm thử: typecheck backend + frontend. Chưa chạy thử local / thật API mới (sẽ thử với hàng trả thật đầu tiên qua khovan).
+- Việc còn dở: tắt `KHOVAN_TAM_DUNG` sau khi khoá khovan ↔ app này kiểm tra xanh (admin dán khoá ở khovan › Kết nối hệ thống).

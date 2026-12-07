@@ -1910,3 +1910,10 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   = mốc vào bước. Bước ↔ giai đoạn: tbp_xac_nhan↔tbp_xac_nhan, gs_duyet↔gs_duyet_vuot_tran, tn_duyet↔tn_duyet_don, th_*↔th_*_….
 - `dung_han` = `ngayXuLy <= tinhHan(batDau, sla_buoc.so_gio, tinh_cuoi_tuan)`; SLA tắt → null. `ton_ceo`: `vi_pham` `Ton CEO` + `ket_thuc_luc IS NULL`, `json_each(nguoi_phu_trach)`.
 - Cache: `precomputed_cache` khoá `doi-tac:toc-do:<tu>:<den>`, payload `{ ngay, data }` — khác ngày VN thì tính lại.
+
+## API Kho cho khovan — nhận hàng trả TRA- (2026-12-07) — v1.600
+
+- Nguyên văn (repo khovan): "nếu hàng gửi về trả hàng thì đẩy sang app đặt linh kiện"; chốt Q4 "hàng trả = chỉ thùng TRA-"; duyệt "Duyệt, làm theo".
+- `routes/partnerKho.ts`: `GET /ping`, `GET /tra-hang/cho-kho` (lọc `ktv` = `ktv_lien_he.ma_ktv` hoặc email `nguoi_tao`; ≤ 200 dòng; `qua_han` = `quaHanGiaiDoanTraHang('Cho kho xac nhan', moc)`; `qua_10_ngay` = `traHangTuHuySql`), `GET /ly-do-cham`.
+- `POST /tra-hang/:maThung/kho-xac-nhan` + `actor_email`: `taiAppUserTheoEmail` → `c.set("user")` → `applyTraHangLog(c, id, "duyet", ghi_chu, ly_do_cham_id, so_luong_thuc_nhan)` → `bumpVersions`. Lỗi trả nguyên mã của `applyTraHangLog` (FORBIDDEN_ROLE, MISSING_LY_DO_CHAM, SO_LUONG_KHONG_HOP_LE, STATE_CHANGED…). Đường cũ (không `actor_email`, tự tạo user placeholder) giữ cho khovan bản cũ.
+- `applyTraHangLog` thêm `export` (traHang.ts), không đổi logic.

@@ -6,6 +6,9 @@ import { nowVN } from "../lib/vnTime";
 import { thongTinThung } from "../lib/thongTinThung";
 import { sendPushToUser } from "../lib/webPush";
 import { bumpVersions } from "../lib/dataVersions";
+import { mocGiaiDoanTraHangSql, quaHanGiaiDoanTraHang, traHangTuHuySql } from "../lib/hanLyDoCham";
+import { taiAppUserTheoEmail } from "../middleware/loadUser";
+import { applyTraHangLog } from "./traHang";
 
 // Nguyen tac "Kho chi thao tac qua app kho van" (chot 2026-09-07): nhan vien Kho khong
 // con dang nhap/thao tac truc tiep trong app nay nua - cac buoc thuoc vai tro Kho trong
@@ -69,9 +72,68 @@ partnerKho.post("/phieu-xuat-kho/:id/dong-goi", async (c) => {
 // xxxxxx") vi day la 2 cot rieng, xem migrations/0023_tra_hang_box.sql). Chi chuyen dung 1 buoc
 // "Cho kho xac nhan" -> "Cho QC xac nhan" - KHONG con qua nut bam noi bo (xem guard trong
 // traHang.ts::applyTraHangLog).
+// ---- 07/12/2026: khovan "Giao nhận tại kho 1 lần thao tác" (khovan KE_HOACH_GD0_GD1.md, chốt Q4: hàng trả = thùng TRA-) ----
+
+// GET /ping - khovan "Kiểm tra kết nối": khoá đúng → 200, sai → 401 ở middleware.
+partnerKho.get("/ping", (c) => c.json({ ok: true, he: "linhkien" }));
+
+// GET /tra-hang/cho-kho?q=&ktv= - dòng trả hàng "Cho kho xac nhan" có mã thùng TRA- (kể cả đơn quá 10 ngày "tự hủy" hiển thị -
+// hàng về muộn Kho vẫn xác nhận được như trên app). ktv = mã KTV (ktv_lien_he.ma_ktv) hoặc email; q = mã thùng / mã đơn / mã LK.
+partnerKho.get("/tra-hang/cho-kho", async (c) => {
+  const q = (c.req.query("q") || "").trim();
+  const ktv = (c.req.query("ktv") || "").trim();
+  const where = ["d.loai_don = 'tra_hang'", "d.trang_thai_hien_tai = 'Cho kho xac nhan'", "d.ma_thung_tra IS NOT NULL"];
+  const binds: unknown[] = [];
+  if (q) {
+    const like = `%${q.replace(/[!%_]/g, (m) => "!" + m)}%`;
+    where.push("(d.ma_thung_tra LIKE ? ESCAPE '!' OR d.id LIKE ? ESCAPE '!' OR d.ma_lk LIKE ? ESCAPE '!')");
+    binds.push(like, like, like);
+  }
+  if (ktv) {
+    where.push("(d.nguoi_tao = ? OR d.nguoi_tao IN (SELECT k.email_dang_nhap FROM ktv_lien_he k WHERE k.ma_ktv = ?))");
+    binds.push(ktv, ktv);
+  }
+  const { results } = await c.env.DB.prepare(
+    `SELECT d.id, d.ma_thung_tra, d.nguoi_tao, d.ma_lk, d.ten_lk_snapshot, d.so_luong_de_xuat, d.so_luong_thuc_xuat,
+            (SELECT k.ma_ktv FROM ktv_lien_he k WHERE k.email_dang_nhap = d.nguoi_tao LIMIT 1) AS ma_ktv,
+            COALESCE((SELECT k.ten_hien_thi FROM ktv_lien_he k WHERE k.email_dang_nhap = d.nguoi_tao LIMIT 1), (SELECT u.ten FROM users u WHERE u.email = d.nguoi_tao)) AS ten_ktv,
+            ${mocGiaiDoanTraHangSql("d")} AS moc_giai_doan, ${traHangTuHuySql("d")} AS qua_10_ngay
+       FROM dat_don_hang d WHERE ${where.join(" AND ")} ORDER BY d.updated_at ASC LIMIT 200`,
+  ).bind(...binds).all<{ moc_giai_doan: string | null } & Record<string, unknown>>();
+  const now = nowVN();
+  return c.json({ tra_hang: results.map((r) => ({ ...r, qua_han: quaHanGiaiDoanTraHang("Cho kho xac nhan", r.moc_giai_doan, now) })) });
+});
+
+// GET /ly-do-cham - danh mục lý do chậm dùng cho bước Kho xác nhận trả hàng (cùng điều kiện applyTraHangLog).
+partnerKho.get("/ly-do-cham", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    "SELECT id, ten_ly_do FROM settings_ly_do_cham WHERE bat_tat = 1 AND he_thong_su_dung LIKE '%Mua hàng%' ORDER BY id",
+  ).all();
+  return c.json({ ly_do: results });
+});
+
 partnerKho.post("/tra-hang/:maThung/kho-xac-nhan", async (c) => {
   const maThung = c.req.param("maThung");
-  const body = await c.req.json<{ actor_label?: string }>().catch(() => ({}) as { actor_label?: string });
+  type Body = { actor_label?: string; actor_email?: string; so_luong_thuc_nhan?: number; ly_do_cham_id?: number; ghi_chu?: string };
+  const body = await c.req.json<Body>().catch(() => ({}) as Body);
+
+  // 07/12/2026: khovan bản mới gửi actor_email = tài khoản Kho thật → chạy ĐÚNG luật Kho bấm trên app (applyTraHangLog: kiểm quyền
+  // Kho, sửa SL thực nhận, bắt lý do chậm khi quá hạn, CAS, báo khovan) - KHÔNG tự tạo tài khoản như đường cũ bên dưới.
+  if (body.actor_email?.trim()) {
+    const user = await taiAppUserTheoEmail(c.env.DB, body.actor_email.trim().toLowerCase());
+    if ("error" in user) return c.json({ error: "UNKNOWN_ACTOR", detail: user.error }, 400);
+    const d = await c.env.DB.prepare("SELECT id, trang_thai_hien_tai AS trang_thai FROM dat_don_hang WHERE ma_thung_tra = ? AND loai_don = 'tra_hang'")
+      .bind(maThung).first<{ id: string; trang_thai: string | null }>();
+    if (!d) return c.json({ error: "NOT_FOUND" }, 404);
+    if (d.trang_thai !== "Cho kho xac nhan") return c.json({ error: "WRONG_STATE", trang_thai: d.trang_thai }, 400);
+    c.set("user", user);
+    const ghiChu = ["Kho xác nhận đã nhận hàng (qua Kho vận)", body.ghi_chu?.trim()].filter(Boolean).join(" | ");
+    const kq = await applyTraHangLog(c, d.id, "duyet", ghiChu, body.ly_do_cham_id, body.so_luong_thuc_nhan ?? undefined);
+    if ("error" in kq) return c.json({ error: kq.error }, kq.status);
+    c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+    return c.json({ ok: true, trang_thai: kq.nextTrangThai });
+  }
+
   const actor = body.actor_label?.trim() || "khovan-system@internal.local";
   await c.env.DB.prepare("INSERT INTO users (email, ten) VALUES (?, ?) ON CONFLICT(email) DO NOTHING")
     .bind(actor, body.actor_label?.trim() ? null : "Kho (qua khovan, chưa rõ người)")

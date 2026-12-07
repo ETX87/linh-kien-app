@@ -429,7 +429,7 @@ traHang.post("/:donHangId/video/xong", async (c) => {
 // Logic dung chung cho 1 dong don tra hang - tach ra de route bulk-log tai su dung dung 1 cho (them
 // 2026-08-15, tieu chi UX #4), khong copy lai role-check. Tra { error, status } khi khong hop le,
 // hoac { nextTrangThai } khi thanh cong.
-async function applyTraHangLog(
+export async function applyTraHangLog(
   c: Context<{ Bindings: Env }>,
   donHangId: string,
   hanhDong: "duyet" | "tu_choi" | "huy",
