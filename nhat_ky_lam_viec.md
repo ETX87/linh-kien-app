@@ -1091,3 +1091,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   - `applyTraHangLog` (`routes/traHang.ts`) chỉ thêm `export`, không đổi logic.
 - Kiểm thử: typecheck backend + frontend. Chưa chạy thử local / thật API mới (sẽ thử với hàng trả thật đầu tiên qua khovan).
 - Việc còn dở: tắt `KHOVAN_TAM_DUNG` sau khi khoá khovan ↔ app này kiểm tra xanh (admin dán khoá ở khovan › Kết nối hệ thống).
+- **Đã lên bản thật** 07/12/2026 · v1.600 · commit `68351f6`; `npm run deploy` (Version ID 3059bae4). /api/khovan-partner/kho-action/ping không khoá trả 401.
