@@ -1106,3 +1106,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   - Không có lọc ngày: dòng chi tiết là từng mã hàng, không có cột ngày (kỳ = kỳ import MISA).
 - Kiểm thử: typecheck frontend + backend, kiểm tra dịch (34 câu mới đủ EN/ID), `npm run build`. Chạy local (dữ liệu thử 8 dòng, đã xoá sau khi thử): tìm "ban phim" → 1/9;
   lọc ĐVT Sợi + Tuýp → 3/9; thêm Cuối kỳ ≥ 3 → 2/9, chip hiện "Cuối kỳ (≥ 3)"; Excel tải về đúng 2 dòng + 11 cột; 375px dạng thẻ, không tràn ngang.
+- **Đã lên bản thật** 07/12/2026 · v1.601 · commit `278b6b7`; `npm run deploy` (Version ID 6c2ae776). Bản thật trả APP_VERSION 1.601.
