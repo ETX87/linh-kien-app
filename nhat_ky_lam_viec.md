@@ -1080,3 +1080,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: đổi thứ tự cột Mã LK · SL xuất · SL thực nhận · Tên linh kiện; thêm dòng hướng dẫn "xuất 4, nhận 2 → nhập 2"; lý do nút bị khoá hiện
   thành chữ đỏ ngay trên nút. Không đổi luật báo thiếu / backend.
 - Kiểm thử: typecheck frontend, kiểm tra dịch (câu mới đủ EN/ID), build. Chưa bấm thử trên điện thoại thật.
+- **Đã lên bản thật** 07/12/2026 · v1.599 · commit `8120f5f`; `npm run deploy` (Version ID 2476a3f3).
