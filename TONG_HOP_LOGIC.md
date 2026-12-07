@@ -133,6 +133,7 @@ tự chuyển "Đã giải trình" (lý do "Đơn tự hủy — KTV không gử
 ## 8. Công nợ, dự trữ, công nợ đối tác
 
 - Công nợ chốt = thực tế (file MISA) + phát sinh − đã trừ (đơn TRỪ CÔNG NỢ đã duyệt tiền); công nợ 0 đồng theo chương trình.
+- Màn "Công nợ" › Xem chi tiết 1 KTV: danh sách từng mã hàng (đầu kỳ, nhập, xuất, cuối kỳ, đã trừ theo đơn, tồn còn lại, SL hỗ trợ 0đ, công nợ thực tế = (cuối kỳ − SL 0đ) × giá trị công nợ LK). Người xem tìm (không dấu) / lọc từng cột (chọn nhiều hoặc khoảng số) / sắp xếp ngay trên máy; dòng tổng và file Excel tải về tính theo đúng các dòng đang lọc. Phạm vi xem KTV vẫn theo `scopeKtvTonKho()` (không đổi).
 - Hạn mức dự trữ theo Mã MISA (tab riêng): đã mua dự trữ = số MISA + mua sau mốc MISA của từng KTV − trả hàng dự trữ đã chốt.
 - MUA HÀNG CÔNG NỢ ĐỐI TÁC: phiếu riêng, không cần chuyển tiền, ghi nợ đối tác, vượt hạn mức → chờ GS.
 

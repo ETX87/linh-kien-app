@@ -1092,3 +1092,17 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck backend + frontend. Chưa chạy thử local / thật API mới (sẽ thử với hàng trả thật đầu tiên qua khovan).
 - Việc còn dở: tắt `KHOVAN_TAM_DUNG` sau khi khoá khovan ↔ app này kiểm tra xanh (admin dán khoá ở khovan › Kết nối hệ thống).
 - **Đã lên bản thật** 07/12/2026 · v1.600 · commit `68351f6`; `npm run deploy` (Version ID 3059bae4). /api/khovan-partner/kho-action/ping không khoá trả 401.
+
+## 07/12/2026 — v1.601: Thiết kế lại "Công nợ › Xem chi tiết" — tìm, lọc, sắp xếp, tải Excel
+
+- Yêu cầu (nguyên văn): "Thiết kế lại màn hình giao diện "Công nợ" — 1. Khi xem chi tiết công nợ thêm các chức năng tìm kiếm lọc, filter và tải danh sách cho người dùng tra cứu".
+- Đã làm (chỉ frontend, không đổi API / luật tính công nợ):
+  - Popup chi tiết công nợ 1 KTV: hàng công cụ trên cùng (ô tìm mã / tên hàng / ĐVT không dấu, "x / y dòng", Xóa lọc, "⬇ Tải Excel"); phễu lọc trên mọi tiêu đề cột
+    (cột chữ = tick chọn nhiều có ô tìm + số dòng; cột số = khoảng Từ – Đến) + sắp xếp tăng / giảm; chip cột đang lọc; dòng tổng theo dòng đang lọc.
+  - Tải Excel = đúng các dòng đang lọc, đủ 11 cột, tên file `cong_no_<mã KTV>_<ngày VN>.xlsx`.
+  - Điện thoại: bảng chuyển thành thẻ (mã + công nợ thực tế, tên + ĐVT, Cuối kỳ · Đã trừ · Tồn còn lại · Hỗ trợ 0đ) để cột quan trọng không bị đẩy khỏi màn hình;
+    chip lọc 1 hàng cuộn ngang; tóm tắt công nợ thu gọn, "▾ Xem chi tiết" để xổ.
+  - Component dùng chung `LocCot.tsx` mở rộng chế độ lọc trên máy (`giaTriClient`, `kieuSo`, `cuonNgang`) + `lib/locCotClient.ts`; các màn đang lọc phía server không đổi.
+  - Không có lọc ngày: dòng chi tiết là từng mã hàng, không có cột ngày (kỳ = kỳ import MISA).
+- Kiểm thử: typecheck frontend + backend, kiểm tra dịch (34 câu mới đủ EN/ID), `npm run build`. Chạy local (dữ liệu thử 8 dòng, đã xoá sau khi thử): tìm "ban phim" → 1/9;
+  lọc ĐVT Sợi + Tuýp → 3/9; thêm Cuối kỳ ≥ 3 → 2/9, chip hiện "Cuối kỳ (≥ 3)"; Excel tải về đúng 2 dòng + 11 cột; 375px dạng thẻ, không tràn ngang.

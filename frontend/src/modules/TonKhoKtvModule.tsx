@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Btn } from "../components/ui/Btn";
@@ -24,6 +24,12 @@ import { HBarList } from "../components/charts/BarCharts";
 import { fmtCompactVND, pct } from "../components/charts/chartUtils";
 import { Money } from "../components/ui/Money";
 import { CongNo0dTab } from "./CongNo0dTab";
+import { LocCotBar, LocCotButton, useLocCot, type LocCotCfg } from "../components/ui/LocCot";
+import { giaTriCotClient, locVaSapXep, type CotClient } from "../lib/locCotClient";
+import { khopTim } from "../lib/boDau";
+import { homNayVN } from "../lib/ngayDuKien";
+import { useIsMobile } from "../hooks/useMediaQuery";
+import { t, dichSau } from "../i18n";
 
 // File mau cho "Import tồn kho MISA" - chi can dung dong tieu de cot (parser tim theo TEN cot, xem
 // HEADER_ALIASES o lib/tonKhoImport.ts) + vai dong vi du, KHONG can dung dinh dang goc phuc tap cua
@@ -564,78 +570,253 @@ function ChuaKhopPanel({ rows }: { rows: MaKhoChuaKhopRow[] }) {
   );
 }
 
+// ---------- Xem chi tiết công nợ 1 KTV (thiet ke lai v1.601) ----------
+// Yeu cau 2026-12-07: "Khi xem chi tiết công nợ thêm các chức năng tìm kiếm lọc, filter và tải danh sách cho người dùng
+// tra cứu". Danh sach tung ma hang cua 1 KTV tai HET 1 lan (GET /settings/ktv-ton-kho/:ma_ktv/chi-tiet, khong phan trang)
+// nen tim / loc cot kieu Excel / sap xep / tai Excel deu chay PHIA CLIENT (lib/locCotClient.ts + LocCot.tsx giaTriClient).
+// Excel xuat DUNG cac dong dang loc, du moi cot. Dong khong co ngay -> khong co loc ngay (ky = ky import MISA).
+const tonConLai = (p: KtvTonKhoChiTietRow) => p.ton_con_lai ?? p.cuoi_ky ?? 0;
+type CotCt = CotClient<KtvTonKhoChiTietRow> & { l: string; title?: string };
+const COT_CT: CotCt[] = [
+  { k: "ma_hang", l: dichSau("Mã hàng"), v: (p) => p.ma_hang },
+  { k: "ten_hang", l: dichSau("Tên hàng"), v: (p) => p.ten_hang },
+  { k: "dvt", l: dichSau("ĐVT"), v: (p) => p.dvt },
+  { k: "dau_ky", l: dichSau("Đầu kỳ"), v: (p) => p.dau_ky ?? 0, so: true },
+  { k: "nhap_kho", l: dichSau("Nhập kho"), v: (p) => p.nhap_kho ?? 0, so: true },
+  { k: "xuat_kho", l: dichSau("Xuất kho"), v: (p) => p.xuat_kho ?? 0, so: true },
+  { k: "cuoi_ky", l: dichSau("Cuối kỳ"), v: (p) => p.cuoi_ky ?? 0, so: true },
+  { k: "da_tru_theo_don", l: dichSau("Đã trừ theo đơn"), v: (p) => p.da_tru_theo_don ?? 0, so: true,
+    title: dichSau("SL các đơn TRỪ CÔNG NỢ tạo sau lần import tồn kho gần nhất, chưa bị từ chối/hủy") },
+  { k: "ton_con_lai", l: dichSau("Tồn còn lại"), v: tonConLai, so: true },
+  { k: "sl_ho_tro_0d", l: dichSau("SL hỗ trợ 0đ"), v: (p) => p.sl_ho_tro_0d ?? 0, so: true,
+    title: dichSau("SL tồn được tính công nợ = 0đ (chương trình Công nợ 0 đồng đang áp dụng)") },
+  { k: "cong_no_thuc_te", l: dichSau("Công nợ thực tế"), v: (p) => p.cong_no_thuc_te ?? 0, so: true },
+];
+const KIEU_SO_CT = COT_CT.filter((c) => c.so).map((c) => c.k);
+const timTrongCt = (p: KtvTonKhoChiTietRow) => [p.ma_hang, p.ten_hang, p.dvt];
+const soCt = (n: number | null | undefined) => (n ? n.toLocaleString("vi-VN") : <span className="text-[var(--ink-400)]">—</span>);
+const NHAN_THE_CT = [dichSau("Cuối kỳ"), dichSau("Đã trừ"), dichSau("Tồn còn lại"), dichSau("Hỗ trợ 0đ")] as const;
+
 function TonKhoChiTietModal({ row, onClose }: { row: KtvTonKhoSummaryRow; onClose: () => void }) {
+  const isMobile = useIsMobile();
+  const toast = useToast();
   const { data, isLoading } = useQuery({
     queryKey: ["ktv-ton-kho-chi-tiet", row.ma_ktv],
     queryFn: () => api.get<{ rows: KtvTonKhoChiTietRow[] }>(`/settings/ktv-ton-kho/${encodeURIComponent(row.ma_ktv)}/chi-tiet`),
   });
+  const [tim, setTim] = useState("");
+  const [moTomTat, setMoTomTat] = useState(false);
+  const [dangTai, setDangTai] = useState(false);
+  const locCot = useLocCot();
+
+  const tatCa = useMemo(() => data?.rows ?? [], [data]);
+  const sauTim = useMemo(
+    () => (tim.trim() ? tatCa.filter((p) => timTrongCt(p).some((x) => khopTim(x, tim))) : tatCa),
+    [tatCa, tim],
+  );
+  const dong = useMemo(() => locVaSapXep(sauTim, COT_CT, locCot.loc, locCot.sapXep, "", timTrongCt), [sauTim, locCot.loc, locCot.sapXep]);
+  const tongCongNo = dong.reduce((s, p) => s + (p.cong_no_thuc_te ?? 0), 0);
+  const tongTon = dong.reduce((s, p) => s + tonConLai(p), 0);
+  const dangLoc = !!tim.trim() || Object.keys(locCot.loc).length > 0 || !!locCot.sapXep;
+
+  const cfg: LocCotCfg = {
+    loc: locCot.loc,
+    sapXep: locCot.sapXep,
+    setLoc: locCot.setLoc,
+    setSapXep: locCot.setSapXep,
+    xoaHet: locCot.xoaHet,
+    params: {},
+    tieuDe: Object.fromEntries(COT_CT.map((c) => [c.k, t(c.l)])),
+    giaTriClient: (cot) => giaTriCotClient(sauTim, COT_CT, locCot.loc, cot),
+    kieuSo: KIEU_SO_CT,
+  };
+
+  function xoaLoc() {
+    setTim("");
+    locCot.xoaHet();
+  }
+
+  async function taiExcel() {
+    if (dong.length === 0) return;
+    setDangTai(true);
+    try {
+      await exportRowsToExcel(
+        dong.map((p) => Object.fromEntries(COT_CT.map((c) => [t(c.l), c.v(p) ?? ""]))),
+        `cong_no_${row.ma_ktv}_${homNayVN()}.xlsx`,
+        t("Chi tiết công nợ").slice(0, 31),
+      );
+    } catch {
+      toast(t("Không tải được file Excel"));
+    } finally {
+      setDangTai(false);
+    }
+  }
+
+  const tomTat = (
+    <>
+      <div><span className="text-[var(--ink-400)]">{t("Trần công nợ")}: </span><span className="font-semibold">{row.cong_no != null ? <Money>{fmtVND(row.cong_no)}</Money> : "—"}</span></div>
+      <div><span className="text-[var(--ink-400)]">{t("Công nợ thực tế")}: </span><span className="font-mono font-semibold"><Money>{fmtVND(row.cong_no_thuc_te)}</Money></span></div>
+      {!!row.sl_ho_tro_0d && (
+        <div title={t("Đã trừ khỏi Công nợ thực tế")}><span className="text-[var(--ink-400)]">{t("SL hỗ trợ 0 đồng")}: </span><span className="font-semibold">{row.sl_ho_tro_0d}</span></div>
+      )}
+      <div><span className="text-[var(--ink-400)]">{t("Công nợ phát sinh")}: </span><span className="font-mono font-semibold"><Money>{fmtVND(row.cong_no_phat_sinh)}</Money></span></div>
+      {row.cong_no_da_tru > 0 && (
+        <div title={t("Đơn TRỪ CÔNG NỢ đã thanh toán — trừ ngay, không chờ lần import tồn kho MISA sau")}>
+          <span className="text-[var(--ink-400)]">{t("Đã trừ công nợ")}: </span><span className="font-mono font-semibold">−<Money>{fmtVND(row.cong_no_da_tru)}</Money></span>
+        </div>
+      )}
+    </>
+  );
 
   return (
-    <Modal open onClose={onClose} title={`Tồn kho - ${row.ten_hien_thi ?? row.ma_ktv}`} width="max-w-[95vw] sm:max-w-[1100px]">
-      <div className="space-y-3 text-sm">
-        <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs border border-[var(--line)] rounded-xl bg-[var(--surface-soft)] px-3 py-2">
-          <div><span className="text-[var(--ink-400)]">Trần công nợ: </span><span className="font-semibold">{row.cong_no != null ? <Money>{fmtVND(row.cong_no)}</Money> : "—"}</span></div>
-          <div><span className="text-[var(--ink-400)]">Công nợ thực tế: </span><span className="font-mono font-semibold"><Money>{fmtVND(row.cong_no_thuc_te)}</Money></span></div>
-          {!!row.sl_ho_tro_0d && (
-            <div title="Đã trừ khỏi Công nợ thực tế"><span className="text-[var(--ink-400)]">SL hỗ trợ 0 đồng: </span><span className="font-semibold">{row.sl_ho_tro_0d}</span></div>
+    <Modal
+      open
+      onClose={onClose}
+      title={t("Công nợ - {ten}", { ten: row.ten_hien_thi ?? row.ma_ktv })}
+      width="max-w-[98vw] sm:max-w-[1200px]"
+      height="h-[92vh] sm:h-[88vh]"
+      bodyClassName="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden p-3 sm:p-4 text-sm"
+    >
+      {/* Tom tat cong no: dien thoai chi hien Cong no chot + Danh gia, phan con lai xo bang "Xem chi tiết". */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl bg-[var(--surface-soft)] px-3 py-2 text-xs">
+        {(!isMobile || moTomTat) && tomTat}
+        <div><span className="text-[var(--ink-400)]">{t("Công nợ chốt")}: </span><span className="font-mono font-semibold"><Money>{fmtVND(row.cong_no_chot)}</Money></span></div>
+        <div className="flex items-center gap-1"><span className="text-[var(--ink-400)]">{t("Đánh giá")}: </span><DanhGiaCongNoBadge value={row.danh_gia_cong_no} /></div>
+        {isMobile && (
+          <button type="button" onClick={() => setMoTomTat((v) => !v)} className="ml-auto text-xs font-semibold text-[var(--color-primary)]">
+            {moTomTat ? t("▴ Thu gọn") : t("▾ Xem chi tiết")}
+          </button>
+        )}
+      </div>
+
+      {/* Thanh cong cu (tren cung vung danh sach): o tim + so dong + xoa loc + tai Excel. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1 basis-56">
+          <input
+            value={tim}
+            onChange={(e) => setTim(e.target.value)}
+            placeholder={t("Tìm mã hàng, tên hàng, ĐVT…")}
+            className="focus-ring w-full rounded-full border border-[var(--line)] bg-[var(--surface-100)] py-1.5 pl-8 pr-8 text-base sm:text-sm"
+          />
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-400)]">⌕</span>
+          {tim && (
+            <button type="button" onClick={() => setTim("")} title={t("Xóa ô tìm")} className="absolute right-2 top-1/2 -translate-y-1/2 px-1 text-[var(--ink-400)] hover:text-[var(--ink-700)]">×</button>
           )}
-          <div><span className="text-[var(--ink-400)]">Công nợ phát sinh: </span><span className="font-mono font-semibold"><Money>{fmtVND(row.cong_no_phat_sinh)}</Money></span></div>
-          {row.cong_no_da_tru > 0 && (
-            <div title="Đơn TRỪ CÔNG NỢ đã thanh toán — trừ ngay, không chờ lần import tồn kho MISA sau">
-              <span className="text-[var(--ink-400)]">Đã trừ công nợ: </span><span className="font-mono font-semibold">−<Money>{fmtVND(row.cong_no_da_tru)}</Money></span>
+        </div>
+        <span className="whitespace-nowrap text-xs tabular-nums text-[var(--ink-500)]">
+          {t("{a} / {b} dòng", { a: dong.length, b: tatCa.length })}
+        </span>
+        {dangLoc && (
+          <button type="button" onClick={xoaLoc} className="whitespace-nowrap text-xs font-semibold text-[var(--color-primary)] hover:underline">
+            {t("Xóa lọc")}
+          </button>
+        )}
+        <Btn variant="ghost" size="sm" onClick={() => void taiExcel()} disabled={dong.length === 0 || dangTai}
+          title={t("Tải Excel đúng các dòng đang lọc, đủ mọi cột")}>
+          {t("⬇ Tải Excel")}
+        </Btn>
+      </div>
+      <LocCotBar cfg={cfg} cots={COT_CT.map((c) => c.k)} hienTatCa={isMobile} nhan={isMobile ? null : undefined} cuonNgang={isMobile} />
+
+      {isMobile ? (
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-2">
+          {isLoading && <div className="py-6 text-center text-[var(--ink-400)]">{t("Đang tải…")}</div>}
+          {!isLoading && dong.length === 0 && <TrongCt coDuLieu={tatCa.length > 0} onXoa={xoaLoc} />}
+          {dong.map((p) => {
+            const so = [p.cuoi_ky, p.da_tru_theo_don, tonConLai(p), p.sl_ho_tro_0d];
+            return (
+              <div key={p.ma_hang} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-mono font-semibold">{p.ma_hang}</span>
+                  <span className="shrink-0 font-mono font-semibold"><Money>{fmtVND(p.cong_no_thuc_te)}</Money></span>
+                </div>
+                <div className="flex justify-between gap-2 text-xs text-[var(--ink-500)]">
+                  <span className="truncate">{p.ten_hang ?? "—"}</span>
+                  <span className="shrink-0">{p.dvt ?? ""}</span>
+                </div>
+                <div className="mt-1.5 grid grid-cols-4 gap-1 border-t border-[var(--line)] pt-1.5 text-xs">
+                  {NHAN_THE_CT.map((nhan, i) => (
+                    <div key={nhan}>
+                      <div className="truncate text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-400)]">{t(nhan)}</div>
+                      <div className={`font-semibold tabular-nums ${i === 2 && (so[i] ?? 0) < 0 ? "text-[var(--color-danger-strong)]" : ""}`}>{soCt(so[i])}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          {dong.length > 0 && (
+            <div className="flex justify-between gap-2 rounded-xl bg-[var(--surface-soft)] px-3 py-2 text-xs font-semibold">
+              <span>{t("Tổng {n} dòng · tồn {ton}", { n: dong.length, ton: tongTon.toLocaleString("vi-VN") })}</span>
+              <span className="font-mono"><Money>{fmtVND(tongCongNo)}</Money></span>
             </div>
           )}
-          <div><span className="text-[var(--ink-400)]">Công nợ chốt: </span><span className="font-mono font-semibold"><Money>{fmtVND(row.cong_no_chot)}</Money></span></div>
-          <div className="flex items-center gap-1"><span className="text-[var(--ink-400)]">Đánh giá: </span><DanhGiaCongNoBadge value={row.danh_gia_cong_no} /></div>
         </div>
-        <div className="border border-[var(--line)] rounded-xl overflow-hidden">
-          <div className="overflow-x-auto max-h-[60vh]">
-            <table className="tbl w-full">
-              <thead className="sticky top-0 bg-[var(--surface-soft)]">
-                <tr className="tbl-head">
-                  <th className="px-3 py-2">Mã hàng</th>
-                  <th className="px-3 py-2">Tên hàng</th>
-                  <th className="px-3 py-2">ĐVT</th>
-                  <th className="px-3 py-2 text-right">Đầu kỳ</th>
-                  <th className="px-3 py-2 text-right">Nhập kho</th>
-                  <th className="px-3 py-2 text-right">Xuất kho</th>
-                  <th className="px-3 py-2 text-right">Cuối kỳ</th>
-                  <th className="px-3 py-2 text-right whitespace-nowrap" title="SL các đơn TRỪ CÔNG NỢ tạo sau lần import tồn kho gần nhất, chưa bị từ chối/hủy">Đã trừ theo đơn</th>
-                  <th className="px-3 py-2 text-right whitespace-nowrap">Tồn còn lại</th>
-                  <th className="px-3 py-2 text-right whitespace-nowrap" title="SL tồn được tính công nợ = 0đ (chương trình Công nợ 0 đồng đang áp dụng)">SL hỗ trợ 0đ</th>
-                  <th className="px-3 py-2 text-right">Công nợ thực tế</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading && (
-                  <tr><td colSpan={11} className="px-3 py-6 text-center text-[var(--ink-400)]">Đang tải…</td></tr>
-                )}
-                {(data?.rows ?? []).map((p) => (
-                  <tr key={p.ma_hang} className="border-b border-[var(--line)] last:border-0">
-                    <td className="px-3 py-2 font-mono">{p.ma_hang}</td>
-                    <td className="px-3 py-2">{p.ten_hang ?? "—"}</td>
-                    <td className="px-3 py-2">{p.dvt ?? "—"}</td>
-                    <td className="px-3 py-2 text-right">{p.dau_ky ?? 0}</td>
-                    <td className="px-3 py-2 text-right">{p.nhap_kho ?? 0}</td>
-                    <td className="px-3 py-2 text-right">{p.xuat_kho ?? 0}</td>
-                    <td className="px-3 py-2 text-right font-semibold">{p.cuoi_ky ?? 0}</td>
-                    <td className="px-3 py-2 text-right">{p.da_tru_theo_don ? p.da_tru_theo_don : <span className="text-[var(--ink-400)]">—</span>}</td>
-                    <td className={`px-3 py-2 text-right font-semibold ${(p.ton_con_lai ?? p.cuoi_ky ?? 0) < 0 ? "text-[var(--color-danger-strong)]" : ""}`}>
-                      {p.ton_con_lai ?? p.cuoi_ky ?? 0}
-                    </td>
-                    <td className="px-3 py-2 text-right">{p.sl_ho_tro_0d ? p.sl_ho_tro_0d : <span className="text-[var(--ink-400)]">—</span>}</td>
-                    <td className="px-3 py-2 text-right font-mono"><Money>{fmtVND(p.cong_no_thuc_te)}</Money></td>
-                  </tr>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-[var(--line)]">
+          <table className="tbl w-full">
+            <thead className="sticky top-0 z-[1] bg-[var(--surface-soft)]">
+              <tr className="tbl-head">
+                {COT_CT.map((c) => (
+                  <th key={c.k} title={c.title ? t(c.title) : undefined}
+                    className={`whitespace-nowrap px-3 py-2 ${c.so ? "text-right" : ""} ${locCot.loc[c.k] ? "bg-[var(--color-primary-soft)]" : ""}`}>
+                    <span className="inline-flex items-center">
+                      {t(c.l)}
+                      <LocCotButton cfg={cfg} cot={c.k} />
+                    </span>
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading && (
+                <tr><td colSpan={COT_CT.length} className="px-3 py-6 text-center text-[var(--ink-400)]">{t("Đang tải…")}</td></tr>
+              )}
+              {!isLoading && dong.length === 0 && (
+                <tr><td colSpan={COT_CT.length} className="px-3 py-6"><TrongCt coDuLieu={tatCa.length > 0} onXoa={xoaLoc} /></td></tr>
+              )}
+              {dong.map((p) => (
+                <tr key={p.ma_hang} className="border-b border-[var(--line)] last:border-0">
+                  <td className="px-3 py-2 font-mono">{p.ma_hang}</td>
+                  <td className="max-w-[320px] truncate px-3 py-2" title={p.ten_hang ?? undefined}>{p.ten_hang ?? "—"}</td>
+                  <td className="px-3 py-2">{p.dvt ?? "—"}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{p.dau_ky ?? 0}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{p.nhap_kho ?? 0}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{p.xuat_kho ?? 0}</td>
+                  <td className="px-3 py-2 text-right font-semibold tabular-nums">{p.cuoi_ky ?? 0}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{soCt(p.da_tru_theo_don)}</td>
+                  <td className={`px-3 py-2 text-right font-semibold tabular-nums ${tonConLai(p) < 0 ? "text-[var(--color-danger-strong)]" : ""}`}>{tonConLai(p)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{soCt(p.sl_ho_tro_0d)}</td>
+                  <td className="px-3 py-2 text-right font-mono"><Money>{fmtVND(p.cong_no_thuc_te)}</Money></td>
+                </tr>
+              ))}
+            </tbody>
+            {dong.length > 0 && (
+              <tfoot className="sticky bottom-0 bg-[var(--surface-soft)] font-semibold">
+                <tr>
+                  <td colSpan={8} className="px-3 py-2">
+                    {dangLoc ? t("Tổng các dòng đang lọc ({n})", { n: dong.length }) : t("Tổng ({n} dòng)", { n: dong.length })}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">{tongTon.toLocaleString("vi-VN")}</td>
+                  <td />
+                  <td className="px-3 py-2 text-right font-mono"><Money>{fmtVND(tongCongNo)}</Money></td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
         </div>
-        <div className="flex justify-end">
-          <Btn variant="ghost" size="sm" onClick={onClose}>Đóng</Btn>
-        </div>
-      </div>
+      )}
     </Modal>
+  );
+}
+
+function TrongCt({ coDuLieu, onXoa }: { coDuLieu: boolean; onXoa: () => void }) {
+  if (!coDuLieu) return <div className="text-center text-[var(--ink-400)]">{t("KTV chưa có dòng tồn kho nào")}</div>;
+  return (
+    <div className="text-center text-[var(--ink-400)]">
+      {t("Không có dòng nào khớp ô tìm / bộ lọc")} ·{" "}
+      <button type="button" onClick={onXoa} className="font-semibold text-[var(--color-primary)] hover:underline">{t("Xóa lọc")}</button>
+    </div>
   );
 }
 

@@ -159,6 +159,16 @@ Assets chặn trước khi tới Worker; `curl` không tái hiện được lỗ
   `nguoi_nhan_hang` + `cf`/`cs`/`cd` theo `TRA_HANG_COT_LOC` (mã LK, người nhận, ngày đề xuất, SL, loại đề xuất, HĐ, trạng thái, phiếu xuất kho, khu vực, người
   tạo). FE `TraHangTab.tsx`: nút phễu ở tiêu đề cột (cùng `LocCot.tsx`), `LocNgayTao` + mọi cột lọc trong bảng "Bộ lọc", chip cột đang lọc; danh sách / "Tải
   danh sách chi tiết" / ô lọc dùng chung `thamSoLoc`. Sắp xếp cột = sắp dòng trong từng nhóm người tạo.
+- **Lọc cột kiểu Excel PHÍA CLIENT + màn "Công nợ › Xem chi tiết"** (2026-12-07, v1.601 — "Khi xem chi tiết công nợ thêm các chức năng tìm kiếm lọc, filter và
+  tải danh sách cho người dùng tra cứu"): `LocCot.tsx` mở rộng cho danh sách đã tải HẾT về máy — `LocCotCfg.endpoint` thành tuỳ chọn, thêm `giaTriClient(cot)`
+  (giá trị + số dòng tính trên máy) và `kieuSo` (ô lọc của cột số = khoảng Từ – Đến, `LocCotGiaTri.tu/den`; sắp xếp "nhỏ → lớn"); `LocCotBar` thêm `cuonNgang`
+  (1 hàng chip cuộn ngang trên điện thoại). Lọc / sắp xếp / đếm giá trị ở `frontend/src/lib/locCotClient.ts` (`locVaSapXep`, `giaTriCotClient`, `khopLocCot`:
+  HOẶC trong 1 cột, VÀ giữa các cột; danh sách giá trị của 1 cột tính trên các dòng khớp bộ lọc KHÁC như Excel). `tu/den` chỉ dùng ở client — backend `lib/locCot.ts`
+  không hiểu, đừng gửi lên server. `TonKhoChiTietModal` (`TonKhoKtvModule.tsx`, nguồn `GET /settings/ktv-ton-kho/:ma_ktv/chi-tiet`, không phân trang nên lọc trên
+  máy): ô tìm không dấu (mã hàng / tên hàng / ĐVT) + "x / y dòng" + Xóa lọc + "⬇ Tải Excel" ở hàng công cụ trên cùng; phễu lọc trên mọi tiêu đề cột (chữ = chọn
+  nhiều có ô tìm, số = khoảng); dòng tổng (tồn còn lại + công nợ thực tế) theo dòng đang lọc; Excel `cong_no_<ma_ktv>_<ngày VN>.xlsx` = đúng dòng đang lọc, đủ
+  11 cột (`COT_CT`). Điện thoại (< 768px): bảng → thẻ (mã + công nợ thực tế / tên + ĐVT / Cuối kỳ · Đã trừ · Tồn còn lại · Hỗ trợ 0đ), tóm tắt công nợ chỉ hiện
+  Công nợ chốt + Đánh giá, "▾ Xem chi tiết" xổ phần còn lại. Dòng chi tiết không có ngày → không có lọc ngày (kỳ = kỳ import MISA).
 - **Side "Người nhận hàng" ở danh sách Đơn hàng + Phiếu xuất** (2026-11-04, v1.435; Phiếu xuất + kéo rộng/hẹp v1.436, `datMuaLinhKien/NguoiNhanSide.tsx`, desktop ≥ lg): cột bên trái
   liệt kê người nhận + "(x số đơn)" = CÙNG `gia-tri-loc?cot=nguoi_nhan_hang` của lọc cột (khớp bộ lọc đang xem); bấm tên = đặt lọc cột
   "Người nhận hàng" (Ctrl + bấm = chọn thêm, bấm lại = bỏ); ẩn/hiện lưu localStorage `dmlk-side-nguoi-nhan` / `pxk-side-nguoi-nhan` (`useHienSideNguoiNhan`), độ rộng kéo mép phải 180–520px

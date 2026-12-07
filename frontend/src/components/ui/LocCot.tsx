@@ -11,7 +11,8 @@ import { t } from "../../i18n";
 // Loc + sap xep chay o SERVER (backend/src/lib/locCot.ts: query cf/cs/cd) nen dung cho moi trang, khong chi trang
 // dang xem. Danh sach gia tri lay tu `<endpoint>?cot=...` voi CUNG bo loc dang ap (tru bo loc cua chinh cot do).
 
-export type LocCotGiaTri = { v: string[]; not?: boolean };
+// `tu`/`den`: khoang so (cot kieu so - chi dung cho loc PHIA CLIENT, xem lib/locCotClient.ts; v = [] khi loc theo khoang).
+export type LocCotGiaTri = { v: string[]; not?: boolean; tu?: number; den?: number };
 export type LocCotState = Record<string, LocCotGiaTri>;
 export type SapXepCot = { cot: string; dir: "asc" | "desc" } | null;
 
@@ -21,8 +22,12 @@ export interface LocCotCfg {
   setLoc: (cot: string, g: LocCotGiaTri | undefined) => void;
   setSapXep: (s: SapXepCot) => void;
   xoaHet: () => void;
-  /** Endpoint tra { rows: {v, n, nhan?}[] } cho 1 cot, vd "/dat-mua-lk/don-hang/gia-tri-loc". */
-  endpoint: string;
+  /** Endpoint tra { rows: {v, n, nhan?}[] } cho 1 cot, vd "/dat-mua-lk/don-hang/gia-tri-loc". Bo trong khi co giaTriClient. */
+  endpoint?: string;
+  /** Danh sach da tai het ve may (khong phan trang server): tra gia tri + so dong cua 1 cot ngay tai client (lib/locCotClient.ts). */
+  giaTriClient?: (cot: string) => { v: string; n: number; nhan?: string }[];
+  /** Cot kieu SO: o loc la khoang Tu - Den (thay cho danh sach gia tri). */
+  kieuSo?: string[];
   /** Bo loc KHAC dang ap (khong gom page) - gui kem khi lay gia tri de danh sach khop dung tap dong dang xem. */
   params: Record<string, string | number | undefined>;
   tieuDe: Record<string, string>;
@@ -65,6 +70,14 @@ export function useLocCot(onDoi?: () => void) {
 }
 
 const nhanMacDinh = (v: string) => v;
+const fmtSo = (n: number) => n.toLocaleString("vi-VN");
+function moTaLoc(g: LocCotGiaTri): string {
+  if (g.tu != null || g.den != null) {
+    if (g.tu != null && g.den != null) return `${fmtSo(g.tu)} – ${fmtSo(g.den)}`;
+    return g.tu != null ? `≥ ${fmtSo(g.tu)}` : `≤ ${fmtSo(g.den as number)}`;
+  }
+  return (g.not ? t("trừ") + " " : "") + g.v.length;
+}
 const TRONG = "(Trống)";
 
 function FunnelIcon({ active }: { active: boolean }) {
@@ -119,7 +132,7 @@ export function LocCotButton({ cfg, cot, variant = "icon" }: { cfg: LocCotCfg; c
         >
           <FunnelIcon active={active} />
           {tieuDe}
-          {dangLoc && <span>({cfg.loc[cot].not ? t("trừ") + " " : ""}{cfg.loc[cot].v.length})</span>}
+          {dangLoc && <span>({moTaLoc(cfg.loc[cot])})</span>}
           {dangSapXep && <span>{dangSapXep === "asc" ? "▲" : "▼"}</span>}
         </button>
       )}
@@ -137,15 +150,23 @@ function LocCotPopover({ cfg, cot, anchor, onClose }: { cfg: LocCotCfg; cot: str
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: -9999, left: -9999 });
   const [tim, setTim] = useState("");
   const nhan = cfg.nhan?.[cot] ?? nhanMacDinh;
+  const laSo = !!cfg.kieuSo?.includes(cot);
+  const [tu, setTu] = useState(cfg.loc[cot]?.tu != null ? String(cfg.loc[cot]?.tu) : "");
+  const [den, setDen] = useState(cfg.loc[cot]?.den != null ? String(cfg.loc[cot]?.den) : "");
 
-  const { data, isLoading, isError } = useQuery({
+  const q = useQuery({
     queryKey: ["loc-cot", cfg.endpoint, cot, cfg.params, cfg.loc],
     queryFn: () =>
       api.get<{ rows: { v: string; n: number; nhan?: string }[] }>(
-        cfg.endpoint + buildQuery({ ...cfg.params, cf: Object.keys(cfg.loc).length ? JSON.stringify(cfg.loc) : undefined, cot }),
+        (cfg.endpoint ?? "") + buildQuery({ ...cfg.params, cf: Object.keys(cfg.loc).length ? JSON.stringify(cfg.loc) : undefined, cot }),
       ),
     staleTime: 0,
+    enabled: !!cfg.endpoint && !cfg.giaTriClient && !laSo,
   });
+  const clientRows = useMemo(() => (cfg.giaTriClient && !laSo ? cfg.giaTriClient(cot) : null), [cfg, cot, laSo]);
+  const data = clientRows ? { rows: clientRows } : q.data;
+  const isLoading = clientRows ? false : q.isLoading && q.fetchStatus !== "idle";
+  const isError = clientRows ? false : q.isError;
   const giaTri = useMemo(() => {
     const rows = (data?.rows ?? []).map((r) => ({ ...r, label: r.v === "" ? TRONG : r.nhan ?? nhan(r.v) }));
     // Giu ca gia tri dang chon nhung khong con xuat hien (vd bo loc cot khac vua doi) de khong mat lua chon.
@@ -207,6 +228,13 @@ function LocCotPopover({ cfg, cot, anchor, onClose }: { cfg: LocCotCfg; cot: str
     setChon(next);
   }
   function apDung() {
+    if (laSo) {
+      const so = (x: string) => (x.trim() === "" || !Number.isFinite(Number(x)) ? undefined : Number(x));
+      const a = so(tu), b = so(den);
+      cfg.setLoc(cot, a == null && b == null ? undefined : { v: [], tu: a, den: b });
+      onClose();
+      return;
+    }
     // Dang tim: giong Excel - chi giu cac gia tri KHOP tim kiem dang duoc tick.
     const tap = tim.trim() ? new Set(khop.filter((g) => tapChon.has(g.v)).map((g) => g.v)) : tapChon;
     const tatCa = giaTri.map((g) => g.v);
@@ -247,9 +275,23 @@ function LocCotPopover({ cfg, cot, anchor, onClose }: { cfg: LocCotCfg; cot: str
       className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2 text-sm shadow-[var(--shadow-pop)]"
     >
       <div className="mb-1 px-1 text-[11px] font-bold uppercase tracking-wide text-[var(--ink-400)]">{cfg.tieuDe[cot] ?? cot}</div>
-      {dongSapXep("asc", t("Sắp xếp A → Z"))}
-      {dongSapXep("desc", t("Sắp xếp Z → A"))}
+      {dongSapXep("asc", laSo ? t("Sắp xếp nhỏ → lớn") : t("Sắp xếp A → Z"))}
+      {dongSapXep("desc", laSo ? t("Sắp xếp lớn → nhỏ") : t("Sắp xếp Z → A"))}
       <div className="my-1.5 border-t border-[var(--line)]" />
+      {laSo ? (
+        <div className="grid grid-cols-2 gap-2 px-1 pb-1">
+          <label className="text-[11px] font-semibold text-[var(--ink-500)]">
+            {t("Từ")}
+            <input autoFocus type="number" inputMode="decimal" value={tu} onChange={(e) => setTu(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apDung()}
+              className="focus-ring mt-0.5 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-100)] px-2 py-1 text-base sm:text-xs font-normal" />
+          </label>
+          <label className="text-[11px] font-semibold text-[var(--ink-500)]">
+            {t("Đến")}
+            <input type="number" inputMode="decimal" value={den} onChange={(e) => setDen(e.target.value)} onKeyDown={(e) => e.key === "Enter" && apDung()}
+              className="focus-ring mt-0.5 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-100)] px-2 py-1 text-base sm:text-xs font-normal" />
+          </label>
+        </div>
+      ) : (<>
       <input
         autoFocus
         value={tim}
@@ -280,6 +322,7 @@ function LocCotPopover({ cfg, cot, anchor, onClose }: { cfg: LocCotCfg; cot: str
           </>
         )}
       </div>
+      </>)}
       <div className="mt-2 flex items-center justify-between gap-2">
         <button
           type="button"
@@ -305,12 +348,13 @@ function LocCotPopover({ cfg, cot, anchor, onClose }: { cfg: LocCotCfg; cot: str
  */
 // `nhan`: nhan dau hang (mac dinh "Lọc cột:"); null = khong ve (khi dat trong khoi co tieu de rieng, vd bang
 // "Bộ lọc" tren mobile - 2026-09-29).
-export function LocCotBar({ cfg, cots, hienTatCa, nhan = t("Lọc cột:") }: { cfg: LocCotCfg; cots: string[]; hienTatCa: boolean; nhan?: string | null }) {
+// `cuonNgang`: 1 hang chip cuon ngang (dien thoai nhieu cot) thay vi xuong nhieu dong.
+export function LocCotBar({ cfg, cots, hienTatCa, nhan = t("Lọc cột:"), cuonNgang }: { cfg: LocCotCfg; cots: string[]; hienTatCa: boolean; nhan?: string | null; cuonNgang?: boolean }) {
   const dangAp = cots.filter((c) => cfg.loc[c] || cfg.sapXep?.cot === c);
   const hien = hienTatCa ? cots : dangAp;
   if (hien.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className={`flex items-center gap-1.5 ${cuonNgang ? "flex-nowrap overflow-x-auto pb-1 [&>*]:shrink-0" : "flex-wrap"}`}>
       {nhan && <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-400)]">{nhan}</span>}
       {hien.map((c) => (
         <LocCotButton key={c} cfg={cfg} cot={c} variant="chip" />
