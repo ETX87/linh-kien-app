@@ -1115,3 +1115,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Chỗ gây hiểu nhầm: chip "Có thể thay thế bằng" (`ThayTheGoiY`) hiện "x123" / "hết hàng" theo kho công ty cho MỌI dòng, kể cả TRỪ CÔNG NỢ.
 - Đã làm: `TaoDonTab.tsx` — dòng TRỪ CÔNG NỢ không truyền khu vực → chip không kèm số tồn kho công ty (gợi ý mã thay thế vẫn giữ). Chặn "tồn kho công nợ của KTV không đủ" giữ nguyên (luật đã chốt).
 - Kiểm thử: typecheck frontend, `npm run build`.
+
+- **Đã lên bản thật** 08/12/2026 · v1.602 · commit `2d74483`; `npm run deploy` (Version ID 6a7402ed).
