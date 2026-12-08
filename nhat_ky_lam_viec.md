@@ -1128,3 +1128,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck frontend, build, kiểm tra dịch; local 1440×900 bấm đủ 15 màn (không lỗi, không tràn, thanh trên 1 dòng), bộ lọc đơn, tấm chi tiết PXK;
   390×844 tấm ⊞, menu tài khoản, màn Đơn hàng dạng thẻ, không tràn ngang.
 - Việc còn dở: chưa chuyển bảng từng màn sang `BangDemo`, nút tác động xuống thanh đáy, `<select>` lọc 1 giá trị → chọn nhiều. Áp dụng cho mọi người = `MAC_DINH = true`.
+- **Đã lên bản thật** 08/12/2026 20:13 · v1.603 · commit `10e2faa`; `npm run deploy` (Version ID 3c104c6c). Mặc định vẫn giao diện cũ; xem demo: thêm `?gd=moi` vào địa chỉ app.
