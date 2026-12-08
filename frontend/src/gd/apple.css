@@ -1,0 +1,812 @@
+/* ============================================================================
+   GIAO DIEN MOI - PHONG CACH APPLE (skill giao-dien-apple + khung-giao-dien-3t), demo 2026-12-08 v1.603.
+   MOI quy tac nam duoi html.gd-moi (gd/cheDo.ts gan class khi bat ?gd=moi) -> giao dien cu KHONG bi anh huong.
+   Cach doi ca app: GHI DE GIA TRI token cu (giu ten bien) + vai component dung chung (the, nut, o nhap, popup, bang).
+   Khung 3 cot: class .gdm-* (gd/KhungApple.tsx).
+   ============================================================================ */
+
+html.gd-moi {
+  /* ---- Thuong hieu app (cot 1) - lay tu icon app (tokens.css --brand-gradient) ---- */
+  --gdm-brand-from: #2466e4;
+  --gdm-brand-to: #1285e7;
+  --gdm-brand-ink: #ffffff;
+
+  /* ---- Mau he thong iOS ---- */
+  --color-primary: #0071e3;
+  --color-primary-hover: #0077ed;
+  --color-primary-dark: #0062c4;
+  --color-primary-soft: #e8f1fc;
+  --color-primary-ring: rgba(0, 113, 227, 0.3);
+  --color-link: #0071e3;
+
+  --color-background: #f5f5f7;
+  --color-surface: #ffffff;
+  --color-surface-soft: #fafafc;
+  --color-surface-hover: #f2f2f5;
+  --color-subtle: #f0f0f3;
+
+  --color-text: #1d1d1f;
+  --color-text-body: #3a3a3c;
+  --color-text-secondary: #6e6e73;
+  --color-text-faint: #86868b;
+
+  --color-border-soft: #f0f0f3;
+  --color-border: #e8e8ed;
+  --color-border-strong: #d2d2d7;
+
+  --color-success: #2fb350;
+  --color-success-strong: #1d8a3c;
+  --color-success-soft: #e2f6e7;
+  --color-info: #0062c4;
+  --color-info-soft: #e8f1fc;
+  --color-warning: #ff9500;
+  --color-warning-strong: #c26400;
+  --color-warning-soft: #fff1dc;
+  --color-danger: #ff3b30;
+  --color-danger-strong: #d70015;
+  --color-danger-soft: #ffe7e5;
+  --color-purple: #af52de;
+  --color-purple-strong: #8240a8;
+  --color-purple-soft: #f5ebfc;
+  --color-neutral: #6e6e73;
+  --color-neutral-soft: #f0f0f3;
+
+  /* ---- Alias ten cu (module cu dung --ocean / --ink / --teal ...) ---- */
+  --bg: #f5f5f7;
+  --surface-100: #f5f5f7;
+  --surface-200: #e8e8ed;
+  --surface-2: #f5f5f7;
+  --line: #e8e8ed;
+  --line2: #d2d2d7;
+  --line-soft: #f0f0f3;
+  --ink-900: #1d1d1f;
+  --ink-800: #2c2c2e;
+  --ink-700: #3a3a3c;
+  --ink-600: #515154;
+  --ink-500: #6e6e73;
+  --ink-400: #86868b;
+  --ocean-950: #1d1d1f;
+  --ocean-900: #003e7e;
+  --ocean-800: #004f9e;
+  --ocean-700: #0062c4;
+  --ocean-600: #0071e3;
+  --ocean-500: #0a84ff;
+  --ocean-400: #5ea9ff;
+  --ocean-100: #e8f1fc;
+  --teal-700: #1d8a3c;
+  --teal-600: #1d8a3c;
+  --teal-500: #2fb350;
+  --teal-100: #e2f6e7;
+  --green-700: #1d8a3c;
+  --green-600: #2fb350;
+  --amber-700: #9c4f00;
+  --amber-600: #c26400;
+  --amber-500: #ff9500;
+  --amber-100: #fff1dc;
+  --orange-700: #b34400;
+  --orange-600: #e05a00;
+  --orange-500: #ff9500;
+  --orange-100: #ffeddc;
+  --coral-700: #b0000f;
+  --coral-600: #d70015;
+  --coral-500: #ff3b30;
+  --coral-400: #ff7b73;
+  --coral-100: #ffe7e5;
+  --violet-700: #8240a8;
+  --violet-600: #af52de;
+  --violet-500: #bf7be6;
+  --violet-100: #f5ebfc;
+  --pink-700: #c8144a;
+  --pink-100: #ffe5ed;
+
+  /* KPI pastel GIU (phan hoi 2026-10-15 "các button cần làm + đang tồn ở trang chủ... quay lại như cũ") - chi doi sang tong iOS */
+  --kpi-blue-icon: #0071e3;
+  --kpi-blue-fg: #0062c4;
+  --kpi-green-icon: #2fb350;
+  --kpi-green-fg: #1d8a3c;
+  --kpi-amber-icon: #ff9500;
+  --kpi-amber-fg: #c26400;
+  --kpi-red-icon: #ff3b30;
+  --kpi-red-fg: #d70015;
+  --kpi-purple-icon: #af52de;
+  --kpi-purple-fg: #8240a8;
+
+  /* Menu giai doan trong cot 2 (StageMenu sidebar dung --sidebar-*) */
+  --sidebar-fg: #3a3a3c;
+  --sidebar-fg-dim: #86868b;
+  --sidebar-hover-bg: rgba(0, 0, 0, 0.05);
+  --sidebar-active-bg: #e8f1fc;
+  --sidebar-active-fg: #0071e3;
+  --sidebar-border: rgba(0, 0, 0, 0.06);
+  --sidebar-tag-bg: rgba(0, 113, 227, 0.1);
+  --sidebar-tag-fg: #0062c4;
+
+  /* ---- Bo goc, bong, phu, chu ---- */
+  --radius-kpi: 16px;
+  --radius-card: 20px;
+  --radius-field: 10px;
+  --radius-btn: 980px;
+  --radius-pill: 999px;
+  --radius-badge: 999px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.05), 0 18px 44px rgba(0, 0, 0, 0.1);
+  --shadow-card: var(--shadow);
+  --shadow-pop: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 18px 44px rgba(0, 0, 0, 0.18);
+  --shadow-raise: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --shadow-drawer: var(--shadow-lg);
+  --overlay: rgba(0, 0, 0, 0.28);
+  --glass: rgba(251, 251, 253, 0.8);
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", "Plus Jakarta Sans", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html.gd-moi body {
+  background: var(--bg);
+  color: var(--ink-900);
+  font: 14px/1.47 var(--font-body);
+  letter-spacing: -0.005em;
+}
+html.gd-moi ::selection {
+  background: rgba(0, 113, 227, 0.2);
+}
+html.gd-moi .tabular,
+html.gd-moi .money {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- Thanh phan dung chung ---------------- */
+/* The: KHONG vien, chi bong mem */
+html.gd-moi .content-card,
+html.gd-moi [class*="rounded-[var(--radius-card)]"] {
+  border-color: transparent !important;
+  box-shadow: var(--shadow);
+}
+html.gd-moi .card-title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+html.gd-moi .page-title {
+  font-weight: 700;
+  letter-spacing: -0.022em;
+}
+/* KPI: bo 16, khong vien */
+html.gd-moi .kpi-card {
+  border: 0;
+  box-shadow: none;
+}
+/* Nut vien thuoc: nut "ghost" (nen trang + vien) -> nen xam trong, khong vien; nut nguy hiem nen do nhat */
+html.gd-moi [class*="rounded-[var(--radius-btn)]"].border {
+  border-color: transparent;
+}
+html.gd-moi button[class*="rounded-[var(--radius-btn)]"].bg-white,
+html.gd-moi label[class*="rounded-[var(--radius-btn)]"].bg-white,
+html.gd-moi a[class*="rounded-[var(--radius-btn)]"].bg-white {
+  background: rgba(0, 0, 0, 0.05);
+}
+html.gd-moi button[class*="rounded-[var(--radius-btn)]"].bg-white:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.08);
+}
+html.gd-moi button[class*="text-[var(--color-danger-strong)]"][class*="rounded-[var(--radius-btn)]"].bg-white {
+  background: var(--coral-100);
+}
+html.gd-moi button:not(:disabled):active {
+  transform: scale(0.97);
+}
+/* Tab loc dang vien thuoc: tab chon nen den chu trang (ptabs) */
+html.gd-moi .filter-tab {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ink-700);
+  font-weight: 500;
+  font-size: 13px;
+  padding: 5px 14px;
+}
+html.gd-moi .filter-tab:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--ink-900);
+}
+html.gd-moi .filter-tab.active {
+  background: var(--ink-900);
+  color: #fff;
+}
+/* O nhap: nen xam trong suot, khong vien, focus = nen trang + vong xanh */
+html.gd-moi input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+html.gd-moi textarea,
+html.gd-moi select {
+  border-color: transparent !important;
+  background-color: rgba(118, 118, 128, 0.12);
+  border-radius: 10px;
+}
+html.gd-moi input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not(:disabled):not([readonly]):focus,
+html.gd-moi textarea:not(:disabled):not([readonly]):focus,
+html.gd-moi select:not(:disabled):focus {
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.3);
+}
+html.gd-moi input[type="checkbox"],
+html.gd-moi input[type="radio"] {
+  accent-color: #0071e3;
+}
+html.gd-moi .focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.35);
+}
+/* Popup / tam truot: lop phu mo + blur, hop bo 20, tieu de kinh mo */
+html.gd-moi .fixed.inset-0[class*="bg-[var(--overlay)]"] {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+html.gd-moi .anim-in.rounded-\[14px\] {
+  border-radius: 20px;
+}
+html.gd-moi .drawer-in {
+  border-radius: 20px 0 0 20px;
+  overflow: hidden;
+}
+@keyframes gdmDlgIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+html.gd-moi .fixed.inset-0 > .anim-in {
+  animation: gdmDlgIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Bang: tieu de chu xam nho, ke dong rat manh, hover dong xanh nhat */
+html.gd-moi .tbl {
+  font-size: 13px;
+}
+html.gd-moi .tbl-head,
+html.gd-moi .tbl thead th {
+  background: rgba(250, 250, 252, 0.92);
+  color: var(--ink-500);
+  font-size: 12px;
+  font-weight: 600;
+}
+html.gd-moi .tbl-head {
+  border-bottom: 1px solid var(--line2);
+}
+html.gd-moi .tbl tbody > tr,
+html.gd-moi .tbl tfoot > tr {
+  border-top-color: #f0f0f3;
+  border-bottom-color: #f0f0f3;
+}
+html.gd-moi .tbl tbody > tr:hover > td {
+  background-color: #f5f8fd;
+}
+html.gd-moi .code-link {
+  color: var(--ocean-600);
+}
+
+/* ============================================================================
+   KHUNG 3 COT (may tinh >= 768px - cung nguong useIsMobile cua app)
+   ============================================================================ */
+html.gd-moi:has(.gdm),
+html.gd-moi:has(.gdm) body {
+  height: 100%;
+  overflow: hidden;
+}
+.gdm {
+  display: grid;
+  grid-template-columns: 76px auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+/* Cot 1: thanh icon mau thuong hieu */
+.gdm-nav {
+  background: linear-gradient(180deg, var(--gdm-brand-from) 0%, var(--gdm-brand-to) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0 10px;
+  gap: 2px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.gdm-nav::-webkit-scrollbar {
+  display: none;
+}
+.gdm-nav .gdm-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  flex: none;
+}
+.gdm-ng {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.gdm-sep {
+  width: 36px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.28);
+  margin: 6px 0;
+}
+.gdm-nav > button,
+.gdm-nav a,
+.gdm-ng > button {
+  position: relative;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 0 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--gdm-brand-ink);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-decoration: none;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.18s;
+}
+.gdm-nav button:hover,
+.gdm-nav a:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.gdm-nav button.on {
+  background: #fff;
+  color: var(--gdm-brand-from);
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+.gdm-nl {
+  max-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gdm-bd {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--coral-500);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--gdm-brand-to);
+}
+.gdm-sp {
+  flex: 1;
+  min-height: 8px;
+}
+.gdm-ver {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 10px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+/* Cot 2: menu phu kinh mo (menu giai doan cua Don hang / Phieu xuat / Hang tra) */
+.gdm-side {
+  width: 232px;
+  background: rgba(246, 246, 248, 0.82);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 10px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.gdm-side.trong,
+.gdm-side:not(:has(.gdm-slot:not(:empty))),
+.gdm.c2off .gdm-side {
+  display: none;
+}
+.gdm-shd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 10px;
+}
+.gdm-shd b {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-900);
+}
+.gdm-icb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ink-500);
+  font-size: 15px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+}
+.gdm-icb:hover {
+  background: rgba(0, 0, 0, 0.09);
+  color: var(--ink-900);
+}
+.gdm-slot {
+  flex: 1;
+}
+/* muc menu giai doan: dong chon nen xanh nhat + vach xanh 3px trai */
+.gdm-slot button {
+  position: relative;
+  min-height: 32px;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+.gdm-slot button[class*="bg-[var(--sidebar-active-bg)]"] {
+  font-weight: 650 !important;
+}
+.gdm-slot button[class*="bg-[var(--sidebar-active-bg)]"]::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--ocean-600);
+}
+.gdm-sft {
+  margin-top: 12px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--ink-400);
+}
+.gdm-lnk {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ocean-600);
+  font-weight: 600;
+  cursor: pointer;
+  font-size: inherit;
+}
+.gdm-lnk:hover {
+  text-decoration: underline;
+}
+/* Cot 3 */
+.gdm-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.gdm-top {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 20px;
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  flex: none;
+}
+.gdm-ttl {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-900);
+  white-space: nowrap;
+  margin: 0;
+  flex: none;
+}
+/* o module portal "Cần làm" + luong quy trinh + thanh loc don: 1 dong, hep thi cuon ngang ben trong */
+/* Luat "gop chung 1 dong thanh tren" (chu he thong 08/12/2026): khong xuong dong; o tim cua module co lai truoc;
+   van thieu cho -> cuon ngang BEN TRONG (thanh cuon manh, khong an nut nao). */
+.gdm-hx {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.gdm-hx .flex-wrap {
+  flex-wrap: nowrap !important;
+}
+.gdm-hx * {
+  white-space: nowrap;
+}
+.gdm-hx button,
+.gdm-hx [role="button"] {
+  flex-shrink: 0;
+}
+.gdm-hx > div {
+  min-width: 0;
+}
+.gdm-hx span.relative:has(> .o-tim) {
+  flex: 1 1 220px;
+  min-width: 150px;
+}
+.gdm-hx .o-tim {
+  width: 100% !important;
+  min-width: 0;
+}
+/* module da co o tim / nut tren thanh tren -> o tim toan he thong (Ctrl K) thu thanh nut tron */
+.gdm-top:has(.gdm-hx:not(:empty)) .gdm-srch {
+  flex: 0 0 34px;
+  min-width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+.gdm-top:has(.gdm-hx:not(:empty)) .gdm-srch span,
+.gdm-top:has(.gdm-hx:not(:empty)) .gdm-srch kbd {
+  display: none;
+}
+.gdm-srch {
+  flex: 0 1 260px;
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(118, 118, 128, 0.12);
+  color: var(--ink-400);
+  font-size: 13px;
+  cursor: pointer;
+}
+.gdm-srch span {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gdm-srch kbd {
+  font: 600 10px var(--font-body);
+  color: var(--ink-500);
+  background: #fff;
+  border-radius: 6px;
+  padding: 2px 6px;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+.gdm-srch:hover {
+  background: rgba(118, 118, 128, 0.18);
+}
+.gdm-act {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.gdm-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 22px 28px;
+}
+@media (max-width: 1280px) {
+  .gdm-srch {
+    flex-basis: 44px;
+    min-width: 44px;
+  }
+  .gdm-srch span,
+  .gdm-srch kbd {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   DIEN THOAI (< 768px - useIsMobile): thanh ung dung mau thuong hieu + luoi chuyen muc kieu iOS
+   ============================================================================ */
+.gdm-m {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.gdm-mbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  background: linear-gradient(180deg, var(--gdm-brand-from), var(--gdm-brand-to));
+  color: #fff;
+}
+.gdm-mbar .gdm-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex: none;
+}
+.gdm-mt {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gdm-mbell {
+  flex: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+}
+.gdm-ib {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.gdm-ib .gdm-bd {
+  top: -2px;
+  right: -2px;
+}
+.gdm-mmain {
+  padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+  font-size: 15px;
+}
+.gdm-mhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.gdm-mhead:has(> div:empty) {
+  display: none;
+}
+.gdm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.gdm-scrim.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.gdm-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.97);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-radius: 22px 22px 0 0;
+  box-shadow: var(--shadow-lg);
+  padding: 8px 16px calc(18px + env(safe-area-inset-bottom));
+  transform: translateY(105%);
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gdm-sheet.open {
+  transform: none;
+}
+.gdm-grab {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.15);
+  margin: 0 auto 10px;
+}
+.gdm-sheet-tk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0 10px;
+  border-bottom: 1px solid #f0f0f3;
+  /* menu tai khoan (TopBarActions dropdown) phai noi TREN luoi icon ben duoi */
+  position: relative;
+  z-index: 5;
+}
+.gdm-sheet h5 {
+  margin: 14px 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+.gdm-mgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 6px;
+}
+.gdm-mgrid button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--ink-900);
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+.gdm-ic {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(160deg, #4f8ff0, var(--gdm-brand-from));
+  box-shadow: 0 2px 6px rgba(36, 102, 228, 0.3);
+}
+.gdm-mgrid button.on .gdm-ic {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ocean-600);
+}
+.gdm-ml {
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.gdm-mgrid .gdm-bd {
+  top: 0;
+  right: calc(50% - 32px);
+  box-shadow: 0 0 0 2px #fff;
+}
+.gdm-sheet-ft {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f3;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.gdm-muted {
+  font-size: 11.5px;
+  color: var(--ink-400);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.gd-moi * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

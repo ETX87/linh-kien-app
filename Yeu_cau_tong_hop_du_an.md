@@ -266,6 +266,11 @@ nếu có khác biệt với C1/C2 ở trên)
   - (03/12/2026) "đơn B2B và đơn KH lẻ ko tính trong tỷ lệ thiếu hàng" → ✅ v1.590: bỏ hẳn 2 loại đơn này (tử + mẫu số), thêm cột "KH lẻ".
   - (03/12/2026) "thêm 1 sheet danh sách đơn đang bị tính thiếu linh kiện" → ✅ v1.591: sheet "Đơn thiếu LK" trong file tải về.
 
+- (08/12/2026) "tạo demo chuyển toàn toàn bộ giao diện app sang giao diện mới theo skill apple hiện có. đảm bảo 100% chức năng hiện tại phải có đủ
+  trên giao diện mới… ko tự đoán" + "có thể từ bản demo áp dụng nhanh sang luôn" → ✅ v1.603 (demo, bật `?gd=moi`): khung 3 cột + token Apple chạy trên
+  module thật (đủ chức năng); áp dụng chính thức = đổi `MAC_DINH`. Còn lại theo từng màn: bảng `BangDemo`, nút tác động xuống thanh đáy, lọc chọn nhiều
+  thay `<select>` cũ (`docs/DEMO_GIAO_DIEN_APPLE.md` mục "Chưa làm").
+
 ---
 
 ## PHẦN D — Bảng tổng hợp các mâu thuẫn đã phát hiện (yêu cầu sau đè yêu cầu trước)

@@ -1117,3 +1117,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck frontend, `npm run build`.
 
 - **Đã lên bản thật** 08/12/2026 · v1.602 · commit `2d74483`; `npm run deploy` (Version ID 6a7402ed).
+
+## 08/12/2026 — v1.603: Demo giao diện mới phong cách Apple (bật bằng `?gd=moi`)
+
+- Yêu cầu (nguyên văn): "tạo demo chuyển toàn toàn bộ giao diện app sang giao diện mới theo skill apple hiện có. đảm bảo 100% chức năng hiện tại phải có đủ
+  trên giao diện mới. ap dụng chuẩn theo các chức năng hiện có để xây dựng bản demo. ko tự đoán" + (giữa chừng) "có thể từ bản demo áp dụng nhanh sang luôn".
+- Đã làm: khung 3 cột Apple (`gd/KhungApple.tsx`) + token Apple (`gd/apple.css`, chỉ áp khi `html.gd-moi`) + công tắc `gd/cheDo.ts` (mặc định TẮT).
+  `App.tsx` dùng chung 1 khối nội dung module / popup toàn cục / banner cho cả 2 khung → đủ chức năng. Dịch EN / ID cho câu mới.
+  Danh mục đối chiếu 20 nhóm chức năng: `docs/DEMO_GIAO_DIEN_APPLE.md`.
+- Kiểm thử: typecheck frontend, build, kiểm tra dịch; local 1440×900 bấm đủ 15 màn (không lỗi, không tràn, thanh trên 1 dòng), bộ lọc đơn, tấm chi tiết PXK;
+  390×844 tấm ⊞, menu tài khoản, màn Đơn hàng dạng thẻ, không tràn ngang.
+- Việc còn dở: chưa chuyển bảng từng màn sang `BangDemo`, nút tác động xuống thanh đáy, `<select>` lọc 1 giá trị → chọn nhiều. Áp dụng cho mọi người = `MAC_DINH = true`.

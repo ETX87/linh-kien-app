@@ -225,6 +225,13 @@ khớp nếu mã nằm trong ô ID CRM hoặc ID đặt hàng của dòng EO. Đ
 Giới hạn tần suất theo tài khoản / IP / khoá API; request ghi phải cùng origin; ảnh chỉ JPG/PNG/WEBP/GIF/HEIC ≤ 10MB, hạn mức ảnh / ngày
 theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách tham số truyền 1 bind JSON (D1 ≤ 100 tham số).
 
+## 13. Giao diện mới phong cách Apple (demo, v1.603)
+
+- Bật bằng `?gd=moi` (nhớ trên máy), tắt `?gd=cu` hoặc nút "Về giao diện cũ". Mặc định = giao diện cũ (`MAC_DINH` trong `frontend/src/gd/cheDo.ts`).
+- Chỉ đổi KHUNG + vẻ ngoài: khung 3 cột `gd/KhungApple.tsx` (cột icon màu thương hiệu · cột menu giai đoạn · thanh trên kính mờ; điện thoại = thanh ứng dụng + tấm ⊞),
+  token Apple `gd/apple.css` (mọi quy tắc dưới `html.gd-moi`). Nội dung mọi màn, quyền, số đếm, link sâu, popup toàn cục = dùng chung với khung cũ
+  (`App.tsx`: `noiDungModule`, `toanCuc`, `bannerTren`) → không có chức năng nào chỉ có ở 1 khung. Đối chiếu đủ: `docs/DEMO_GIAO_DIEN_APPLE.md`.
+
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 
 - Cặp khoá VAPID: khoá công khai trong `wrangler.jsonc` (`VAPID_SERVER_PUBLIC_KEY`), khoá bí mật là secret `VAPID_SERVER_PRIVATE_KEY`

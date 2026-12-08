@@ -43,6 +43,8 @@ import { Modal } from "./components/ui/Modal";
 import { Btn } from "./components/ui/Btn";
 import { consumePendingPxkDeepLinkId } from "./lib/pxkDeepLink";
 import { t } from "./i18n";
+import { GD_MOI } from "./gd/cheDo";
+import { KhungApple } from "./gd/KhungApple";
 
 // Shell RUT GON tu frontend/src/App.tsx cua he DVBH goc - he doc lap nay CHI phuc vu 1 mien nghiep
 // vu (Dat mua linh kien + Tra hang + Danh muc linh kien + Settings/Users quan tri), nen KHONG con
@@ -444,6 +446,149 @@ function MainApp({
     return <LoginScreen variant="pending" />;
   }
 
+  // Giao dien moi phong cach Apple (demo v1.603, bat bang ?gd=moi - gd/cheDo.ts): CUNG banner / noi dung module / thanh phan
+  // toan cuc voi khung cu, chi khac khung (gd/KhungApple.tsx) -> khong mat chuc nang nao khi chuyen.
+  const bannerTren = (
+    <>
+      {viewAsUser && (
+        <div className="bg-[var(--color-primary)] text-white text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-3 flex-wrap text-center">
+          <span>
+            👤 {t("Đang xem như")} <strong>{viewAsUser.ten || viewAsUser.email}</strong> ({viewAsUser.email}) — {t("thấy đúng menu, dữ liệu và quyền của người này. Chỉ xem, không thao tác được.")}
+          </span>
+          <button type="button" onClick={() => doiXemNhu(null)} className="focus-ring underline underline-offset-2 shrink-0">
+            {t("Thoát về Admin")}
+          </button>
+        </div>
+      )}
+      {viewAsRole && (
+        <div className="bg-[var(--amber-500)] text-white text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-3 flex-wrap text-center">
+          <span>
+            🔍 {t("Admin đang xem/thao tác thử dưới vai trò")} <strong>{VIEW_AS_LABELS[viewAsRole]}</strong> — {t("mọi hành động vẫn ghi nhận thật vào hệ thống.")}
+          </span>
+          <button
+            type="button"
+            onClick={async () => {
+              await api.post("/auth/view-as", { role: null });
+              window.location.reload();
+            }}
+            className="focus-ring underline underline-offset-2 shrink-0"
+          >
+            {t("Thoát về Admin thật")}
+          </button>
+        </div>
+      )}
+    </>
+  );
+  // "trang-chu"/"dat-mua-lk"/"phieu-xuat"/"thieu-lk"/"tra-hang" = 1 LAN GOI <DatMuaLinhKienModule> duy nhat (phan hoi 2026-08-26):
+  // CUNG vi tri cay React khi doi `active` giua cac muc nay -> khong unmount, giu jumpTarget/navigatedAway/bo loc dang mang theo.
+  // onLeaveForceView: moi lan dieu huong noi bo -> doi muc menu dung theo view dich (mucChoView).
+  const noiDungModule = (
+    <>
+      {(active === "trang-chu" || active === "dat-mua-lk" || active === "phieu-xuat" || active === "thieu-lk" || active === "tra-hang") && (
+        <DatMuaLinhKienModule
+          forceView={active === "dat-mua-lk" || active === "phieu-xuat" || active === "tra-hang" ? undefined : active}
+          section={active === "phieu-xuat" ? "phieu-xuat" : active === "tra-hang" ? "tra-hang" : "don-dat-hang"}
+          headerExtra={headerExtraEl}
+          stageMenuSlots={{ don: stageMenuSlotDonEl, pxk: stageMenuSlotPxkEl, tra: stageMenuSlotTraEl }}
+          externalDetailOpen={pendingDetailOpen}
+          sidebarClick={sidebarClick}
+          onExternalDetailOpenConsumed={() => setPendingDetailOpen(null)}
+          externalJump={pendingJump}
+          onLeaveForceView={(view) => setActive(mucChoView(view))}
+        />
+      )}
+      {active === "danh-muc-lk" && <DanhMucLinhKienModule timBanDau={bangGiaTim} />}
+      {active === "ton-kho-ktv" && <TonKhoKtvModule />}
+      {active === "danh-sach-ktv" && <DanhSachKtvModule />}
+      {active === "quy-chuyen-tien" && <QuyChuyenTienModule moPhieuHoanTien={moHoanTien} moNopTien={moNopTien} />}
+      {active === "bao-cao-toc-do" && <BaoCaoTocDoXuLyModule />}
+      {active === "bc-kpis-thang" && <BcKpisThangModule />}
+      {active === "luong-he-thong" && <LuongHeThongModule />}
+      {active === "vi-pham" && <ViPhamModule moTab={moViPham} />}
+      {active === "settings" && <SettingsModule />}
+      {active === "users" && <UsersModule pendingKtvSearch={pendingKtvSearch} />}
+    </>
+  );
+  const chuong = <NotificationBell unreadCount={notifCounts?.ktvLogChuaDoc ?? 0} onOpenDonHang={openDonHangFromBell} onOpenPxk={openPxkFromBell} />;
+  const toanCuc = (
+    <>
+      <TaoDonGiongHost />
+      <NutNopQuyNoi />
+      <NutNopTienKeToan />
+      <TuChoiChuyenTienPopup />
+      <NhacViecKtvPopup
+        onMo={(v) => {
+          if (v.suKien) window.dispatchEvent(new CustomEvent(v.suKien, { detail: "" }));
+          else if (v.jump) {
+            setActive(mucChoView(v.jump.tab));
+            setPendingJump({ target: v.jump, nonce: Date.now() });
+          }
+        }}
+      />
+      <BatLaiThongBao />
+      <NhacGiaiTrinhPopup onMoDanhSach={() => window.dispatchEvent(new CustomEvent("mo-vi-pham", { detail: "can_toi" }))} />
+      {isMobile && exitConfirmOpen && (
+        <Modal open onClose={stayInApp} title={t("Thoát ứng dụng?")}>
+          <div className="space-y-4 text-sm">
+            <div className="text-[var(--ink-700)]">{t("Bạn có chắc muốn thoát khỏi ứng dụng không?")}</div>
+            <div className="flex justify-end gap-2">
+              <Btn variant="ghost" onClick={stayInApp}>{t("Ở lại")}</Btn>
+              <Btn variant="danger" onClick={exitApp}>{t("Thoát")}</Btn>
+            </div>
+          </div>
+        </Modal>
+      )}
+      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} onSelect={handleCommandSelect} />
+      {xemLkTuTim && <XemLinhKienDrawer ma={xemLkTuTim} onClose={() => setXemLkTuTim(null)} />}
+      {xemThbTuTim && <XemThieuHangBh id={xemThbTuTim} onClose={() => setXemThbTuTim(null)} addToast={addToastToanCuc} />}
+      {realIsAdmin && mobilePreviewOpen && (
+        <div className="fixed inset-0 z-[100] bg-[rgba(24,24,27,0.65)] flex items-center justify-center p-4 sm:p-8 overflow-auto">
+          <div className="relative shrink-0">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span className="text-white text-xs font-semibold">📱 {t("Xem trước Mobile — cửa sổ riêng, cùng phiên đăng nhập")}</span>
+              <button type="button" onClick={() => setMobilePreviewOpen(false)} className="focus-ring text-white text-xs font-semibold underline underline-offset-2 shrink-0">
+                ✕ {t("Đóng")}
+              </button>
+            </div>
+            <div className="rounded-[36px] border-[10px] border-[#111113] bg-white shadow-2xl overflow-hidden" style={{ width: 390, height: 844, maxHeight: "calc(100vh - 96px)" }}>
+              <iframe src={window.location.href} title="Xem trước giao diện Mobile" className="w-full h-full border-0" />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  if (GD_MOI) {
+    return (
+      <>
+        <KhungApple
+          active={active}
+          chonMuc={(key: string) => {
+            setActive(key);
+            setSidebarClick({ key, nonce: Date.now() });
+          }}
+          allowedModules={allowedModules}
+          isMobile={isMobile}
+          role={roleDisplayLabel(user)}
+          user={user}
+          realIsAdmin={realIsAdmin}
+          viewAsRole={viewAsRole}
+          bannerTren={bannerTren}
+          notificationBell={chuong}
+          onOpenCommandPalette={() => setCommandOpen(true)}
+          mobilePreviewOpen={mobilePreviewOpen}
+          onToggleMobilePreview={() => setMobilePreviewOpen((v) => !v)}
+          setHeaderExtraEl={setHeaderExtraEl}
+          stageMenuSlotRefs={{ don: setStageMenuSlotDonEl, pxk: setStageMenuSlotPxkEl, tra: setStageMenuSlotTraEl }}
+        >
+          {noiDungModule}
+        </KhungApple>
+        {toanCuc}
+      </>
+    );
+  }
+
   return (
     <div className="flex min-h-screen">
       <Sidebar
@@ -468,33 +613,7 @@ function MainApp({
             khi cuon xuong tab khac, de khong bao gio quen minh dang thao tac duoi 1 profile quyen bi
             gioi han (hanh dong ghi that vao DB, khong phai sandbox rieng - xem lib/viewAsPresets.ts). */}
         {/* "Xem như người dùng" (2026-09-30) - chi doc, xem layout/XemNhuNguoiDung.tsx. */}
-        {viewAsUser && (
-          <div className="bg-[var(--color-primary)] text-white text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-3 flex-wrap text-center">
-            <span>
-              👤 {t("Đang xem như")} <strong>{viewAsUser.ten || viewAsUser.email}</strong> ({viewAsUser.email}) — {t("thấy đúng menu, dữ liệu và quyền của người này. Chỉ xem, không thao tác được.")}
-            </span>
-            <button type="button" onClick={() => doiXemNhu(null)} className="focus-ring underline underline-offset-2 shrink-0">
-              {t("Thoát về Admin")}
-            </button>
-          </div>
-        )}
-        {viewAsRole && (
-          <div className="bg-[var(--amber-500)] text-white text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-3 flex-wrap text-center">
-            <span>
-              🔍 {t("Admin đang xem/thao tác thử dưới vai trò")} <strong>{VIEW_AS_LABELS[viewAsRole]}</strong> — {t("mọi hành động vẫn ghi nhận thật vào hệ thống.")}
-            </span>
-            <button
-              type="button"
-              onClick={async () => {
-                await api.post("/auth/view-as", { role: null });
-                window.location.reload();
-              }}
-              className="focus-ring underline underline-offset-2 shrink-0"
-            >
-              {t("Thoát về Admin thật")}
-            </button>
-          </div>
-        )}
+        {bannerTren}
         {/* FIX (phan hoi 2026-08-25, hang muc #15): TopBar mac dinh AN tren mobile - chuong thong
             bao/avatar chuyen vao Sidebar (mo qua nut "Thêm" cuoi BottomTabBar), xem TopBar.tsx. */}
         {!isMobile && (
@@ -542,109 +661,11 @@ function MainApp({
               </div>
             )}
           </div>
-          {/* "trang-chu"/"dat-mua-lk"/"thieu-lk"/"tra-hang" GOP thanh 1 LAN GOI <DatMuaLinhKienModule>
-              duy nhat (phan hoi 2026-08-26: "click vào thẻ trang chủ, kích để xem đơn hàng, mà vẫn ở
-              thẻ trang chủ là sao?") - truoc day 4 nhanh JSX rieng ({active==="x" && <Module .../>}),
-              moi lan doi `active` giua chung la 1 lan UNMOUNT+REMOUNT component (khac vi tri trong
-              cay React) nen jumpTarget/navigatedAway (state noi bo, KHONG luu localStorage) bi MAT khi
-              onLeaveForceView goi setActive() - lam mat bo loc dang mang theo (vd bam "SL bị từ chối"
-              tu BaoCaoTab). Gop thanh 1 dieu kien + 1 component duy nhat: React coi la CUNG 1 instance
-              (cung vi tri cay) khi doi `active` giua 4 gia tri nay, chi re-render voi forceView prop
-              moi - KHONG unmount, moi state noi bo (jumpTarget, navigatedAway, view) giu nguyen. */}
-          {(active === "trang-chu" || active === "dat-mua-lk" || active === "phieu-xuat" || active === "thieu-lk" || active === "tra-hang") && (
-            <DatMuaLinhKienModule
-              forceView={active === "dat-mua-lk" || active === "phieu-xuat" || active === "tra-hang" ? undefined : active}
-              section={active === "phieu-xuat" ? "phieu-xuat" : active === "tra-hang" ? "tra-hang" : "don-dat-hang"}
-              headerExtra={headerExtraEl}
-              stageMenuSlots={{ don: stageMenuSlotDonEl, pxk: stageMenuSlotPxkEl, tra: stageMenuSlotTraEl }}
-              externalDetailOpen={pendingDetailOpen}
-              sidebarClick={sidebarClick}
-              onExternalDetailOpenConsumed={() => setPendingDetailOpen(null)}
-              externalJump={pendingJump}
-              // FIX (phan hoi 2026-08-26, cung van de tren): khi nguoi dung bam so lieu/StatCard nhay
-              // sang noi dung khac tu "Trang chủ"/"Thiếu linh kiện" (vd "Đơn của tôi"), noi dung thuc
-              // te da chuyen sang "Đặt mua linh kiện" - goi callback nay de Sidebar/tieu de h1 (dieu
-              // khien boi `active`) tu doi theo dung, tranh cam giac "bấm không ăn thua".
-              // FIX (kiem thu 2026-08-26, vai tro Kho bam StatCard "Thiếu LK" o Home): callback nay
-              // TRUOC DAY luon setActive("dat-mua-lk") bat ke dich den thuc su la view nao - dung voi
-              // "Đơn của tôi"/"Phiếu xuất kho" (khong co muc Sidebar rieng, gop chung vao "Đơn hàng"),
-              // nhung SAI voi "thieu-lk" (co muc Sidebar rieng "Chờ LK", xem navConfig.ts) - noi dung
-              // hien dung (ThieuLkTab) nhung Sidebar/tieu de van dung nguyen "Đơn hàng", gay cam giac
-              // bam nham tab. Nhan them `view` (dich den thuc su, xem markNavigatedAway o
-              // DatMuaLinhKienModule.tsx) de chon dung gia tri active: "thieu-lk" giu nguyen muc Sidebar
-              // rieng, con lai (don-cua-toi/phieu-xuat-kho) van gop ve "dat-mua-lk" nhu cu.
-              // 2026-09-29: goi o MOI lan dieu huong noi bo (khong chi luc roi forceView) - PXK thuoc muc "Phiếu xuất".
-              onLeaveForceView={(view) => setActive(mucChoView(view))}
-            />
-          )}
-          {active === "danh-muc-lk" && <DanhMucLinhKienModule timBanDau={bangGiaTim} />}
-          {active === "ton-kho-ktv" && <TonKhoKtvModule />}
-          {active === "danh-sach-ktv" && <DanhSachKtvModule />}
-          {active === "quy-chuyen-tien" && <QuyChuyenTienModule moPhieuHoanTien={moHoanTien} moNopTien={moNopTien} />}
-          {active === "bao-cao-toc-do" && <BaoCaoTocDoXuLyModule />}
-          {active === "bc-kpis-thang" && <BcKpisThangModule />}
-          {active === "luong-he-thong" && <LuongHeThongModule />}
-          {active === "vi-pham" && <ViPhamModule moTab={moViPham} />}
-          {active === "settings" && <SettingsModule />}
-          {active === "users" && <UsersModule pendingKtvSearch={pendingKtvSearch} />}
+          {noiDungModule}
         </main>
       </div>
       {isMobile && <BottomTabBar active={active} setActive={setActive} allowedModules={allowedModules} onOpenMore={() => setMobileOpen(true)} />}
-      {/* "⧉ Tạo đơn giống" o chi tiet don khi chua co form tao don nao dang mo (v1.491). */}
-      <TaoDonGiongHost />
-      {/* Nut tron "Nạp quỹ" canh nut chat (2026-10-30, v1.426) - KTV / Ve tinh / GS mo nhanh form nop tien vao quy. */}
-      <NutNopQuyNoi />
-      {/* Icon noi "Nạp quỹ chờ xác nhận" cho Ke toan (2026-10-30, v1.427) - popup danh sach cho + nhac yeu cau moi. */}
-      <NutNopTienKeToan />
-      {/* Popup lon "Chuyển tiền bị từ chối" cho nguoi nhan hang (2026-11-10). */}
-      <TuChoiChuyenTienPopup />
-      <NhacViecKtvPopup
-        onMo={(v) => {
-          if (v.suKien) window.dispatchEvent(new CustomEvent(v.suKien, { detail: "" }));
-          else if (v.jump) {
-            setActive(mucChoView(v.jump.tab));
-            setPendingJump({ target: v.jump, nonce: Date.now() });
-          }
-        }}
-      />
-      <BatLaiThongBao />
-      <NhacGiaiTrinhPopup onMoDanhSach={() => window.dispatchEvent(new CustomEvent("mo-vi-pham", { detail: "can_toi" }))} />
-      {isMobile && exitConfirmOpen && (
-        <Modal open onClose={stayInApp} title={t("Thoát ứng dụng?")}>
-          <div className="space-y-4 text-sm">
-            <div className="text-[var(--ink-700)]">{t("Bạn có chắc muốn thoát khỏi ứng dụng không?")}</div>
-            <div className="flex justify-end gap-2">
-              <Btn variant="ghost" onClick={stayInApp}>{t("Ở lại")}</Btn>
-              <Btn variant="danger" onClick={exitApp}>{t("Thoát")}</Btn>
-            </div>
-          </div>
-        </Modal>
-      )}
-      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} items={commandItems} onSelect={handleCommandSelect} />
-      {xemLkTuTim && <XemLinhKienDrawer ma={xemLkTuTim} onClose={() => setXemLkTuTim(null)} />}
-      {xemThbTuTim && <XemThieuHangBh id={xemThbTuTim} onClose={() => setXemThbTuTim(null)} addToast={addToastToanCuc} />}
-      {realIsAdmin && mobilePreviewOpen && (
-        <div className="fixed inset-0 z-[100] bg-[rgba(24,24,27,0.65)] flex items-center justify-center p-4 sm:p-8 overflow-auto">
-          <div className="relative shrink-0">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <span className="text-white text-xs font-semibold">📱 {t("Xem trước Mobile — cửa sổ riêng, cùng phiên đăng nhập")}</span>
-              <button
-                type="button"
-                onClick={() => setMobilePreviewOpen(false)}
-                className="focus-ring text-white text-xs font-semibold underline underline-offset-2 shrink-0"
-              >
-                ✕ {t("Đóng")}
-              </button>
-            </div>
-            <div
-              className="rounded-[36px] border-[10px] border-[#111113] bg-white shadow-2xl overflow-hidden"
-              style={{ width: 390, height: 844, maxHeight: "calc(100vh - 96px)" }}
-            >
-              <iframe src={window.location.href} title="Xem trước giao diện Mobile" className="w-full h-full border-0" />
-            </div>
-          </div>
-        </div>
-      )}
+      {toanCuc}
     </div>
   );
 }

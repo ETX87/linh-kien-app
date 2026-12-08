@@ -1927,3 +1927,20 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - `routes/partnerKho.ts`: `GET /ping`, `GET /tra-hang/cho-kho` (lọc `ktv` = `ktv_lien_he.ma_ktv` hoặc email `nguoi_tao`; ≤ 200 dòng; `qua_han` = `quaHanGiaiDoanTraHang('Cho kho xac nhan', moc)`; `qua_10_ngay` = `traHangTuHuySql`), `GET /ly-do-cham`.
 - `POST /tra-hang/:maThung/kho-xac-nhan` + `actor_email`: `taiAppUserTheoEmail` → `c.set("user")` → `applyTraHangLog(c, id, "duyet", ghi_chu, ly_do_cham_id, so_luong_thuc_nhan)` → `bumpVersions`. Lỗi trả nguyên mã của `applyTraHangLog` (FORBIDDEN_ROLE, MISSING_LY_DO_CHAM, SO_LUONG_KHONG_HOP_LE, STATE_CHANGED…). Đường cũ (không `actor_email`, tự tạo user placeholder) giữ cho khovan bản cũ.
 - `applyTraHangLog` thêm `export` (traHang.ts), không đổi logic.
+
+## Giao diện mới phong cách Apple — demo bật bằng `?gd=moi` (08/12/2026) — v1.603
+
+- Nguyên văn: "tạo demo chuyển toàn toàn bộ giao diện app sang giao diện mới theo skill apple hiện có. đảm bảo 100% chức năng hiện tại phải có đủ trên giao diện mới.
+  ap dụng chuẩn theo các chức năng hiện có để xây dựng bản demo. ko tự đoán" + "có thể từ bản demo áp dụng nhanh sang luôn".
+- Quyết định: demo chạy TRONG app thật (không dựng HTML dữ liệu giả) → đủ chức năng, áp dụng = đổi 1 dòng. Skill: `giao-dien-apple` + `khung-giao-dien-3t`
+  (không chép `kit/gd/demo.css` vì CSS đó là màu vàng EO Mua hàng + đặt `:root` toàn cục — tự viết `gd/apple.css` dưới `html.gd-moi`).
+- File: `frontend/src/gd/cheDo.ts` (`GD_MOI`, `doiCheDoGd`, `MAC_DINH=false`, khoá localStorage `gd_moi`), `gd/KhungApple.tsx`, `gd/apple.css`; `App.tsx` tách
+  `bannerTren` / `noiDungModule` / `toanCuc` dùng chung 2 khung; `main.tsx` import `gd/cheDo` + `gd/apple.css`.
+- Khung máy tính (≥ 768px, cùng ngưỡng `useIsMobile`): cột 1 76px gradient `#2466E4 → #1285E7` (màu icon app), icon `components/ui/Icon`, logo `/icon-192.png`,
+  nhãn ngắn `NHAN_NGAN`; cột 2 232px kính mờ chứa ô slot menu giai đoạn (`SLOT_CUA`: trang-chu / thieu-lk / dat-mua-lk → `don`, phieu-xuat → `pxk`, tra-hang → `tra`),
+  tự ẩn khi slot rỗng (`:has`), « / » nhớ `gd_c2_an`; thanh trên: tiêu đề + `headerExtra` (1 dòng, ô `.o-tim` co lại, cuộn ngang trong) + ô Ctrl K + chuông + ngôn ngữ + avatar.
+- Điện thoại: thanh ứng dụng gradient + chuông + ⊞ → tấm đáy (TopBarActions + ngôn ngữ, lưới icon 4 cột có số, InstallAppButton, Về giao diện cũ, phiên bản); tấm đăng ký `pushOverlayClose`.
+  Không còn BottomTabBar trong giao diện mới.
+- Token: đổi giá trị `--color-*`, alias `--ocean/--ink/--teal/--amber/--coral/--violet`, `--radius-*` (thẻ 20, nút 980), bóng, font hệ thống; KPI giữ nền pastel
+  (phản hồi 15/10/2026). Quy tắc thành phần chọn theo chuỗi class Tailwind (`[class*="rounded-[var(--radius-card)]"]`…) để không phải sửa từng component.
+- Chưa làm: `BangDemo` / ⧉ sao chép mã / thanh hành động đáy / lọc chọn nhiều thay `<select>` trong từng module — xem `docs/DEMO_GIAO_DIEN_APPLE.md`.

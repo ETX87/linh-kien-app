@@ -3369,5 +3369,18 @@ const tuDien: Record<string, string> = {
   "Xóa ô tìm": "Clear search",
   "{a} / {b} dòng": "{a} / {b} rows",
   "Đánh giá": "Rating",
+  "Chuyển mục": "Switch section",
+  "Menu chính": "Main menu",
+  "Menu phụ": "Sub menu",
+  "Mở cột menu": "Open menu column",
+  "Thu gọn cột (rộng chỗ cho bảng)": "Collapse column (more room for tables)",
+  "Tìm": "Search",
+  "Về giao diện cũ": "Back to old interface",
+  "Quỹ": "Fund",
+  "Tốc độ": "Speed",
+  "Vi phạm": "Violations",
+  "Luồng": "Flows",
+  "Người dùng": "Users",
+  "KPIs": "KPIs",
 };
 export default tuDien;
