@@ -34,6 +34,7 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
 
 1 bộ quyết định dùng chung cho tạo tay, import Excel, kiểm tra trước trên form, API đối tác:
 - **Chặn tạo**: đơn có tiền mà giá 0 (trừ LK cho phép giá 0đ); công nợ khi người nhận chưa có Mã MISA; TRỪ CÔNG NỢ thiếu tồn KTV.
+- Đơn TRỪ CÔNG NỢ chỉ đối chiếu tồn kho công nợ của KTV nhận hàng, không xét kho công ty (không chờ hàng, không ticket thiếu hàng); form tạo đơn không hiện số tồn kho công ty ("x123" / "hết hàng") cho dòng loại này.
 - LK đặc thù (loại đề xuất không bỏ qua TBP) → **Chờ TBP**; công nợ vượt trần → **Chờ GS duyệt** (nhập mã EO). GS, KTV "không có trần",
   LK B2B, HỖ TRỢ 0 ĐỒNG, trả góp TG12, đơn sửa chữa không xét trần.
 - Còn lại kiểm **tồn kho công ty theo khu vực của đơn** (FIFO theo thời gian tạo): đủ → tự duyệt + vào phiếu; thiếu + có tiền → **Chờ thanh toán**

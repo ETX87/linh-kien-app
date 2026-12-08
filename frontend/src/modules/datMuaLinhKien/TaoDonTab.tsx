@@ -12,7 +12,7 @@ import { useLocalStorageState } from "../../hooks/useLocalStorageState";
 import { fmtVND } from "../../types";
 import type { DatDonHangImportSummary, KiemTraDong, DonHangDraft } from "./types";
 import { YEU_CAU_HOA_DON_OPTIONS, CHINH_SACH_OPTIONS, YEU_CAU_HOA_DON_SHORT_LABELS } from "./constants";
-import { deriveLoaiDon, reqLabelClass, pickLdeQuick, ktvOptionLabel, formatLkLabel, ldeNhanh } from "./helpers";
+import { deriveLoaiDon, reqLabelClass, pickLdeQuick, ktvOptionLabel, formatLkLabel, ldeNhanh, laTruCongNo } from "./helpers";
 import { LinhKienPicker, ThayTheGoiY } from "./LinhKienPicker";
 import { MaYeuCauSuCoCheck } from "./MaYeuCauSuCoCheck";
 import { MaLadaCheck } from "./MaLadaCheck";
@@ -272,7 +272,8 @@ export function TaoDonTab({
                   <PhiDichVuInput form={form} d={d} idx={idx} />
                   {chuaCoGiaKtv && <CanhBaoChuaCoGiaKtv />}
                   {d.ma_lk.trim() && !lk?.combo && (
-                    <div className="mt-2"><ThayTheGoiY maLk={d.ma_lk.trim()} addToast={addToast} onChon={(ma) => updateDraft(idx, { ma_lk: ma })} khuVuc={form.kiemTra?.khu_vuc} /></div>
+                    // TRỪ CÔNG NỢ (v1.602): tru ton KTV, khong lien quan kho cong ty -> khong truyen khu vuc = khong hien chip "x123"/"hết hàng" (tranh hieu nham kho thieu hang).
+                    <div className="mt-2"><ThayTheGoiY maLk={d.ma_lk.trim()} addToast={addToast} onChon={(ma) => updateDraft(idx, { ma_lk: ma })} khuVuc={laTruCongNo(d.loai_de_xuat) ? null : form.kiemTra?.khu_vuc} /></div>
                   )}
                   {loaiDon === "tra_hang" && (
                     <div id="tdo-anh" className="mt-3">

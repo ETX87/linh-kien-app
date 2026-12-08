@@ -1107,3 +1107,11 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck frontend + backend, kiểm tra dịch (34 câu mới đủ EN/ID), `npm run build`. Chạy local (dữ liệu thử 8 dòng, đã xoá sau khi thử): tìm "ban phim" → 1/9;
   lọc ĐVT Sợi + Tuýp → 3/9; thêm Cuối kỳ ≥ 3 → 2/9, chip hiện "Cuối kỳ (≥ 3)"; Excel tải về đúng 2 dòng + 11 cột; 375px dạng thẻ, không tràn ngang.
 - **Đã lên bản thật** 07/12/2026 · v1.601 · commit `278b6b7`; `npm run deploy` (Version ID 6c2ae776). Bản thật trả APP_VERSION 1.601.
+
+## 08/12/2026 — v1.602: Form tạo đơn — dòng TRỪ CÔNG NỢ không hiện "hết hàng" theo kho công ty
+
+- Yêu cầu (nguyên văn): "logic đơn trừ công nợ là đơn không cần hàng tồn kho, sao vẫn thấy báo kho không có hàng và báo ktv khi lên đơn" → "Ừ, sửa luôn".
+- Tra cứu: máy duyệt đã đúng — TRỪ CÔNG NỢ chỉ đối chiếu tồn kho công nợ của KTV (`danhGiaPhieu`); 112 đơn từ 01/11 không đơn nào chờ hàng / chờ thanh toán.
+  Chỗ gây hiểu nhầm: chip "Có thể thay thế bằng" (`ThayTheGoiY`) hiện "x123" / "hết hàng" theo kho công ty cho MỌI dòng, kể cả TRỪ CÔNG NỢ.
+- Đã làm: `TaoDonTab.tsx` — dòng TRỪ CÔNG NỢ không truyền khu vực → chip không kèm số tồn kho công ty (gợi ý mã thay thế vẫn giữ). Chặn "tồn kho công nợ của KTV không đủ" giữ nguyên (luật đã chốt).
+- Kiểm thử: typecheck frontend, `npm run build`.
