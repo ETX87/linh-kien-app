@@ -43,6 +43,8 @@ import { DanhGiaThieuLk } from "./DanhGiaThieuLk";
 import { TachDonModal } from "./TachDon";
 import { HuyDonKhoi, YeuCauHuyChip } from "./YeuCauHuy";
 import { THB_TRANG_THAI, XemThieuHangBh } from "./ThieuHangBh";
+import { useLocServer } from "../../lib/useLocServer";
+import { NHOM_LK_LABEL, type NhomLk } from "../../lib/nhomLk";
 
 // v1.565 - cot / bo loc "Nguồn tiếp nhận" (ban sao NGUON_TLK_SQL backend routes/datMuaLinhKien.ts). Ticket "bh" = Thieu hang bao hanh (THB)
 // do app Bao hanh doi tra gui sang - xu ly o popup rieng (XemThieuHangBh), khong co nut nhanh / chon hang loat o danh sach.
@@ -491,8 +493,28 @@ export function ThieuLkTab({
 
   // GD4 (phan hoi Codex #17): phan trang server-side - truoc day tai het toan bo dong khop bo loc
   // roi tu slice o client, moi lan doi trang van doc lai het du lieu tu D1.
+  // v1.606: loc + sap xep kieu Excel tren tieu de (server, gop 2 nguon TLK + THB - backend GET /dat-mua-lk/thieu-lk ?cot=).
+  const locTl = useLocServer(
+    "/dat-mua-lk/thieu-lk",
+    {
+      trang_thai: filterTrangThai || undefined, ma_lk_tt: filterMaLk || undefined, du_hang: filterDuHang ? 1 : undefined, eo_ve_du: filterEoVeDu ? 1 : undefined,
+      q: debouncedQ || undefined, khu_vuc: khuVucParam || undefined, nguoi_nhan_hang: filterNguoiNhanHang || undefined, nguon: nguonParam || undefined,
+    },
+    {
+      linh_kien: "Linh kiện", nguon_tiep_nhan: "Nguồn tiếp nhận", ma_lk_tt: "Mã LK", nhom_lk: "Nhóm LK", loai: "Loại", nguoi_tao: "TN báo", ngay_tao: "Ngày báo",
+      ngay_du_kien_co_hang: "Ngày dự kiến có hàng", ngay_hang_ve_thuc_te: "Ngày hàng về", trang_thai: "Trạng thái", dat_don_hang_id: "Đơn hàng", ten_ly_do: "Lý do TN báo",
+    },
+    {
+      nguon_tiep_nhan: (v) => nguonOptions.find((o) => o.value === v)?.label ?? v,
+      ma_lk_tt: (v) => (v === "Cho xet duyet" ? t("Mã chờ xác nhận") : v ? t("Mã đã xác nhận") : t("Đơn BH")),
+      nhom_lk: (v) => (v ? t(NHOM_LK_LABEL[v as NhomLk] ?? v) : "—"),
+      trang_thai: (v) => trangThaiLabel(THIEU_LK_TRANG_THAI_OPTIONS, v),
+      nguoi_tao: (v) => formatNguoiDisplay(v, ktvDisplayMap),
+    },
+    () => setPage(1),
+  );
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["dat-mua-lk-thieu-lk", filterTrangThai, debouncedQ, khuVucParam, filterNguoiNhanHang, filterMaLk, filterDuHang, filterEoVeDu, nguonParam, page],
+    queryKey: ["dat-mua-lk-thieu-lk", filterTrangThai, debouncedQ, khuVucParam, filterNguoiNhanHang, filterMaLk, filterDuHang, filterEoVeDu, nguonParam, page, locTl.queryParams],
     queryFn: () =>
       api.get<{ rows: ThieuLkRow[]; total: number }>(
         "/dat-mua-lk/thieu-lk" +
@@ -506,6 +528,7 @@ export function ThieuLkTab({
             nguon: nguonParam || undefined,
             page,
             pageSize: 20,
+            ...locTl.queryParams,
           }),
       ),
   });
@@ -514,7 +537,7 @@ export function ThieuLkTab({
   // SUA 2026-09-28 (cot trang thai ben trai): gui CUNG bo loc voi danh sach (tru trang thai) de so moi muc = so dong
   // that khi bam vao. 1 truy van GROUP BY o server; chi tai lai khi doi khu vuc/nguoi nhan/tim kiem hoac sau thao tac.
   const { data: statusCountsData } = useQuery({
-    queryKey: ["dat-mua-lk-thieu-lk-status-counts", khuVucParam, filterNguoiNhanHang, debouncedQ, filterMaLk, filterTrangThai, filterDuHang, filterEoVeDu, nguonParam],
+    queryKey: ["dat-mua-lk-thieu-lk-status-counts", khuVucParam, filterNguoiNhanHang, debouncedQ, filterMaLk, filterTrangThai, filterDuHang, filterEoVeDu, nguonParam, locTl.queryParams.cf],
     queryFn: () =>
       api.get<{ counts: Record<string, number>; ma_lk?: { cho: number; da: number }; du_hang?: number; eo_ve_du?: number }>(
         "/dat-mua-lk/thieu-lk-status-counts" +
@@ -522,6 +545,7 @@ export function ThieuLkTab({
             khu_vuc: khuVucParam || undefined, nguoi_nhan_hang: filterNguoiNhanHang || undefined, q: debouncedQ || undefined,
             ma_lk_tt: filterMaLk || undefined, trang_thai: filterTrangThai || undefined, du_hang: filterDuHang ? 1 : undefined, eo_ve_du: filterEoVeDu ? 1 : undefined,
             nguon: nguonParam || undefined,
+            cf: locTl.queryParams.cf,
           }),
       ),
   });
@@ -543,6 +567,7 @@ export function ThieuLkTab({
             khu_vuc: khuVucParam || undefined,
             nguoi_nhan_hang: filterNguoiNhanHang || undefined,
             nguon: nguonParam || undefined,
+            ...locTl.queryParams,
           }),
       );
       await exportRowsToExcel(doiNguoiThanhTen(res.rows, personDir), "thieu_lk_chi_tiet.xlsx", "Thiếu LK");
@@ -752,6 +777,7 @@ export function ThieuLkTab({
           {t("EO báo đã về ({n})", { n: statusCountsData?.eo_ve_du ?? 0 })}
         </button>
       </div>
+      {locTl.thanh}
       <ActiveFiltersBar
         chips={[
           ...(khuVucParam ? [{ label: t("Khu vực: {a}", { a: [...filterKhuVuc].map((ma) => khuVucOptions.find((o) => o.value === ma)?.label ?? ma).join(", ") }), onClear: () => setFilterKhuVuc(new Set()) }] : []),
@@ -814,6 +840,7 @@ export function ThieuLkTab({
           (PaginatedTable) sang danh sach NHOM THEO KTV + nut hanh dong dang ICON, dung KIEN TRUC
           giong het DonHangGroupedList (xem ThieuLkGroupedList duoi day) thay vi tu xay 1 kieu rieng. */}
       <ThieuLkGroupedList
+        locTl={locTl}
         rows={data?.rows ?? []}
         isLoading={isLoading}
         isError={isError}
@@ -867,7 +894,7 @@ export function ThieuLkTab({
 // nhan nhom.
 function ThieuLkGroupedList({
   rows, isLoading, isError, page, pageSize, total, onPageChange, onDetail, ktvDisplayMap,
-  nextStates, onGiaiTrinh, onQuickAction, quickActionPending, selected, toggleSelectOne, rowsCoTheChon, columnSettingsSlot,
+  nextStates, onGiaiTrinh, onQuickAction, quickActionPending, selected, toggleSelectOne, rowsCoTheChon, columnSettingsSlot, locTl,
   filterTrangThai, onXemTatCa,
 }: {
   filterTrangThai: string;
@@ -892,6 +919,8 @@ function ThieuLkGroupedList({
   // DonHangGroupedList/DonCuaToiTab.tsx) - null khi bang loc dang an (showFilters=false o component
   // cha), portal tu khong render gi ca.
   columnSettingsSlot: HTMLDivElement | null;
+  /** v1.606: nut loc / sap xep tren tieu de cot (server) - tu ThieuLkTab (useLocServer). */
+  locTl: { nut: (k: string) => import("react").ReactNode };
 }) {
   // Icon rieng cho tung trang thai dich (thay the nhan chu "Kho đã tiếp nhận…"/"Hủy bỏ"... o dang
   // PaginatedTable cu) - giu title/aria-label bang dung actionLabel() de khong mat thong tin cho
@@ -926,7 +955,7 @@ function ThieuLkGroupedList({
         ]
       : []),
     {
-      key: "linh_kien", header: t("Linh kiện"),
+      key: "linh_kien", filter: locTl.nut("linh_kien"), header: t("Linh kiện"),
       // SUA BUG GIAO DIEN (phan hoi 2026-09-12, kem anh chup ma LK lap 2 lan trong cung 1 dong don) -
       // truoc day hien ma_lk RIENG 1 dong tren, gay lap voi ten_lk_snapshot da TU chua san ma trong
       // chuoi - gop ve DUNG 1 dong bang formatLkLabel() (dong bo voi LinhKienPicker.tsx).
@@ -938,13 +967,13 @@ function ThieuLkGroupedList({
         </div>
       ),
     },
-    { key: "nguon_tiep_nhan", header: t("Nguồn tiếp nhận"), render: (r) => <NguonTiepNhanBadge r={r} /> },
-    { key: "ma_lk_tt", header: t("Mã LK"), render: (r) => (r.loai_ticket === "bh" ? <span className="text-[var(--ink-400)]">—</span> : <MaLkXacNhanBadge tt={r.lk_trang_thai_ma} />) },
+    { key: "nguon_tiep_nhan", filter: locTl.nut("nguon_tiep_nhan"), header: t("Nguồn tiếp nhận"), render: (r) => <NguonTiepNhanBadge r={r} /> },
+    { key: "ma_lk_tt", filter: locTl.nut("ma_lk_tt"), header: t("Mã LK"), render: (r) => (r.loai_ticket === "bh" ? <span className="text-[var(--ink-400)]">—</span> : <MaLkXacNhanBadge tt={r.lk_trang_thai_ma} />) },
     // Nhom LK Karofi / B2B (2026-10-16, migration 0088) - Kho duoc gan 1 nhom chi thay ticket cua nhom do.
-    { key: "nhom_lk", header: t("Nhóm LK"), render: (r) => <NhomLkBadge value={r.lk_nhom_lk} /> },
+    { key: "nhom_lk", filter: locTl.nut("nhom_lk"), header: t("Nhóm LK"), render: (r) => <NhomLkBadge value={r.lk_nhom_lk} /> },
     { key: "kho_du_hang", header: t("Kho công ty"), render: (r) => (r.eo_ve_du || r.kho_du_hang || r.kho_mot_phan ? <span className="inline-flex flex-wrap gap-1"><EoVeDuBadge raw={r.eo_ve_du} trangThai={r.trang_thai} />{r.kho_du_hang ? <KhoDuHangBadge du={r.kho_du_hang} /> : <KhoMotPhanBadge co={r.kho_mot_phan} sl={r.so_luong_de_xuat} />}</span> : <span className="text-[var(--ink-400)]">—</span>) },
     {
-      key: "loai", header: t("Loại"),
+      key: "loai", filter: locTl.nut("loai"), header: t("Loại"),
       render: (r) =>
         r.loai_ticket === "bh" ? (
           <span className="whitespace-nowrap text-xs" title={t("Đơn bảo hành {a}", { a: r.dat_don_hang_id })}>
@@ -955,13 +984,13 @@ function ThieuLkGroupedList({
         ),
     },
     { key: "loai_chiet_khau", header: t("Loại chiết khấu"), render: (r) => <LoaiChietKhauText id={r.loai_chiet_khau_id} thuCong={r.loai_chiet_khau_thu_cong} /> },
-    { key: "nguoi_tao", header: t("TN báo"), render: (r) => (r.loai_ticket === "bh" ? (r.nguoi_tao ?? t("App Bảo hành đổi trả")) : formatNguoiDisplay(r.nguoi_tao, ktvDisplayMap)) },
-    { key: "ngay_tao", header: t("Ngày báo"), render: (r) => fmtDateTime(r.ngay_tao) },
+    { key: "nguoi_tao", filter: locTl.nut("nguoi_tao"), header: t("TN báo"), render: (r) => (r.loai_ticket === "bh" ? (r.nguoi_tao ?? t("App Bảo hành đổi trả")) : formatNguoiDisplay(r.nguoi_tao, ktvDisplayMap)) },
+    { key: "ngay_tao", filter: locTl.nut("ngay_tao"), header: t("Ngày báo"), render: (r) => fmtDateTime(r.ngay_tao) },
     // fmtDate: truoc day in thang chuoi ISO "2026-10-05" (lech dinh dang dd/mm/yyyy cua moi cot ngay khac).
-    { key: "ngay_du_kien_co_hang", header: t("Ngày dự kiến có hàng"), render: (r) => fmtDate(r.ngay_du_kien_co_hang) },
-    { key: "ngay_hang_ve_thuc_te", header: t("Ngày hàng về"), render: (r) => fmtDate(r.ngay_hang_ve_thuc_te) },
+    { key: "ngay_du_kien_co_hang", filter: locTl.nut("ngay_du_kien_co_hang"), header: t("Ngày dự kiến có hàng"), render: (r) => fmtDate(r.ngay_du_kien_co_hang) },
+    { key: "ngay_hang_ve_thuc_te", filter: locTl.nut("ngay_hang_ve_thuc_te"), header: t("Ngày hàng về"), render: (r) => fmtDate(r.ngay_hang_ve_thuc_te) },
     {
-      key: "trang_thai", header: t("Trạng thái"),
+      key: "trang_thai", filter: locTl.nut("trang_thai"), header: t("Trạng thái"),
       render: (r) => (
         <div className="flex flex-col gap-0.5 items-start">
           <TrangThaiDong r={r} />
@@ -1000,8 +1029,8 @@ function ThieuLkGroupedList({
     },
   ];
   const optionalCols: Column<ThieuLkRow>[] = [
-    { key: "dat_don_hang_id", header: t("Đơn hàng"), render: (r) => <span className="font-mono text-xs">{r.dat_don_hang_id}</span> },
-    { key: "ten_ly_do", header: t("Lý do TN báo"), render: (r) => r.ten_ly_do ?? "—" },
+    { key: "dat_don_hang_id", filter: locTl.nut("dat_don_hang_id"), header: t("Đơn hàng"), render: (r) => <span className="font-mono text-xs">{r.dat_don_hang_id}</span> },
+    { key: "ten_ly_do", filter: locTl.nut("ten_ly_do"), header: t("Lý do TN báo"), render: (r) => r.ten_ly_do ?? "—" },
   ];
   const {
     effectiveColumns, toggleableColumns, resolvedOrder, colWidths,

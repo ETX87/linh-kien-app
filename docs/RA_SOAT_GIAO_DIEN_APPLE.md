@@ -120,3 +120,8 @@ Giữ không lọc (có lý do):
 - Bảng con trong từng thẻ nhóm Linh kiện thay thế (2–5 mã / nhóm; tìm theo mã / tên nhóm ở thanh trên), bảng phụ trong khối "Đơn tồn theo KTV" của Trang chủ (có "Xem danh sách →").
 
 Còn lại: đổi emoji trên nút sang icon nét (C8); điện thoại: bảng Báo cáo tốc độ / BC KPIs chuyển thành thẻ; cột số ở bảng server lọc theo danh sách giá trị (chưa có khoảng Từ – Đến).
+
+## 9. Cập nhật v1.606 — danh sách Thiếu hàng
+
+Danh sách Thiếu hàng (gộp TLK + THB) đã có lọc + sắp xếp trên 12 tiêu đề cột, lọc ở cả 2 nguồn; số đếm trạng thái cột 2 và file tải theo bộ lọc cột.
+Chưa lọc: cột "Kho công ty" (tính trong bộ nhớ theo tồn kho) và "Loại chiết khấu".

@@ -5883,6 +5883,48 @@ function thbSangDongTlk(r: ThbRow): Record<string, unknown> {
   };
 }
 
+// ---- Loc / sap xep kieu Excel tren tieu de cho danh sach Thieu hang (v1.606) ----
+// Danh sach GOP 2 nguon: ticket TLK (thieu_lk tlk LEFT JOIN dat_don_hang ddh) + ticket bao hanh THB (thieu_hang_bh, tron trong bo nho).
+// Moi cot khai bao bieu thuc cho CA 2 nguon (cung khoa) -> loc ap o ca 2 truy van; ?cot= tra gia tri gop (cong so dong 2 nguon);
+// cs/cd: moi nguon tra kem gia tri sap (__sx), tron chung trong bo nho theo gia tri do.
+const TLK_COT_LOC: Record<string, CotLoc> = {
+  linh_kien: { kieu: "don", expr: "ddh.ma_lk" },
+  nguon_tiep_nhan: { kieu: "don", expr: NGUON_TLK_SQL },
+  ma_lk_tt: { kieu: "don", expr: LK_TRANG_THAI_MA_SQL },
+  nhom_lk: { kieu: "don", expr: LK_NHOM_SQL },
+  loai: { kieu: "don", expr: "COALESCE(ddh.loai_de_xuat, ddh.loai_don)" },
+  nguoi_tao: { kieu: "don", expr: "tlk.nguoi_tao", sortExpr: tenNguoiSql("tlk.nguoi_tao") },
+  ngay_tao: { kieu: "don", expr: "substr(tlk.ngay_tao, 1, 10)", sortExpr: "tlk.ngay_tao" },
+  ngay_du_kien_co_hang: { kieu: "don", expr: "tlk.ngay_du_kien_co_hang" },
+  ngay_hang_ve_thuc_te: { kieu: "don", expr: "tlk.ngay_hang_ve_thuc_te" },
+  trang_thai: { kieu: "don", expr: latestThieuLkStatusExpr("tlk.id") },
+  dat_don_hang_id: { kieu: "don", expr: "tlk.dat_don_hang_id" },
+  ten_ly_do: { kieu: "don", expr: "(SELECT sx.ten_ly_do FROM settings_ly_do_cham sx WHERE sx.id = tlk.ly_do_cham_id)" },
+};
+const THB_COT_LOC: Record<string, CotLoc> = {
+  linh_kien: { kieu: "don", expr: "ma_lk" },
+  nguon_tiep_nhan: { kieu: "don", expr: "'bh'" },
+  ma_lk_tt: { kieu: "don", expr: "''" },
+  nhom_lk: { kieu: "don", expr: "(SELECT lkn.nhom_lk FROM linh_kien lkn WHERE lkn.ma_linh_kien = thieu_hang_bh.ma_lk)" },
+  loai: { kieu: "don", expr: "'Đơn BH'" },
+  nguoi_tao: { kieu: "don", expr: "nguoi_bao", sortExpr: "COALESCE(nguoi_bao, '')" },
+  ngay_tao: { kieu: "don", expr: "substr(ngay_tao, 1, 10)", sortExpr: "ngay_tao" },
+  ngay_du_kien_co_hang: { kieu: "don", expr: "ngay_du_kien" },
+  ngay_hang_ve_thuc_te: { kieu: "don", expr: "CASE WHEN trang_thai = 'Kho xac nhan hang da ve' THEN substr(ngay_cap_nhat, 1, 10) END" },
+  trang_thai: { kieu: "don", expr: THB_TT_GOP_SQL },
+  dat_don_hang_id: { kieu: "don", expr: "nguon_id" },
+  ten_ly_do: { kieu: "don", expr: "ly_do" },
+};
+/** Bieu thuc sap xep (khong kem chieu) cua cot - dung chon gia tri __sx de tron 2 nguon. */
+function bieuThucSapXep(defs: Record<string, CotLoc>, cot: string | undefined): string | null {
+  const x = sqlSapXep(defs, cot, "asc");
+  return x ? x.replace(/ ASC$/, "") : null;
+}
+function locCotThieuLk(c: Context<{ Bindings: Env }>, boQuaCot?: string) {
+  const cf = docLocCot(c.req.query("cf"), TLK_COT_LOC);
+  return { tlk: sqlLocCot(TLK_COT_LOC, cf, boQuaCot), thb: sqlLocCot(THB_COT_LOC, cf, boQuaCot) };
+}
+
 datMuaLinhKien.get("/thieu-lk", async (c) => {
   // "khu_vuc" (them 2026-08-31, dong bo voi GET /don-hang - xem CLAUDE.md muc kiem tra toan he
   // thong) - ddh da duoc LEFT JOIN san o ca 2 query duoi nen dung lai duoc dung dieu kien.
@@ -5899,9 +5941,27 @@ datMuaLinhKien.get("/thieu-lk", async (c) => {
   const pageSize = Math.min(1000, Math.max(1, (Math.trunc(Number(c.req.query("pageSize"))) || 20)));
   const offset = (page - 1) * pageSize;
 
-  const { whereSql, binds } = await thieuLkListWhere(c);
+  const goc = await thieuLkListWhere(c);
   // v1.565: ticket THB gop chung danh sach - lay du (offset + pageSize) dong moi ben, tron theo ngay bao giam dan roi cat trang.
-  const thb = thbGopWhere(c);
+  const thbGoc = thbGopWhere(c);
+  // v1.606: loc cot (cf) ap CA 2 nguon; ?cot= -> tra gia tri gop cua cot do (bo qua bo loc cua chinh cot).
+  const cotGt = c.req.query("cot") || undefined;
+  const lcTl = locCotThieuLk(c, cotGt);
+  const whereSql = goc.whereSql + lcTl.tlk.sql;
+  const binds = [...goc.binds, ...lcTl.tlk.binds];
+  const thb = thbGoc ? { whereSql: thbGoc.whereSql + lcTl.thb.sql, binds: [...thbGoc.binds, ...lcTl.thb.binds] } : null;
+  if (cotGt) {
+    if (!Object.hasOwn(TLK_COT_LOC, cotGt)) return c.json({ error: "COT_KHONG_HOP_LE" }, 400);
+    const a = await giaTriCot(c.env.DB, TLK_COT_LOC[cotGt], "FROM thieu_lk tlk LEFT JOIN dat_don_hang ddh ON ddh.id = tlk.dat_don_hang_id", "tlk.id", whereSql, binds);
+    const b = thb ? await giaTriCot(c.env.DB, THB_COT_LOC[cotGt], "FROM thieu_hang_bh", "id", thb.whereSql, thb.binds) : [];
+    const gop = new Map<string, number>();
+    for (const r of [...a, ...b]) gop.set(r.v, (gop.get(r.v) ?? 0) + r.n);
+    return c.json({ rows: [...gop].map(([v, n]) => ({ v, n })).sort((x, y) => y.n - x.n) });
+  }
+  const cs = c.req.query("cs");
+  const sxTlk = bieuThucSapXep(TLK_COT_LOC, cs);
+  const sxThb = bieuThucSapXep(THB_COT_LOC, cs);
+  const sxGiam = c.req.query("cd") === "desc";
 
   // SUA 2026-08-21: count query gio can JOIN ddh giong query chinh ben duoi vi whereSql (nhanh "q")
   // co the tham chieu ddh.ma_lk/ddh.ten_lk_snapshot - truoc do count khong JOIN vi whereSql chua bao
@@ -5923,11 +5983,11 @@ datMuaLinhKien.get("/thieu-lk", async (c) => {
   const queryStartedAt = Date.now();
   const { results } = await c.env.DB.prepare(
     `SELECT tlk.*, sldc.ten_ly_do, ddh.ma_lk, ddh.ten_lk_snapshot, ddh.uu_tien, ddh.khieu_nai as ddh_khieu_nai, (SELECT y.bo_phan FROM yeu_cau_huy_don y WHERE y.dat_don_hang_id = ddh.id AND y.trang_thai = 'Cho dong y') as ddh_yeu_cau_huy, ddh.nguoi_nhan_hang, ddh.loai_don, ddh.loai_de_xuat, ddh.nguoi_tao as ddh_nguoi_tao, ddh.loai_chiet_khau_id, ddh.loai_chiet_khau_thu_cong, ddh.so_luong_de_xuat, ${latestThieuLkStatusExpr("tlk.id")} as trang_thai,
-       ${LK_TRANG_THAI_MA_SQL} as lk_trang_thai_ma, ${LK_NHOM_SQL} as lk_nhom_lk, ${NGUON_TLK_SQL} as nguon_tiep_nhan
+       ${LK_TRANG_THAI_MA_SQL} as lk_trang_thai_ma, ${LK_NHOM_SQL} as lk_nhom_lk, ${NGUON_TLK_SQL} as nguon_tiep_nhan${sxTlk ? `, ${sxTlk} AS __sx` : ""}
      FROM thieu_lk tlk
      LEFT JOIN settings_ly_do_cham sldc ON sldc.id = tlk.ly_do_cham_id
      LEFT JOIN dat_don_hang ddh ON ddh.id = tlk.dat_don_hang_id
-     WHERE ${whereSql} ORDER BY tlk.ngay_tao DESC
+     WHERE ${whereSql} ORDER BY ${sxTlk ? `${sxTlk} ${sxGiam ? "DESC" : "ASC"}, ` : ""}tlk.ngay_tao DESC
      ${pageParam ? (thb ? "LIMIT ?" : "LIMIT ? OFFSET ?") : ""}`,
   )
     .bind(...binds, ...(pageParam ? (thb ? [offset + pageSize] : [pageSize, offset]) : []))
@@ -5948,11 +6008,20 @@ datMuaLinhKien.get("/thieu-lk", async (c) => {
   if (!thb) return c.json({ rows, page, pageSize, total: countRow?.total ?? 0 });
   const [thbDem, thbDs] = await Promise.all([
     c.env.DB.prepare(`SELECT COUNT(*) AS n FROM thieu_hang_bh WHERE ${thb.whereSql}`).bind(...thb.binds).first<{ n: number }>(),
-    c.env.DB.prepare(`SELECT * FROM thieu_hang_bh WHERE ${thb.whereSql} ORDER BY ngay_tao DESC, id DESC ${pageParam ? "LIMIT ?" : ""}`)
+    c.env.DB.prepare(`SELECT *${sxThb ? `, ${sxThb} AS __sx` : ""} FROM thieu_hang_bh WHERE ${thb.whereSql} ORDER BY ${sxThb ? `${sxThb} ${sxGiam ? "DESC" : "ASC"}, ` : ""}ngay_tao DESC, id DESC ${pageParam ? "LIMIT ?" : ""}`)
       .bind(...thb.binds, ...(pageParam ? [offset + pageSize] : []))
       .all<ThbRow>(),
   ]);
-  const tron: Record<string, unknown>[] = [...(rows as Record<string, unknown>[]), ...thbDs.results.map(thbSangDongTlk)].sort((a, b) => String(b.ngay_tao ?? "").localeCompare(String(a.ngay_tao ?? "")));
+  // Tron 2 nguon: co cot sap xep (cs) -> theo gia tri __sx cua cot do (chuoi so so sanh theo so), bang nhau thi ngay bao moi truoc.
+  const soSanhSx = (a: Record<string, unknown>, b: Record<string, unknown>) => {
+    const x = a.__sx, y = b.__sx;
+    const kq = typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""), "vi", { numeric: true });
+    return sxGiam ? -kq : kq;
+  };
+  const tron: Record<string, unknown>[] = [
+    ...(rows as Record<string, unknown>[]),
+    ...thbDs.results.map((r): Record<string, unknown> => ({ ...thbSangDongTlk(r), __sx: (r as unknown as Record<string, unknown>).__sx })),
+  ].sort((a, b) => (cs && sxTlk ? soSanhSx(a, b) : 0) || String(b.ngay_tao ?? "").localeCompare(String(a.ngay_tao ?? "")));
   return c.json({
     rows: pageParam ? tron.slice(offset, offset + pageSize) : tron,
     page,
@@ -5967,7 +6036,11 @@ datMuaLinhKien.get("/thieu-lk", async (c) => {
 datMuaLinhKien.get("/thieu-lk-status-counts", async (c) => {
   // SUA 2026-09-28: nhan CUNG bo loc voi danh sach (khu_vuc/nguoi_nhan_hang/q) - so o cot trang thai = so dong that.
   // Cung dieu kien voi danh sach (tru trang thai) - xem thieuLkListWhere().
-  const { whereSql, binds } = await thieuLkListWhere(c, true);
+  const gocDem = await thieuLkListWhere(c, true);
+  // v1.606: so dem theo trang thai cung ap bo loc cot (cf) - so tren cot trang thai = so dong that khi bam.
+  const lcDem = locCotThieuLk(c, "trang_thai");
+  const whereSql = gocDem.whereSql + lcDem.tlk.sql;
+  const binds = [...gocDem.binds, ...lcDem.tlk.binds];
   // 1 truy van GROUP BY duy nhat (2026-09-28, tiet kiem D1 - truoc day them 1 COUNT(*) rieng quet lai cung tap
   // dong); tong "" = cong cac nhom. Cot trang thai ben trai man Thieu LK doc so tu CHINH endpoint nay.
   const { results } = await c.env.DB.prepare(
@@ -5982,7 +6055,8 @@ datMuaLinhKien.get("/thieu-lk-status-counts", async (c) => {
   const viec = thieuLkTrangThaiViec(c);
   counts[THIEU_LK_VIEC] = viec.reduce((s, t) => s + (counts[t] ?? 0), 0);
   // v1.565: cong ticket THB (gop chung danh sach) vao so dem tung trang thai + "Cần xử lý" (theo viec THB cua nguoi xem).
-  const thb = thbGopWhere(c, true);
+  const thbDemGoc = thbGopWhere(c, true);
+  const thb = thbDemGoc ? { whereSql: thbDemGoc.whereSql + lcDem.thb.sql, binds: [...thbDemGoc.binds, ...lcDem.thb.binds] } : null;
   if (thb) {
     const { results: thbDem } = await c.env.DB.prepare(
       `SELECT ${THB_TT_GOP_SQL} AS tt, SUM(CASE WHEN trang_thai IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END) AS viec, COUNT(*) AS n

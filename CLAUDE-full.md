@@ -1979,3 +1979,10 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   Sắp xếp `cs/cd` đặt TRƯỚC thứ tự mặc định cũ (giữ thứ tự cũ làm khoá phụ). Cột tiền / số lọc theo danh sách giá trị (server chưa hỗ trợ khoảng Từ – Đến).
 - Client `useLocClient`: Số dư quỹ, Cài đặt 4 bảng, Vi phạm 3 bảng, Combo, BC KPIs danh sách bản chụp (thay sắp xếp 4 cột cũ), Báo cáo tốc độ xếp hạng giai đoạn, GS phụ trách.
 - Ngoại lệ giữ: Thiếu hàng (gộp TLK + THB trong bộ nhớ — cần lọc trên cả 2 nguồn), pivot BC KPIs, tổng quan Báo cáo tốc độ, bảng con Linh kiện thay thế, bảng phụ Trang chủ.
+
+## Lọc cột danh sách Thiếu hàng gộp 2 nguồn (09/12/2026) — v1.606
+
+- Nguyên văn: "Làm Thiếu hàng". Backend `routes/datMuaLinhKien.ts`: `TLK_COT_LOC` / `THB_COT_LOC` (cùng khoá), `locCotThieuLk(c, boQua)`, `bieuThucSapXep()`.
+  GET `/thieu-lk`: `?cot=` → `giaTriCot` 2 nguồn gộp Map cộng `n`; có `cs` → SELECT thêm `__sx` + ORDER BY ở cả 2 truy vấn, trộn bộ nhớ so `__sx` (số / localeCompare numeric),
+  bằng nhau thì ngày báo mới trước. `/thieu-lk-status-counts` áp `cf` (bỏ qua cột trang_thai). Frontend `ThieuLkTab` `useLocServer("/dat-mua-lk/thieu-lk")`, truyền
+  `locTl` xuống `ThieuLkGroupedList` (cột khai báo ở đó), gửi `cf` cho số đếm + tải danh sách. Nhóm theo KTV giữ nguyên (thứ tự nhóm theo dòng đầu sau sắp xếp).

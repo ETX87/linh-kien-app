@@ -1159,3 +1159,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck frontend + backend; local: lọc "Vai trò" bảng KTV (27 → 13 dòng đúng KTV), lọc "Kết quả" Khoản chuyển tiền (giá trị server cộng đúng 10 dòng, chọn "Đã hủy" → 4 dòng);
   đo lại mọi màn: bấm thử 1 nút lọc mỗi bảng.
 - **Đã lên bản thật** 09/12/2026 13:35 · v1.605 · commit `f1e27bb`; `npm run deploy` (Version ID 1d4c9168). Không có migration.
+
+## 09/12/2026 — v1.606: Lọc + sắp xếp trên tiêu đề cột cho danh sách Thiếu hàng (gộp TLK + THB)
+
+- Yêu cầu (nguyên văn): "Làm Thiếu hàng".
+- Đã làm: `GET /dat-mua-lk/thieu-lk` nhận `cf` / `cs` / `cd` và `?cot=`; mỗi cột khai báo biểu thức cho CẢ 2 nguồn (`TLK_COT_LOC` trên thieu_lk + đơn gốc,
+  `THB_COT_LOC` trên thieu_hang_bh); danh sách giá trị = gộp 2 nguồn, cộng số dòng; sắp xếp: mỗi nguồn trả kèm `__sx`, trộn chung trong bộ nhớ theo giá trị đó.
+  Số đếm cột trạng thái (`/thieu-lk-status-counts`) và file "Tải Excel" cũng theo bộ lọc cột. 12 cột: Linh kiện, Nguồn tiếp nhận, Mã LK, Nhóm LK, Loại, TN báo, Ngày báo,
+  Ngày dự kiến có hàng, Ngày hàng về, Trạng thái, Đơn hàng, Lý do TN báo (cột "Kho công ty" / "Loại chiết khấu" tính trong bộ nhớ — chưa lọc).
+- Kiểm thử: typecheck frontend + backend; local: giá trị "Nguồn" API đối tác 42 + App đặt LK 34 = 76 (khớp "Tất cả"); chọn "API đối tác" → cột trạng thái "Tất cả" 42,
+  mọi dòng đúng nguồn; sắp "Ngày báo" A→Z đúng tăng dần; gọi đủ 12 cột (giá trị + sắp xếp) đều 200; biểu thức THB chạy hợp lệ trên DB local (local chưa có ticket THB
+  nên chưa thử trộn 2 nguồn bằng dữ liệu thật).
