@@ -1180,4 +1180,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Bảng lỗi + cách sửa: `docs/RA_SOAT_GIAO_DIEN_APPLE.md` mục 10.
 - Kiểm thử: typecheck + build; đo mọi màn ở 1920 / 1440 / 1366 / 1280 / 1024 / 800 / 768 / 360 px (tràn trang, phần khuất không có nút cuộn, chữ bị cắt, số cột bảng).
 - Còn dở: bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn cuộn ngang; chưa thử trên máy thật.
-
+- **Đã lên bản thật** 09/12/2026 14:45 · v1.607 · commit `15482e8`; `npm run deploy` (Version ID d6d49ef3). Không có migration.
