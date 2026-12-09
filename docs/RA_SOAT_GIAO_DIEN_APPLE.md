@@ -146,7 +146,7 @@ Còn lại: bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn l
 - Tab cấp 2 chuyển từ thanh trên vào cột 2 (lõm dưới mục cấp 1 đang chọn) — theo yêu cầu chủ hệ thống.
 - Sửa tấm Thông báo chỉ hiện phần đầu (Drawer vẽ ra `<body>`).
 
-## 12. Rà soát lần 2 — 100% màn so với skill Apple (10/12/2026, v1.609)
+## 12. Rà soát lần 2 — 100% màn so với skill Apple (09/12/2026, v1.609)
 
 Yêu cầu: *"rà soát lại sao giao diện vẫn có chỗ kiểu này, chỗ kiểu khác. hãy rà lại 100% giao diện hiện tại. so sánh với skill apple => phân tích vấn đề còn tồn đọng => đưa phương án"*.
 

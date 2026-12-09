@@ -1191,7 +1191,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 
 - **Đã lên bản thật** 09/12/2026 16:56 · v1.608 · commit `e448268`; `npm run deploy` (Version ID 8524de48). Không có migration.
 
-## 10/12/2026 — v1.609: Số đếm một kiểu viên đỏ + rà soát 100% giao diện so với skill Apple
+## 09/12/2026 — v1.609: Số đếm một kiểu viên đỏ + rà soát 100% giao diện so với skill Apple
 
 - Yêu cầu (nguyên văn): "1. chuyển về chung 1 dạng giao diện đếm màu đỏ 2. rà soát lại sao giao diện vẫn có chỗ kiểu này, chỗ kiểu khác. hãy rà lại 100% giao diện hiện tại. so sánh với skill apple => phân tích vấn đề còn tồn đọng => đưa phương án".
 - Đã làm: số đếm cột 2 / tab / menu trạng thái về viên đỏ (ẩn 0) ở Thiếu hàng (menu trạng thái + nút lọc nhanh Mã LK), KTV báo nhận thiếu, Hạn mức dự trữ, Công nợ đối tác, Nộp tiền, Hoàn tiền.
