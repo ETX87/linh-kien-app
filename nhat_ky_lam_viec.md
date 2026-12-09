@@ -1199,3 +1199,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck + build; local: Thiếu hàng menu trạng thái + 4 nút lọc nhanh hiện viên đỏ, số 0 ẩn; KTV báo nhận thiếu / Hạn mức không còn "(0)".
 - Còn dở: các đợt 1–6 của phương án chờ anh chốt; 2 câu cần chốt (bảng con không lọc, tiêu đề cột viết hoa).
 
+- **Đã lên bản thật** 09/12/2026 17:15 · v1.609 · commit `78c745c`; `npm run deploy` (Version ID 7307b576). Không có migration.
