@@ -24,6 +24,8 @@ import { Money } from "../components/ui/Money";
 import { ImportCongNoMisaModal } from "./ImportCongNoMisaModal";
 import { LenDay, LenTren } from "../gd/oDich";
 import { ChonNhieu } from "./datMuaLinhKien/SharedUi";
+import { useLocServer } from "../lib/useLocServer";
+import { useLocClient } from "../lib/useLocClient";
 
 // Trang quan tri nguoi dung - xay lai 2026-08-26 (yeu cau "tach rieng 2 the quan ly" cho 2 nhom doi
 // tuong dang nhap Gmail: KTV hien truong vs Nhan vien van phong, xem CLAUDE.md). "KTV hien truong"
@@ -199,9 +201,17 @@ function UserListTab({ tabValue }: { tabValue: "cho-duyet" | "da-duyet" }) {
   const [chiKhongThuocThe, setChiKhongThuocThe] = useState(false);
   const pageSize = 50;
   const nhom = tabValue === "da-duyet" && chiKhongThuocThe ? "khong-thuoc-the" : undefined;
-  const query = buildQuery({ tab: tabValue, search: search || undefined, nhom, page, pageSize });
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server /users/gia-tri-loc).
+  const locU = useLocServer(
+    "/users/gia-tri-loc",
+    { tab: tabValue, search: search || undefined, nhom },
+    { nguoi_dung: "Người dùng", ma_nhan_su: "Mã nhân sự", vai_tro: "Vai trò", the: "Hiện ở thẻ", trang_thai: "Trạng thái" },
+    { trang_thai: (v) => (v === "Da khoa" ? "Đã khoá" : TRANG_THAI_DUYET_LABEL[v] ?? v), nguoi_dung: (v) => formatPersonDisplay(v, personDir) },
+    () => setPage(1),
+  );
+  const query = buildQuery({ tab: tabValue, search: search || undefined, nhom, page, pageSize, ...locU.queryParams });
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["users", tabValue, search, nhom ?? "", page],
+    queryKey: ["users", tabValue, search, nhom ?? "", page, locU.queryParams],
     queryFn: () => api.get<Paged<UserRow>>(`/users${query}`),
   });
   const [editing, setEditing] = useState<UserRow | null>(null);
@@ -213,13 +223,13 @@ function UserListTab({ tabValue }: { tabValue: "cho-duyet" | "da-duyet" }) {
   // khong co phan trang nhu truoc.
   const columns: Column<UserRow>[] = [
     // Quy uoc "Ten (email)" toan he thong (phan hoi 2026-08-25, hang muc #16).
-    { key: "nguoi_dung", mobile: "title", header: "Người dùng", render: (u) => formatPersonDisplay(u.email, personDir) },
+    { key: "nguoi_dung", filter: locU.nut("nguoi_dung"), mobile: "title", header: "Người dùng", render: (u) => formatPersonDisplay(u.email, personDir) },
     // Ma nhan su NS-xxxx (2026-10-22, migration 0096).
-    { key: "ma_nhan_su", mobile: "meta", header: "Mã nhân sự", render: (u) => (u.ma_nhan_su ? <span className="font-mono text-xs">{u.ma_nhan_su}</span> : "—") },
-    { key: "vai_tro", mobile: "meta", header: "Vai trò", render: (u) => u.vai_tro ?? "—" },
+    { key: "ma_nhan_su", filter: locU.nut("ma_nhan_su"), mobile: "meta", header: "Mã nhân sự", render: (u) => (u.ma_nhan_su ? <span className="font-mono text-xs">{u.ma_nhan_su}</span> : "—") },
+    { key: "vai_tro", filter: locU.nut("vai_tro"), mobile: "meta", header: "Vai trò", render: (u) => u.vai_tro ?? "—" },
     ...(tabValue === "da-duyet"
       ? [{
-          key: "the", mobile: "meta" as const,
+          key: "the", filter: locU.nut("the"), mobile: "meta" as const,
           header: "Hiện ở thẻ",
           render: (u: UserRow) =>
             !(u.la_ktv_dvbh || u.la_ve_tinh) ? (
@@ -248,7 +258,7 @@ function UserListTab({ tabValue }: { tabValue: "cho-duyet" | "da-duyet" }) {
       ),
     },
     {
-      key: "trang_thai", mobile: "badge",
+      key: "trang_thai", filter: locU.nut("trang_thai"), mobile: "badge",
       header: "Trạng thái",
       render: (u) => (
         <>
@@ -294,6 +304,7 @@ function UserListTab({ tabValue }: { tabValue: "cho-duyet" | "da-duyet" }) {
         )}
       </div>
       </LenTren>
+      {locU.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}
@@ -796,9 +807,17 @@ function VanPhongTab() {
   const [page, setPage] = useState(1);
   const pageSize = 50;
   const { data: khuVucData } = useQuery({ queryKey: ["settings-khu-vuc"], queryFn: () => api.get<{ rows: KhuVucRow[] }>("/settings/khu-vuc") });
-  const query = buildQuery({ tab: "da-duyet", nhom: "van-phong", search: search || undefined, vai_tro: vaiTro || undefined, khu_vuc: khuVuc || undefined, page, pageSize });
+  const locVp = useLocServer(
+    "/users/gia-tri-loc",
+    { tab: "da-duyet", nhom: "van-phong", search: search || undefined, vai_tro: vaiTro || undefined, khu_vuc: khuVuc || undefined },
+    { nguoi_dung: "Người dùng", ma_nhan_su: "Mã nhân sự", vai_tro: "Vai trò", khu_vuc_dat_hang: "Khu vực đặt hàng", khu_vuc_gan: "Khu vực được xem",
+      kho_nhom_lk: "Kho xử lý nhóm LK", ma_misa: "Mã MISA", ten_misa: "Tên trên MISA", ma_ktv_gan: "Mã nhận hàng", trang_thai: "Trạng thái" },
+    { trang_thai: (v) => (v === "Da khoa" ? "Đã khoá" : TRANG_THAI_DUYET_LABEL[v] ?? v), nguoi_dung: (v) => formatPersonDisplay(v, personDir) },
+    () => setPage(1),
+  );
+  const query = buildQuery({ tab: "da-duyet", nhom: "van-phong", search: search || undefined, vai_tro: vaiTro || undefined, khu_vuc: khuVuc || undefined, page, pageSize, ...locVp.queryParams });
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["users", "van-phong", search, vaiTro, khuVuc, page],
+    queryKey: ["users", "van-phong", search, vaiTro, khuVuc, page, locVp.queryParams],
     queryFn: () => api.get<Paged<UserRow>>(`/users${query}`),
   });
   const [editing, setEditing] = useState<UserRow | null>(null);
@@ -819,17 +838,17 @@ function VanPhongTab() {
   });
 
   const columns: Column<UserRow>[] = [
-    { key: "nguoi_dung", mobile: "title", header: "Người dùng", render: (u) => formatPersonDisplay(u.email, personDir) },
+    { key: "nguoi_dung", filter: locVp.nut("nguoi_dung"), mobile: "title", header: "Người dùng", render: (u) => formatPersonDisplay(u.email, personDir) },
     // Ma nhan su NS-xxxx (2026-10-22, migration 0096).
-    { key: "ma_nhan_su", mobile: "meta", header: "Mã nhân sự", render: (u) => (u.ma_nhan_su ? <span className="font-mono text-xs">{u.ma_nhan_su}</span> : "—") },
-    { key: "vai_tro", mobile: "meta", header: "Vai trò", render: (u) => u.vai_tro ?? "—" },
+    { key: "ma_nhan_su", filter: locVp.nut("ma_nhan_su"), mobile: "meta", header: "Mã nhân sự", render: (u) => (u.ma_nhan_su ? <span className="font-mono text-xs">{u.ma_nhan_su}</span> : "—") },
+    { key: "vai_tro", filter: locVp.nut("vai_tro"), mobile: "meta", header: "Vai trò", render: (u) => u.vai_tro ?? "—" },
     {
-      key: "khu_vuc_dat_hang", mobile: "meta", header: "Khu vực đặt hàng",
+      key: "khu_vuc_dat_hang", filter: locVp.nut("khu_vuc_dat_hang"), mobile: "meta", header: "Khu vực đặt hàng",
       render: (u) => (u.khu_vuc_dat_hang ? khuVucData?.rows.find((k) => k.ma === u.khu_vuc_dat_hang)?.ten ?? u.khu_vuc_dat_hang : "—"),
     },
     {
       // Khu vuc gan qua user_khu_vuc (2026-10-02): GS = khu vuc xem them, View = pham vi xem, TN/Kho/Ke toan = loc mac dinh.
-      key: "khu_vuc_gan", mobile: "meta", header: "Khu vực được xem",
+      key: "khu_vuc_gan", filter: locVp.nut("khu_vuc_gan"), mobile: "meta", header: "Khu vực được xem",
       render: (u) => {
         const ds = (u.khu_vuc_gan ?? "").split(",").filter(Boolean);
         if (ds.length === 0) return "—";
@@ -839,14 +858,14 @@ function VanPhongTab() {
     },
     {
       // Nhom LK Kho xu ly thieu hang (2026-10-16, migration 0088) - chi co y nghia voi tai khoan Kho.
-      key: "kho_nhom_lk", mobile: "meta", header: "Kho xử lý nhóm LK",
+      key: "kho_nhom_lk", filter: locVp.nut("kho_nhom_lk"), mobile: "meta", header: "Kho xử lý nhóm LK",
       render: (u) => (!u.la_kho ? "—" : u.kho_nhom_lk === "karofi" || u.kho_nhom_lk === "b2b" ? NHOM_LK_LABEL[u.kho_nhom_lk] : "Cả hai nhóm"),
     },
     // Ma/Ten MISA lay tu ma KTV gan tai khoan (2026-10-19 gop ve 1 nguon).
-    { key: "ma_misa", header: "Mã MISA", render: (u) => u.ktv_ma_misa ?? "—" },
-    { key: "ten_misa", header: "Tên trên MISA", render: (u) => u.ktv_ten_misa ?? "—" },
+    { key: "ma_misa", filter: locVp.nut("ma_misa"), header: "Mã MISA", render: (u) => u.ktv_ma_misa ?? "—" },
+    { key: "ten_misa", filter: locVp.nut("ten_misa"), header: "Tên trên MISA", render: (u) => u.ktv_ten_misa ?? "—" },
     {
-      key: "ma_ktv_gan", mobile: "meta", header: "Mã nhận hàng",
+      key: "ma_ktv_gan", filter: locVp.nut("ma_ktv_gan"), mobile: "meta", header: "Mã nhận hàng",
       // Co Ma MISA ma chua co ma nhan hang (2026-10-16): ton kho/cong no MISA cua nguoi nay KHONG khop duoc (import khop theo ma KTV).
       render: (u) =>
         u.ma_ktv_gan ? (
@@ -869,7 +888,7 @@ function VanPhongTab() {
       ),
     },
     {
-      key: "trang_thai", mobile: "badge",
+      key: "trang_thai", filter: locVp.nut("trang_thai"), mobile: "badge",
       header: "Trạng thái",
       render: (u) => (
         <>
@@ -928,6 +947,7 @@ function VanPhongTab() {
         <ChonNhieu value={khuVucChon} onChange={(v) => { setKhuVucChon(v); setPage(1); }} options={(khuVucData?.rows ?? []).map((k) => ({ value: k.ma, label: k.ten }))} />
       </div>
       </LenTren>
+      {locVp.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}
@@ -1319,9 +1339,19 @@ export function KtvTab({ mode = "admin", initialSearch }: { mode?: KtvTabMode; i
   const { data: khuVucData } = useQuery({ queryKey: ["settings-khu-vuc"], queryFn: () => api.get<{ rows: KhuVucRow[] }>("/settings/khu-vuc") });
   const khuVucOptions = (khuVucData?.rows ?? []).map((k) => ({ value: k.ma, label: k.ten }));
   // cong_no=1: kem cot Cong no hien tai (v1.532) - backend bo qua voi KTV thuan.
-  const query = buildQuery({ search: search || undefined, cap: cap || undefined, khu_vuc_ma: khuVuc || undefined, page, pageSize, cong_no: 1 });
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server, settingsKtv /gia-tri-loc).
+  const locParams = { search: search || undefined, cap: cap || undefined, khu_vuc_ma: khuVuc || undefined };
+  const locKtv = useLocServer(
+    "/settings/ktv-lien-he/gia-tri-loc",
+    locParams,
+    { ma_ktv: "Mã KTV", ma_nhan_su: "Mã nhân sự", ten_hien_thi: "Tên hiển thị", sdt: "SĐT", vai_tro_ktv: "Vai trò", tk_bat_tat: "Tài khoản", khu_vuc: "Khu vực",
+      cap1_phu_trach: "KTV cấp 1 phụ trách", cong_no: "Trần công nợ", han_muc_du_phong: "Hạn mức dự phòng", email_dang_nhap: "Email đăng nhập", ma_misa: "Mã MISA", ten_misa: "Tên trên MISA" },
+    undefined,
+    () => setPage(1),
+  );
+  const query = buildQuery({ ...locParams, ...locKtv.queryParams, page, pageSize, cong_no: 1 });
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["settings-ktv", search, cap, khuVuc, page],
+    queryKey: ["settings-ktv", search, cap, khuVuc, page, locKtv.queryParams],
     queryFn: () => api.get<Paged<KtvLienHeRow>>(`/settings/ktv-lien-he${query}`),
   });
   // Danh sach KTV cap 1 (dung lam options cho "KTV cấp 1 phụ trách" khi sua 1 Ve tinh) - tach rieng
@@ -1368,7 +1398,7 @@ export function KtvTab({ mode = "admin", initialSearch }: { mode?: KtvTabMode; i
   async function handleDownloadFullList() {
     setDownloadingFull(true);
     try {
-      const fullQuery = buildQuery({ search: search || undefined, cap: cap || undefined, khu_vuc_ma: khuVuc || undefined });
+      const fullQuery = buildQuery({ search: search || undefined, cap: cap || undefined, khu_vuc_ma: khuVuc || undefined, ...locKtv.queryParams });
       const res = await api.get<{ rows: KtvLienHeRow[] }>(`/settings/ktv-lien-he${fullQuery}`);
       await exportRowsToExcel(
         res.rows.map((r) => ({ ...r, giam_sat_quan_ly: r.giam_sat_quan_ly_hien_tai ?? r.giam_sat_quan_ly })),
@@ -1564,13 +1594,13 @@ export function KtvTab({ mode = "admin", initialSearch }: { mode?: KtvTabMode; i
   const tenByMaKtv = useMemo(() => new Map((cap1Data?.rows ?? []).map((r) => [r.ma_ktv, r.ten_hien_thi])), [cap1Data]);
 
   const columns: Column<KtvLienHeRow>[] = [
-    { key: "ma_ktv", mobile: "sub", header: "Mã KTV", render: (r) => <span className="font-mono text-xs">{r.ma_ktv}</span> },
+    { key: "ma_ktv", filter: locKtv.nut("ma_ktv"), mobile: "sub", header: "Mã KTV", render: (r) => <span className="font-mono text-xs">{r.ma_ktv}</span> },
     // Ma nhan su NS-xxxx cua tai khoan (Email dang nhap) - 2026-10-22, migration 0096.
-    { key: "ma_nhan_su", mobile: "meta", header: "Mã nhân sự", render: (r) => (r.ma_nhan_su ? <span className="font-mono text-xs">{r.ma_nhan_su}</span> : "—") },
-    { key: "ten_hien_thi", mobile: "title", header: "Tên hiển thị", render: (r) => r.ten_hien_thi ?? "—" },
-    { key: "sdt", mobile: "sub", header: "SĐT", render: (r) => r.sdt ?? "—" },
+    { key: "ma_nhan_su", filter: locKtv.nut("ma_nhan_su"), mobile: "meta", header: "Mã nhân sự", render: (r) => (r.ma_nhan_su ? <span className="font-mono text-xs">{r.ma_nhan_su}</span> : "—") },
+    { key: "ten_hien_thi", filter: locKtv.nut("ten_hien_thi"), mobile: "title", header: "Tên hiển thị", render: (r) => r.ten_hien_thi ?? "—" },
+    { key: "sdt", filter: locKtv.nut("sdt"), mobile: "sub", header: "SĐT", render: (r) => r.sdt ?? "—" },
     {
-      key: "vai_tro_ktv", mobile: "badge", header: "Vai trò",
+      key: "vai_tro_ktv", filter: locKtv.nut("vai_tro_ktv"), mobile: "badge", header: "Vai trò",
       // Nguoi gan voi ma da khai bao vai tro van phong (2026-11-25) - vd ma con sot sau khi chuyen sang Giam sat: hien ro canh vai tro KTV.
       render: (r) =>
         r.vp_vai_tro ? (
@@ -1583,7 +1613,7 @@ export function KtvTab({ mode = "admin", initialSearch }: { mode?: KtvTabMode; i
         ),
     },
     {
-      key: "tk_bat_tat", mobile: "meta",
+      key: "tk_bat_tat", filter: locKtv.nut("tk_bat_tat"), mobile: "meta",
       header: "Tài khoản",
       render: (r) => {
         // Ma chua gan tai khoan (2026-11-25, v1.558): van bat/tat duoc THEO MA - vd ma tu tat khi nguoi do chuyen sang van phong.
@@ -1634,7 +1664,7 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
       },
     },
     {
-      key: "khu_vuc", mobile: "meta", header: "Khu vực",
+      key: "khu_vuc", filter: locKtv.nut("khu_vuc"), mobile: "meta", header: "Khu vực",
       render: (r) => (
         <span>
           {r.khu_vuc_ma ? khuVucTenByMa.get(r.khu_vuc_ma) ?? r.khu_vuc_ma : "—"}
@@ -1648,14 +1678,14 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
     ...(cap !== "1"
       ? [
           {
-            key: "cap1_phu_trach",
+            key: "cap1_phu_trach", filter: locKtv.nut("cap1_phu_trach"),
             header: "KTV cấp 1 phụ trách",
             render: (r: KtvLienHeRow) => (r.vai_tro_ktv === "Ve tinh" && r.ktv_cap1_phu_trach ? `${r.ktv_cap1_phu_trach} — ${tenByMaKtv.get(r.ktv_cap1_phu_trach) ?? "?"}` : "—"),
           },
         ]
       : []),
     {
-      key: "cong_no", mobile: "meta",
+      key: "cong_no", filter: locKtv.nut("cong_no"), mobile: "meta",
       header: "Trần công nợ",
       render: (r) =>
         r.khong_tran_cong_no ? (
@@ -1692,7 +1722,7 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
     // nợ" o tren: 2 cot dau nhap tay/import (co tooltip "Cập nhật lúc"), 2 cot sau la GIA TRI TINH
     // TOAN server-side (GET /settings/ktv-lien-he tra kem, xem duPhongKtv.ts), khong sua tay duoc.
     {
-      key: "han_muc_du_phong",
+      key: "han_muc_du_phong", filter: locKtv.nut("han_muc_du_phong"),
       // Doi ten 2026-11-17 cho de phan biet: HAN MUC (tran) / DA MUA / CON DUOC MUA.
       header: "Hạn mức dự trữ (trần)",
       render: (r) =>
@@ -1727,7 +1757,7 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
     // FIX (ra soat UI 2026-08-27, hang muc #1): bo "(mã) Tên" lap lai truoc email - cot "Tên hiển thị"
     // da o ngay dau bang, khong can nhac lai o cot cuoi (giam ~50% do dai dong tren bang 25+ dong).
     {
-      key: "email_dang_nhap",
+      key: "email_dang_nhap", filter: locKtv.nut("email_dang_nhap"),
       header: "Email đăng nhập",
       render: (r) =>
         r.email_dang_nhap ? (
@@ -1739,8 +1769,8 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
           "—"
         ),
     },
-    { key: "ma_misa", header: "Mã MISA", render: (r) => r.ma_misa ?? "—" },
-    { key: "ten_misa", header: "Tên trên MISA", render: (r) => r.ten_misa ?? "—" },
+    { key: "ma_misa", filter: locKtv.nut("ma_misa"), header: "Mã MISA", render: (r) => r.ma_misa ?? "—" },
+    { key: "ten_misa", filter: locKtv.nut("ten_misa"), header: "Tên trên MISA", render: (r) => r.ten_misa ?? "—" },
     {
       key: "actions",
       header: "",
@@ -1853,6 +1883,7 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
         <ChonNhieu value={khuVucChon} onChange={(v) => { setKhuVucChon(v); setPage(1); }} options={khuVucOptions} />
         </LenTren>
       </div>
+      {locKtv.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}
@@ -2175,24 +2206,30 @@ function PhuTrachGsTab() {
   });
 
   const effectiveChecked = assignedData && checked.size === 0 && selected ? new Set(assignedData.emails) : checked;
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client).
+  const locGs = useLocClient(tnKhoKeToan, [
+    { k: "nguoi", l: "Người phụ trách", v: (u) => formatPersonDisplay(u.email, personDir) },
+    { k: "vai_tro", l: "Vai trò", v: (u) => [u.la_tac_nghiep && "TN", u.la_kho && "Kho", u.la_ke_toan && "Kế toán"].filter(Boolean).join(", ") },
+  ]);
 
   return (
     <div className="space-y-3">
       <div className="text-xs text-[var(--ink-500)]">
         Gán "Giám sát phụ trách" cho từng người TN/Kho/Kế toán - chỉ ảnh hưởng badge/thống kê việc cần làm, không giới hạn danh sách/tìm kiếm.
       </div>
+      {locGs.thanh}
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
           <table className="tbl w-full">
             <thead>
               <tr className="tbl-head">
-                <th className="px-3 py-2">Người phụ trách</th>
-                <th className="px-3 py-2">Vai trò</th>
+                <th className="px-3 py-2">Người phụ trách{locGs.nut("nguoi")}</th>
+                <th className="px-3 py-2">Vai trò{locGs.nut("vai_tro")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody>
-              {tnKhoKeToan.map((u) => (
+              {locGs.dong.map((u) => (
                 <tr
                   key={u.email}
                   onClick={() => openFor(u.email)}
@@ -2258,17 +2295,24 @@ function LoginLogTab() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 50;
-  const query = buildQuery({ email: search.trim() || undefined, page, pageSize });
+  const locLog = useLocServer(
+    "/users/login-log/gia-tri-loc",
+    { email: search.trim() || undefined },
+    { email: "Người dùng", thoi_gian: "Ngày", ip: "IP", user_agent: "Trình duyệt/Thiết bị" },
+    { email: (v) => formatPersonDisplay(v, personDir) },
+    () => setPage(1),
+  );
+  const query = buildQuery({ email: search.trim() || undefined, page, pageSize, ...locLog.queryParams });
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["login-log", search, page],
+    queryKey: ["login-log", search, page, locLog.queryParams],
     queryFn: () => api.get<Paged<LoginLogRow>>(`/users/login-log${query}`),
   });
 
   const columns: Column<LoginLogRow>[] = [
-    { key: "email", mobile: "title", header: "Người dùng", render: (r) => formatPersonDisplay(r.email, personDir) },
-    { key: "thoi_gian", mobile: "sub", header: "Thời gian", render: (r) => fmtDateTime(r.thoi_gian) },
-    { key: "ip", mobile: "meta", header: "IP", render: (r) => r.ip ?? "—" },
-    { key: "user_agent", header: "Trình duyệt/Thiết bị", render: (r) => <span className="text-xs text-[var(--ink-500)] line-clamp-1" title={r.user_agent ?? ""}>{r.user_agent ?? "—"}</span> },
+    { key: "email", filter: locLog.nut("email"), mobile: "title", header: "Người dùng", render: (r) => formatPersonDisplay(r.email, personDir) },
+    { key: "thoi_gian", filter: locLog.nut("thoi_gian"), mobile: "sub", header: "Thời gian", render: (r) => fmtDateTime(r.thoi_gian) },
+    { key: "ip", filter: locLog.nut("ip"), mobile: "meta", header: "IP", render: (r) => r.ip ?? "—" },
+    { key: "user_agent", filter: locLog.nut("user_agent"), header: "Trình duyệt/Thiết bị", render: (r) => <span className="text-xs text-[var(--ink-500)] line-clamp-1" title={r.user_agent ?? ""}>{r.user_agent ?? "—"}</span> },
   ];
 
   return (
@@ -2285,6 +2329,7 @@ function LoginLogTab() {
         className="focus-ring w-full max-w-xs border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
       />
       </LenTren>
+      {locLog.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}
@@ -2316,9 +2361,18 @@ function EtxNhanSuTab() {
   const taiKhoan = [...taiKhoanChon].join("|");
   const [page, setPage] = useState(1);
   const pageSize = 50;
-  const query = buildQuery({ search: search || undefined, trang_thai: trangThai || undefined, tai_khoan: taiKhoan || undefined, page, pageSize });
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server /etx-nhan-su/gia-tri-loc).
+  const locEtx = useLocServer(
+    "/etx-nhan-su/gia-tri-loc",
+    { search: search || undefined, trang_thai: trangThai || undefined, tai_khoan: taiKhoan || undefined },
+    { ma_nhan_su: "Mã NV", ho_ten: "Họ tên", chuc_danh: "Chức danh", trang_thai_lam_viec: "Trạng thái", tk_trang_thai: "Tài khoản", gmail: "Gmail",
+      tai_khoan_lada_ten: "Tài khoản Lada", ma_ktv: "Mã KTV", lien_ket: "Tài khoản liên kết" },
+    { trang_thai_lam_viec: (v) => (v === "on" ? "Đang làm" : v === "off" ? "Đã nghỉ" : v), tk_trang_thai: (v) => TK_TRANG_THAI[v as keyof typeof TK_TRANG_THAI]?.label ?? v },
+    () => setPage(1),
+  );
+  const query = buildQuery({ search: search || undefined, trang_thai: trangThai || undefined, tai_khoan: taiKhoan || undefined, page, pageSize, ...locEtx.queryParams });
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["etx-nhan-su", search, trangThai, taiKhoan, page],
+    queryKey: ["etx-nhan-su", search, trangThai, taiKhoan, page, locEtx.queryParams],
     queryFn: () => api.get<Paged<EtxNhanSuRow>>(`/etx-nhan-su${query}`),
   });
 
@@ -2368,7 +2422,7 @@ function EtxNhanSuTab() {
       const tatCa: EtxNhanSuRow[] = [];
       for (let p = 1; p <= 100; p++) {
         const res = await api.get<Paged<EtxNhanSuRow>>(
-          `/etx-nhan-su${buildQuery({ search: search || undefined, trang_thai: trangThai || undefined, tai_khoan: taiKhoan || undefined, page: p, pageSize: 200 })}`,
+          `/etx-nhan-su${buildQuery({ search: search || undefined, trang_thai: trangThai || undefined, tai_khoan: taiKhoan || undefined, page: p, pageSize: 200, ...locEtx.queryParams })}`,
         );
         tatCa.push(...res.rows);
         if (!res.rows.length || tatCa.length >= res.total) break;
@@ -2421,16 +2475,16 @@ function EtxNhanSuTab() {
   };
 
   const columns: Column<EtxNhanSuRow>[] = [
-    { key: "ma_nhan_su", mobile: "sub", header: "Mã NV", render: (r) => r.ma_nhan_su },
-    { key: "ho_ten", mobile: "title", header: "Họ tên", render: (r) => r.ho_ten },
-    { key: "chuc_danh", mobile: "sub", header: "Chức danh", render: (r) => r.chuc_danh ?? "—" },
+    { key: "ma_nhan_su", filter: locEtx.nut("ma_nhan_su"), mobile: "sub", header: "Mã NV", render: (r) => r.ma_nhan_su },
+    { key: "ho_ten", filter: locEtx.nut("ho_ten"), mobile: "title", header: "Họ tên", render: (r) => r.ho_ten },
+    { key: "chuc_danh", filter: locEtx.nut("chuc_danh"), mobile: "sub", header: "Chức danh", render: (r) => r.chuc_danh ?? "—" },
     {
-      key: "trang_thai_lam_viec", mobile: "badge",
+      key: "trang_thai_lam_viec", filter: locEtx.nut("trang_thai_lam_viec"), mobile: "badge",
       header: "Trạng thái",
       render: (r) => (r.trang_thai_lam_viec === "on" ? <Badge tone="teal">Đang làm</Badge> : <Badge tone="coral">Đã nghỉ</Badge>),
     },
     {
-      key: "tk_trang_thai", mobile: "meta",
+      key: "tk_trang_thai", filter: locEtx.nut("tk_trang_thai"), mobile: "meta",
       header: "Tài khoản đặt hàng",
       render: (r) => {
         const tt = TK_TRANG_THAI[r.tk_trang_thai] ?? TK_TRANG_THAI.chua_tao;
@@ -2448,15 +2502,15 @@ function EtxNhanSuTab() {
         );
       },
     },
-    { key: "gmail", header: "Gmail", render: (r) => r.gmail ?? "—" },
-    { key: "tai_khoan_lada_ten", header: "Tài khoản Lada", render: (r) => r.tai_khoan_lada_ten ?? "—" },
+    { key: "gmail", filter: locEtx.nut("gmail"), header: "Gmail", render: (r) => r.gmail ?? "—" },
+    { key: "tai_khoan_lada_ten", filter: locEtx.nut("tai_khoan_lada_ten"), header: "Tài khoản Lada", render: (r) => r.tai_khoan_lada_ten ?? "—" },
     {
-      key: "ma_ktv", mobile: "meta",
+      key: "ma_ktv", filter: locEtx.nut("ma_ktv"), mobile: "meta",
       header: "Mã KTV",
       render: (r) => <MaKtvCell row={r} onSave={(maKtv) => saveMaKtv.mutate({ maNhanSu: r.ma_nhan_su, maKtv })} />,
     },
     {
-      key: "lien_ket", mobile: "meta",
+      key: "lien_ket", filter: locEtx.nut("lien_ket"), mobile: "meta",
       header: "Tài khoản liên kết",
       render: (r) =>
         r.lien_ket_email ? (
@@ -2537,6 +2591,7 @@ function EtxNhanSuTab() {
       </div>
       </LenTren>
 
+      {locEtx.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}

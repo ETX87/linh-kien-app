@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { docLocCot, sqlLocCot, sqlSapXep, giaTriCot, type CotLoc } from "../lib/locCot";
 import type { Env } from "../types";
 import { verifySessionMiddleware } from "../middleware/session";
 import { loadUser } from "../middleware/loadUser";
@@ -36,6 +37,14 @@ const COT_KH = `kl.ma, kl.sdt, kl.nhom_ma, kl.email, kl.ngay_tao, kl.nguoi_tao, 
   (SELECT COUNT(*) FROM dat_don_hang d WHERE d.nguoi_nhan_hang = kl.email) AS so_don,
   (SELECT COUNT(*) FROM dat_don_hang d WHERE d.nguoi_nhan_hang = kl.email AND d.trang_thai_hien_tai = 'Cho hang') AS so_don_cho_hang,
   (SELECT COUNT(*) FROM dat_don_hang d WHERE d.nguoi_nhan_hang = kl.email AND ${DON_CON_MO_SQL("d")}) AS so_don_mo`;
+
+const COT_LOC_KH: Record<string, CotLoc> = {
+  ma: { kieu: "don", expr: "kl.ma" },
+  sdt: { kieu: "don", expr: "kl.sdt" },
+  nhom: { kieu: "don", expr: "kl.nhom_ma" },
+  quy: { kieu: "don", expr: "COALESCE((SELECT so_du FROM quy_ktv q WHERE q.email = kl.email), 0)", sortExpr: "COALESCE((SELECT so_du FROM quy_ktv q WHERE q.email = kl.email), 0)" },
+  ngay: { kieu: "don", expr: "substr(kl.ngay_tao, 1, 10)", sortExpr: "kl.ngay_tao" },
+};
 
 khachLe.get("/nhom", async (c) => {
   const { results } = await c.env.DB.prepare(
@@ -81,12 +90,22 @@ khachLe.get("/", async (c) => {
       OR COALESCE((SELECT so_du FROM quy_ktv q WHERE q.email = kl.email), 0) > 0
       OR EXISTS (SELECT 1 FROM dat_don_hang d WHERE d.tien_da_tra_email = kl.email AND d.tien_da_tra > 0))`);
   }
+  // Loc / sap xep kieu Excel tren tieu de (v1.604): ?cot= -> tra gia tri cua cot; cf / cs / cd ap vao danh sach.
+  const cotGt = c.req.query("cot") || undefined;
+  const lc = sqlLocCot(COT_LOC_KH, docLocCot(c.req.query("cf"), COT_LOC_KH), cotGt);
+  const whereSql = `WHERE ${where.length ? where.join(" AND ") : "1 = 1"}${lc.sql}`;
+  binds.push(...lc.binds);
+  if (cotGt) {
+    const def = Object.hasOwn(COT_LOC_KH, cotGt) ? COT_LOC_KH[cotGt] : undefined;
+    if (!def) return c.json({ error: "COT_KHONG_HOP_LE" }, 400);
+    return c.json({ rows: await giaTriCot(c.env.DB, def, "FROM khach_le kl", "kl.ma", whereSql.replace(/^WHERE /, ""), binds) });
+  }
+  const thuTu = sqlSapXep(COT_LOC_KH, c.req.query("cs"), c.req.query("cd"));
   const page = Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1);
   const pageSize = Math.min(200, Math.max(1, Math.trunc(Number(c.req.query("pageSize"))) || 50));
-  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const total = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM khach_le kl ${whereSql}`).bind(...binds).first<{ n: number }>();
   const { results } = await c.env.DB.prepare(
-    `SELECT ${COT_KH} FROM khach_le kl LEFT JOIN users u ON u.email = kl.email ${whereSql} ORDER BY kl.ngay_tao DESC LIMIT ? OFFSET ?`,
+    `SELECT ${COT_KH} FROM khach_le kl LEFT JOIN users u ON u.email = kl.email ${whereSql} ORDER BY ${thuTu ? thuTu + ", " : ""}kl.ngay_tao DESC LIMIT ? OFFSET ?`,
   )
     .bind(...binds, pageSize, (page - 1) * pageSize)
     .all();

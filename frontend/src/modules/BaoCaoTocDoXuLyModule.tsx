@@ -7,6 +7,7 @@ import { Btn } from "../components/ui/Btn";
 import { useToast } from "../components/ui/Toast";
 import { KhuVucChipFilter } from "./datMuaLinhKien/SharedUi";
 import { BoLocTren, LenDay, LenTren } from "../gd/oDich";
+import { useLocClient } from "../lib/useLocClient";
 import { ChartCard } from "../components/charts/ChartCard";
 import { HBarList } from "../components/charts/BarCharts";
 
@@ -249,6 +250,15 @@ async function downloadBaoCaoTocDo(stages: GiaiDoanMeta[], filters: Filters) {
 
 function StageLeaderboard({ stage, filters }: { stage: GiaiDoanMeta; filters: Filters }) {
   const { data, isLoading } = useXepHang(stage.key, filters);
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client).
+  const locXh = useLocClient(data?.rows ?? [], [
+    { k: "tk", l: "Tài khoản", v: (r) => r.ten ?? r.email },
+    { k: "xu_ly", l: "Đã xử lý", v: (r) => r.da_xu_ly, so: true },
+    { k: "tu_choi", l: "Từ chối", v: (r) => r.tu_choi, so: true },
+    { k: "tb_gio", l: "TB giờ xử lý", v: (r) => r.tb_gio ?? 0, so: true },
+    { k: "sla", l: "So với SLA", v: (r) => slaDatText(r.tb_gio, stage) ?? "—" },
+    { k: "xu_huong", l: "Xu hướng (%)", v: (r) => r.xu_huong_phan_tram ?? 0, so: true },
+  ]);
   return (
     <div className="space-y-3">
       {!stage.noi_bo && (
@@ -282,6 +292,7 @@ function StageLeaderboard({ stage, filters }: { stage: GiaiDoanMeta; filters: Fi
           />
         </ChartCard>
       )}
+      {locXh.thanh}
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
           <table className="tbl w-full">
@@ -292,14 +303,14 @@ function StageLeaderboard({ stage, filters }: { stage: GiaiDoanMeta; filters: Fi
                   vuot qua be rong container. nowrap buoc bang phai rong hon container that su, luc do
                   overflow-x-auto moi cuon ngang dung nhu ky vong. */}
               <tr className="tbl-head">
-                <th className="px-3 py-2 whitespace-nowrap">Tài khoản</th>
-                <th className="px-3 py-2 text-right whitespace-nowrap">Đã xử lý</th>
-                <th className="px-3 py-2 text-right whitespace-nowrap">Từ chối</th>
-                <th className="px-3 py-2 text-right whitespace-nowrap">TB giờ xử lý</th>
+                <th className="px-3 py-2 whitespace-nowrap">Tài khoản{locXh.nut("tk")}</th>
+                <th className="px-3 py-2 text-right whitespace-nowrap">Đã xử lý{locXh.nut("xu_ly")}</th>
+                <th className="px-3 py-2 text-right whitespace-nowrap">Từ chối{locXh.nut("tu_choi")}</th>
+                <th className="px-3 py-2 text-right whitespace-nowrap">TB giờ xử lý{locXh.nut("tb_gio")}</th>
                 <th className="px-3 py-2 text-right whitespace-nowrap" title="1 ngày làm việc = 8 giờ làm việc">TB ngày làm việc</th>
                 <th className="px-3 py-2 text-right whitespace-nowrap" title="Hạn xử lý của bước (giờ làm việc), cấu hình ở màn Vi phạm / SLA">SLA</th>
-                <th className="px-3 py-2 text-right whitespace-nowrap" title="Đạt = TB giờ xử lý ≤ SLA">So với SLA</th>
-                <th className="px-3 py-2 text-right whitespace-nowrap">Xu hướng</th>
+                <th className="px-3 py-2 text-right whitespace-nowrap" title="Đạt = TB giờ xử lý ≤ SLA">So với SLA{locXh.nut("sla")}</th>
+                <th className="px-3 py-2 text-right whitespace-nowrap">Xu hướng{locXh.nut("xu_huong")}</th>
               </tr>
             </thead>
             <tbody>
@@ -313,7 +324,7 @@ function StageLeaderboard({ stage, filters }: { stage: GiaiDoanMeta; filters: Fi
                   <td colSpan={8} className="px-3 py-6 text-center text-[var(--ink-400)]">Chưa có dữ liệu trong kỳ này.</td>
                 </tr>
               )}
-              {(data?.rows ?? []).map((r) => (
+              {locXh.dong.map((r) => (
                 <tr key={r.email} className="border-b border-[var(--line)] last:border-0">
                   <td className="px-3 py-2">
                     <div className="font-medium">{r.ten ?? r.email}</div>

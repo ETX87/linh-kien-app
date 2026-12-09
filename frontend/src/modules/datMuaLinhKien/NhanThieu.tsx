@@ -4,6 +4,7 @@
 //   chon Gui bu / Hoan tien) va Ke toan (xac nhan da can doi MISA, so tien hoan).
 // - NhanThieuList + ThieuHangTabs: muc rieng "KTV báo nhận thiếu" trong menu Thieu hang (tach biet ticket thieu hang dat mua).
 import { lazy, Suspense, useState, type ReactNode } from "react";
+import { useLocServer } from "../../lib/useLocServer";
 import { Tabs } from "../../components/ui/Tabs";
 import { LenTren } from "../../gd/oDich";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -578,9 +579,22 @@ export function NhanThieuList({
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [moPxk, setMoPxk] = useState<string | null>(null);
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server: cung API /nhan-thieu, ?cot= tra gia tri).
+  const locNt = useLocServer(
+    "/nhan-thieu",
+    { trang_thai: tt, q: q.trim() || undefined },
+    { id: "Mã báo", pxk: "Phiếu xuất kho", ma_lk: "Mã LK", ly_do: "Lý do", trang_thai: "Trạng thái", phuong_an: "Phương án", nguoi_nhan_hang: "Người nhận hàng", khu_vuc: "Khu vực", ngay_bao: "Ngày báo" },
+    {
+      ly_do: (v) => t(LY_DO_NHAN_THIEU[v] ?? v),
+      trang_thai: (v) => t(NHAN_THIEU_TRANG_THAI[v]?.label ?? v),
+      phuong_an: (v) => (v === "gui_bu" ? t("Gửi bù") : v === "hoan_tien" ? t("Hoàn tiền") : v || "—"),
+      nguoi_nhan_hang: (v) => ten(v),
+    },
+    () => setPage(1),
+  );
   const { data, isLoading } = useQuery({
-    queryKey: ["nhan-thieu-list", tt, q, page],
-    queryFn: () => api.get<{ data: NhanThieuListRow[]; total: number; page: number; pageSize: number; counts: Record<string, number> }>(`/nhan-thieu${buildQuery({ trang_thai: tt, q: q.trim() || undefined, page })}`),
+    queryKey: ["nhan-thieu-list", tt, q, page, locNt.queryParams],
+    queryFn: () => api.get<{ data: NhanThieuListRow[]; total: number; page: number; pageSize: number; counts: Record<string, number> }>(`/nhan-thieu${buildQuery({ trang_thai: tt, q: q.trim() || undefined, page, ...locNt.queryParams })}`),
   });
   const counts = data?.counts ?? {};
   const dem = (v: string) =>
@@ -593,20 +607,21 @@ export function NhanThieuList({
       <LenTren>
       <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t("Tìm mã báo / mã phiếu / mã MISA")} className={`o-tim ${INPUT} w-full sm:w-80`} />
       </LenTren>
+      {locNt.thanh}
       <div className="overflow-x-auto rounded-lg border border-[var(--line)] bg-white">
         <table className={TBL}>
           <thead className="tbl-head">
             <tr>
-              <th className="text-left">{t("Mã báo")}</th>
-              <th className="text-left">{t("Phiếu xuất kho")}</th>
-              <th className="text-left">{t("Mã LK")}</th>
+              <th className="text-left">{t("Mã báo")}{locNt.nut("id")}</th>
+              <th className="text-left">{t("Phiếu xuất kho")}{locNt.nut("pxk")}</th>
+              <th className="text-left">{t("Mã LK")}{locNt.nut("ma_lk")}</th>
               <th className="text-right">{t("SL thiếu")}</th>
-              <th className="text-left">{t("Lý do")}</th>
-              <th className="text-left">{t("Trạng thái")}</th>
-              <th className="text-left">{t("Phương án")}</th>
-              <th className="text-left">{t("Người nhận hàng")}</th>
-              <th className="text-left">{t("Khu vực")}</th>
-              <th className="text-left">{t("Ngày báo")}</th>
+              <th className="text-left">{t("Lý do")}{locNt.nut("ly_do")}</th>
+              <th className="text-left">{t("Trạng thái")}{locNt.nut("trang_thai")}</th>
+              <th className="text-left">{t("Phương án")}{locNt.nut("phuong_an")}</th>
+              <th className="text-left">{t("Người nhận hàng")}{locNt.nut("nguoi_nhan_hang")}</th>
+              <th className="text-left">{t("Khu vực")}{locNt.nut("khu_vuc")}</th>
+              <th className="text-left">{t("Ngày báo")}{locNt.nut("ngay_bao")}</th>
             </tr>
           </thead>
           <tbody>

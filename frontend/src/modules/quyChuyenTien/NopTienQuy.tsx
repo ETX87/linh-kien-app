@@ -19,6 +19,7 @@ import { AnhThumb, BangChungAnhList } from "../datMuaLinhKien/BangChungChuyenTie
 import { TienDocTuAnh, docDsAnh, docTienDocMap, useDocTienAnh, type TienDocMap } from "../datMuaLinhKien/DocTienAnh";
 import { XemAnhNhanh, type AnhXem } from "../datMuaLinhKien/XemAnhNhanh";
 import { t, dichSau } from "../../i18n";
+import { useLocServer } from "../../lib/useLocServer";
 import { Tabs } from "../../components/ui/Tabs";
 import { LenDay, LenTren } from "../../gd/oDich";
 import { ChonNhieu } from "../datMuaLinhKien/SharedUi";
@@ -135,6 +136,9 @@ export function NopTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, moForm }: {
   const params = new URLSearchParams({ page: String(page), pageSize: "20" });
   if (loc) params.set("trang_thai", loc);
   if (emailLoc) params.set("email", emailLoc);
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server: cung API, ?cot= tra gia tri; cf/cs/cd di kem danh sach + file tai).
+  const locNt = useLocServer("/quy-ktv/nop-tien", Object.fromEntries([...params].filter(([k]) => k !== "page" && k !== "pageSize")), { id: "Mã", nguoi: "Người nộp", tien: "Số tiền", tt: "Trạng thái", gc: "Ghi chú", ngay: "Gửi lúc" }, { nguoi: (v) => ten(v) }, () => setPage(1));
+  for (const [k, v] of Object.entries(locNt.queryParams)) if (v != null) params.set(k, String(v));
   const qs = params.toString();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["quy-ktv-nop-tien", qs],
@@ -155,10 +159,10 @@ export function NopTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, moForm }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows]);
   const columns: Column<NopTienRow>[] = [
-    { key: "id", header: t("Mã"), render: (r) => <span className="code-link font-mono">{ma(r.id)}</span>, mobile: "title" },
-    ...(xemNhieuNguoi ? [{ key: "nguoi", header: t("Người nộp"), render: (r: NopTienRow) => <span className="font-semibold">{ten(r.nguoi_gui)}</span>, mobile: "sub" as const }] : []),
+    { key: "id", filter: locNt.nut("id"), header: t("Mã"), render: (r) => <span className="code-link font-mono">{ma(r.id)}</span>, mobile: "title" },
+    ...(xemNhieuNguoi ? [{ key: "nguoi", filter: locNt.nut("nguoi"), header: t("Người nộp"), render: (r: NopTienRow) => <span className="font-semibold">{ten(r.nguoi_gui)}</span>, mobile: "sub" as const }] : []),
     {
-      key: "tien", header: t("Số tiền"), className: "text-right", mobile: "meta",
+      key: "tien", filter: locNt.nut("tien"), header: t("Số tiền"), className: "text-right", mobile: "meta",
       render: (r) => (
         <span className="whitespace-nowrap">
           <b><Money>{fmtVND(r.so_tien_thuc_nhan ?? r.so_tien)}</Money></b>
@@ -170,7 +174,7 @@ export function NopTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, moForm }: {
     },
     { key: "anh", header: t("Ảnh"), render: (r) => <span onClick={(e) => e.stopPropagation()}><BangChungAnhList urls={docDsAnh(r.anh)} nho onXem={(i) => setXemAnh((batDauAnh.get(r.id) ?? 0) + i)} /></span> },
     {
-      key: "tt", header: t("Trạng thái"), mobile: "badge",
+      key: "tt", filter: locNt.nut("tt"), header: t("Trạng thái"), mobile: "badge",
       render: (r) => (
         <span className="inline-flex items-center gap-1">
           <NtBadge tt={r.trang_thai} />
@@ -179,8 +183,8 @@ export function NopTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, moForm }: {
         </span>
       ),
     },
-    { key: "gc", header: t("Ghi chú"), render: (r) => (r.ly_do ?? r.ghi_chu ? <span className="block max-w-[260px] truncate" title={r.ly_do ?? r.ghi_chu ?? ""}>{r.ly_do ?? r.ghi_chu}</span> : <span className="text-[var(--color-text-faint)]">—</span>) },
-    { key: "ngay", header: t("Gửi lúc"), render: (r) => <span className="whitespace-nowrap">{fmtDateTime(r.ngay_tao)}</span>, mobile: "meta" },
+    { key: "gc", filter: locNt.nut("gc"), header: t("Ghi chú"), render: (r) => (r.ly_do ?? r.ghi_chu ? <span className="block max-w-[260px] truncate" title={r.ly_do ?? r.ghi_chu ?? ""}>{r.ly_do ?? r.ghi_chu}</span> : <span className="text-[var(--color-text-faint)]">—</span>) },
+    { key: "ngay", filter: locNt.nut("ngay"), header: t("Gửi lúc"), render: (r) => <span className="whitespace-nowrap">{fmtDateTime(r.ngay_tao)}</span>, mobile: "meta" },
     { key: "can", header: "", mobileHint: "actions", render: (r) => (r.hanh_dong.length ? <Btn size="sm" variant="subtle" onClick={() => setChiTiet(r.id)}>{t("Xử lý")}</Btn> : null) },
   ];
   return (
@@ -205,6 +209,7 @@ export function NopTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, moForm }: {
         )}
         {data?.coTheGui && <LenDay chinh><Btn className="sm:ml-auto" onClick={() => setForm(true)}>{t("＋ Nộp tiền vào quỹ")}</Btn></LenDay>}
       </div>
+      {locNt.thanh}
       <PaginatedTable
         columns={columns}
         rows={rows}

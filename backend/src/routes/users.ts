@@ -1,5 +1,6 @@
 import { chuanNhomLk } from "../lib/nhomLk";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { docLocCot, sqlLocCot, sqlSapXep, giaTriCot, tenNguoiSql, type CotLoc } from "../lib/locCot";
 import type { Env, VaiTro } from "../types";
 import { VAI_TRO_VALUES } from "../types";
 import { verifySessionMiddleware } from "../middleware/session";
@@ -36,14 +37,43 @@ users.use("*", verifySessionMiddleware, loadUser, requireRole("Admin"));
 // "page"/"pageSize" (them 2026-08-26, LUON phan trang tu 2026-09-05 - phan hoi audit AUD-001: nhanh
 // "tra het khong phan trang" da bi xoa sau khi ca 3 noi render danh sach o UsersModule.tsx deu chuyen
 // sang dung PaginatedTable + truyen page/pageSize, xem VanPhongTab lam mau).
-users.get("/", async (c) => {
+// Loc / sap xep kieu Excel tren tieu de cot (v1.604, lib/locCot.ts) - cf/cs/cd + GET /gia-tri-loc. Bieu thuc tren bang `users`.
+const USERS_CO_KTV = "EXISTS (SELECT 1 FROM ktv_lien_he k WHERE k.email_dang_nhap = users.email)";
+const USERS_COT_LOC: Record<string, CotLoc> = {
+  nguoi_dung: { kieu: "don", expr: "users.email", sortExpr: tenNguoiSql("users.email") },
+  ma_nhan_su: { kieu: "don", expr: "users.ma_nhan_su" },
+  vai_tro: { kieu: "don", expr: "users.vai_tro" },
+  the: {
+    kieu: "don",
+    expr: `CASE WHEN COALESCE(users.la_ktv_dvbh, 0) = 0 AND COALESCE(users.la_ve_tinh, 0) = 0 THEN 'Nhân viên văn phòng' WHEN ${USERS_CO_KTV} THEN 'KTV hiện trường' ELSE 'Chưa thuộc thẻ nào' END`,
+  },
+  trang_thai: { kieu: "don", expr: "CASE WHEN COALESCE(users.bi_khoa, 0) = 1 THEN 'Da khoa' ELSE users.trang_thai_duyet END" },
+  khu_vuc_dat_hang: { kieu: "don", expr: "users.khu_vuc_dat_hang", khuVuc: true },
+  khu_vuc_gan: {
+    kieu: "nhieu",
+    tu: "FROM user_khu_vuc ukv WHERE ukv.user_email = users.email",
+    join: "LEFT JOIN user_khu_vuc ukv ON ukv.user_email = users.email",
+    expr: "ukv.khu_vuc_ma",
+    khuVuc: true,
+  },
+  kho_nhom_lk: { kieu: "don", expr: "users.kho_nhom_lk" },
+  ma_misa: { kieu: "don", expr: `(SELECT km.ma_misa FROM ktv_lien_he km WHERE km.ma_ktv = ${ktvChinhCuaEmailSql("users.email")})` },
+  ten_misa: { kieu: "don", expr: `(SELECT km.ten_misa FROM ktv_lien_he km WHERE km.ma_ktv = ${ktvChinhCuaEmailSql("users.email")})` },
+  ma_ktv_gan: {
+    kieu: "nhieu",
+    tu: "FROM ktv_lien_he kg WHERE kg.email_dang_nhap = users.email",
+    join: "LEFT JOIN ktv_lien_he kg ON kg.email_dang_nhap = users.email",
+    expr: "kg.ma_ktv",
+  },
+};
+
+async function usersWhere(c: Context<{ Bindings: Env }>, boQuaCot?: string): Promise<{ where: string; binds: unknown[] }> {
   const tab = c.req.query("tab") ?? "cho-duyet";
   // .normalize("NFC") - xem giai thich day du o settingsKtv.ts GET / (cung fix, cung ngay).
   const search = c.req.query("search")?.trim().normalize("NFC");
   const vaiTro = c.req.query("vai_tro")?.trim();
   const nhom = c.req.query("nhom")?.trim();
   const khuVuc = c.req.query("khu_vuc")?.trim();
-  const pageParam = c.req.query("page");
 
   const conditions: string[] = [];
   const binds: unknown[] = [];
@@ -90,16 +120,48 @@ users.get("/", async (c) => {
     binds.push(JSON.stringify(dsKhuVuc), JSON.stringify(dsKhuVuc));
   }
 
-  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const loc = sqlLocCot(USERS_COT_LOC, docLocCot(c.req.query("cf"), USERS_COT_LOC), boQuaCot);
+  const where = `WHERE ${conditions.length ? conditions.join(" AND ") : "1 = 1"}${loc.sql}`;
+  return { where, binds: [...binds, ...loc.binds] };
+}
+
+users.get("/gia-tri-loc", async (c) => {
+  const cot = c.req.query("cot") ?? "";
+  const def = Object.hasOwn(USERS_COT_LOC, cot) ? USERS_COT_LOC[cot] : undefined;
+  if (!def) return c.json({ error: "COT_KHONG_HOP_LE" }, 400);
+  const { where, binds } = await usersWhere(c, cot);
+  return c.json({ rows: await giaTriCot(c.env.DB, def, "FROM users", "users.email", where.replace(/^WHERE /, ""), binds) });
+});
+
+users.get("/", async (c) => {
+  const pageParam = c.req.query("page");
+  const { where, binds } = await usersWhere(c);
+  const thuTu = sqlSapXep(USERS_COT_LOC, c.req.query("cs"), c.req.query("cd")) ?? "created_at DESC";
 
   const page = Math.max(1, Number(pageParam) || 1);
   const pageSize = Math.min(200, Math.max(1, (Math.trunc(Number(c.req.query("pageSize"))) || 50)));
   const offset = (page - 1) * pageSize;
   const countRow = await c.env.DB.prepare(`SELECT COUNT(*) as total FROM users ${where}`).bind(...binds).first<{ total: number }>();
-  const { results } = await c.env.DB.prepare(`SELECT users.*, ${CO_KTV_LIEN_HE} as co_ktv_lien_he, (SELECT group_concat(k.ma_ktv, ',') FROM ktv_lien_he k WHERE k.email_dang_nhap = users.email) as ma_ktv_gan, (SELECT km.ma_misa FROM ktv_lien_he km WHERE km.ma_ktv = ${ktvChinhCuaEmailSql("users.email")}) as ktv_ma_misa, (SELECT km.ten_misa FROM ktv_lien_he km WHERE km.ma_ktv = ${ktvChinhCuaEmailSql("users.email")}) as ktv_ten_misa, (SELECT group_concat(khu_vuc_ma, ',') FROM user_khu_vuc WHERE user_email = users.email) as khu_vuc_gan FROM users ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
+  const { results } = await c.env.DB.prepare(`SELECT users.*, ${USERS_CO_KTV} as co_ktv_lien_he, (SELECT group_concat(k.ma_ktv, ',') FROM ktv_lien_he k WHERE k.email_dang_nhap = users.email) as ma_ktv_gan, (SELECT km.ma_misa FROM ktv_lien_he km WHERE km.ma_ktv = ${ktvChinhCuaEmailSql("users.email")}) as ktv_ma_misa, (SELECT km.ten_misa FROM ktv_lien_he km WHERE km.ma_ktv = ${ktvChinhCuaEmailSql("users.email")}) as ktv_ten_misa, (SELECT group_concat(khu_vuc_ma, ',') FROM user_khu_vuc WHERE user_email = users.email) as khu_vuc_gan FROM users ${where} ORDER BY ${thuTu}, users.email LIMIT ? OFFSET ?`)
     .bind(...binds, pageSize, offset)
     .all();
   return c.json({ rows: results, page, pageSize, total: countRow?.total ?? 0 });
+});
+
+const LOGIN_COT_LOC: Record<string, CotLoc> = {
+  email: { kieu: "don", expr: "email", sortExpr: tenNguoiSql("email") },
+  thoi_gian: { kieu: "don", expr: "substr(thoi_gian, 1, 10)", sortExpr: "thoi_gian" },
+  ip: { kieu: "don", expr: "ip" },
+  user_agent: { kieu: "don", expr: "user_agent" },
+};
+users.get("/login-log/gia-tri-loc", async (c) => {
+  const cot = c.req.query("cot") ?? "";
+  const def = Object.hasOwn(LOGIN_COT_LOC, cot) ? LOGIN_COT_LOC[cot] : undefined;
+  if (!def) return c.json({ error: "COT_KHONG_HOP_LE" }, 400);
+  const email = c.req.query("email")?.trim();
+  const loc = sqlLocCot(LOGIN_COT_LOC, docLocCot(c.req.query("cf"), LOGIN_COT_LOC), cot);
+  const where = (email ? "email = ?" : "thoi_gian >= datetime('now', '-90 days')") + loc.sql;
+  return c.json({ rows: await giaTriCot(c.env.DB, def, "FROM login_log", "id", where, [...(email ? [email] : []), ...loc.binds]) });
 });
 
 // GET /api/users/login-log?email=&page=&pageSize=
@@ -107,12 +169,14 @@ users.get("/login-log", async (c) => {
   const email = c.req.query("email")?.trim();
   const page = Math.max(1, (Math.trunc(Number(c.req.query("page"))) || 1));
   const pageSize = Math.min(100, Math.max(1, (Math.trunc(Number(c.req.query("pageSize"))) || 20)));
-  const whereSql = email ? " WHERE email = ?" : " WHERE thoi_gian >= datetime('now', '-90 days')";
-  const binds = email ? [email] : [];
+  const locLog = sqlLocCot(LOGIN_COT_LOC, docLocCot(c.req.query("cf"), LOGIN_COT_LOC));
+  const whereSql = (email ? " WHERE email = ?" : " WHERE thoi_gian >= datetime('now', '-90 days')") + locLog.sql;
+  const binds = [...(email ? [email] : []), ...locLog.binds];
+  const thuTu = sqlSapXep(LOGIN_COT_LOC, c.req.query("cs"), c.req.query("cd")) ?? "thoi_gian DESC";
 
   const countRow = await c.env.DB.prepare(`SELECT COUNT(*) as total FROM login_log${whereSql}`).bind(...binds).first<{ total: number }>();
   const offset = (page - 1) * pageSize;
-  const { results } = await c.env.DB.prepare(`SELECT * FROM login_log${whereSql} ORDER BY thoi_gian DESC LIMIT ? OFFSET ?`)
+  const { results } = await c.env.DB.prepare(`SELECT * FROM login_log${whereSql} ORDER BY ${thuTu}, id DESC LIMIT ? OFFSET ?`)
     .bind(...binds, pageSize, offset)
     .all();
 

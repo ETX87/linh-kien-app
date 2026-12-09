@@ -1143,3 +1143,18 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   tấm "≡ Bộ lọc" Bảng giá, thanh đáy Phiếu xuất (nút chính đúng màn), 14 màn điện thoại không tràn ngang, thanh đáy điện thoại sát đáy; đo lại 86 màn.
 - Còn lại: lọc cột trên bảng phân trang server (cần backend), vài bảng cấu hình nhỏ — xem báo cáo rà soát.
 - **Đã lên bản thật** 09/12/2026 08:07 · v1.604 · commit `5996e19`; `npm run deploy` (Version ID d5582e93). Không có migration. Mặc định vẫn giao diện cũ; xem: thêm `?gd=moi`.
+
+## 09/12/2026 — v1.605: Giao diện mới — lọc + sắp xếp trên tiêu đề cột cho các bảng còn thiếu
+
+- Yêu cầu (nguyên văn): "Làm tiếp lọc cột".
+- Đã làm:
+  - Bảng phân trang SERVER (backend `lib/locCot`: `cf` / `cs` / `cd` + danh sách giá trị kèm số dòng): KTV hiện trường / Danh sách KTV (`/settings/ktv-lien-he/gia-tri-loc`),
+    Chờ duyệt / Đã duyệt / Nhân viên văn phòng (`/users/gia-tri-loc`), Lịch sử đăng nhập, ETX nhân sự; Quỹ: Khoản chuyển tiền, Sổ quỹ, Nộp tiền, Hoàn tiền, Tiền ngoài,
+    KH lẻ (cùng API danh sách, có `?cot=` thì trả giá trị); KTV báo nhận thiếu. Tải Excel của các bảng này đi kèm bộ lọc cột.
+  - Bảng tải hết về máy (`lib/useLocClient`): Số dư quỹ, Cài đặt (Lý do chậm, Loại chiết khấu, Khu vực, API đối tác), Vi phạm (Theo bộ phận, Theo người, Cấu hình SLA),
+    Combo, BC KPIs (các tháng đã có bản chụp), Báo cáo tốc độ (bảng xếp hạng từng giai đoạn), Giám sát phụ trách.
+  - Hook dùng chung mới `frontend/src/lib/useLocServer.tsx`.
+- Giữ không lọc (có lý do, ghi ở báo cáo rà soát): danh sách Thiếu hàng (gộp 2 nguồn TLK + THB trộn trong bộ nhớ), 2 bảng pivot BC KPIs (có dòng cộng theo miền, giống Excel),
+  bảng tổng quan Báo cáo tốc độ (14 dòng cố định), bảng con trong thẻ nhóm Linh kiện thay thế, bảng phụ trong khối "Đơn tồn theo KTV" của Trang chủ.
+- Kiểm thử: typecheck frontend + backend; local: lọc "Vai trò" bảng KTV (27 → 13 dòng đúng KTV), lọc "Kết quả" Khoản chuyển tiền (giá trị server cộng đúng 10 dòng, chọn "Đã hủy" → 4 dòng);
+  đo lại mọi màn: bấm thử 1 nút lọc mỗi bảng.

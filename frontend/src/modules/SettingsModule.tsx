@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LenDay } from "../gd/oDich";
+import { useLocClient } from "../lib/useLocClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api/client";
 import { Btn } from "../components/ui/Btn";
@@ -102,24 +103,32 @@ function LyDoChamTab() {
     onError: () => addToast("Không thể lưu, thử lại sau."),
   });
 
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client).
+  const locLd = useLocClient((data?.rows ?? []), [
+    { k: "ten", l: "Tên lý do", v: (r) => r.ten_ly_do },
+    { k: "ht", l: "Hệ thống sử dụng", v: (r) => r.he_thong_su_dung ?? "" },
+    { k: "ql", l: "Quản lý đơn thiếu LK", v: (r) => (r.quan_ly_don_thieu_linh_kien ? "Có" : "Không") },
+    { k: "bat", l: "Bật/tắt", v: (r) => (r.bat_tat ? "Bật" : "Tắt") },
+  ]);
   return (
     <div className="space-y-3">
       <div className="text-xs text-[var(--ink-500)]">Danh sách lý do dùng ở nút "Chờ hàng"/"Từ chối" khi TN xử lý đơn hàng.</div>
       <LenDay chinh><Btn size="sm" onClick={() => openEdit("new")}>+ Thêm lý do</Btn></LenDay>
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
+          {locLd.thanh}
           <table className="tbl w-full">
             <thead>
               <tr className="tbl-head">
-                <th className="px-3 py-2">Tên lý do</th>
-                <th className="hidden sm:table-cell px-3 py-2">Hệ thống sử dụng</th>
-                <th className="hidden sm:table-cell px-3 py-2">Quản lý đơn thiếu LK</th>
-                <th className="px-3 py-2">Bật/tắt</th>
+                <th className="px-3 py-2">Tên lý do{locLd.nut("ten")}</th>
+                <th className="hidden sm:table-cell px-3 py-2">Hệ thống sử dụng{locLd.nut("ht")}</th>
+                <th className="hidden sm:table-cell px-3 py-2">Quản lý đơn thiếu LK{locLd.nut("ql")}</th>
+                <th className="px-3 py-2">Bật/tắt{locLd.nut("bat")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody>
-              {(data?.rows ?? []).map((r) => (
+              {locLd.dong.map((r) => (
                 <tr onClick={() => openEdit(r)} key={r.id} className="border-b border-[var(--line)] last:border-0 hover:bg-slate-50 cursor-pointer">
                   <td className="px-3 py-2">{r.ten_ly_do}</td>
                   <td className="hidden sm:table-cell px-3 py-2">{r.he_thong_su_dung}</td>
@@ -212,6 +221,12 @@ function LoaiChietKhauTab() {
     onError: () => addToast("Không thể tính lại, thử lại sau."),
   });
 
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client).
+  const locCk = useLocClient((rows ?? []), [
+    { k: "ten", l: "Tên loại chiết khấu", v: (r) => r.ten },
+    { k: "nguon", l: "Nguồn", v: (r) => (r.ma ? "Hệ thống tự gán" : "Tự thêm") },
+    { k: "bat", l: "Bật/tắt", v: (r) => (r.bat_tat ? "Bật" : "Tắt") },
+  ]);
   return (
     <div className="space-y-3">
       <div className="text-xs text-[var(--ink-500)]">
@@ -237,17 +252,18 @@ function LoaiChietKhauTab() {
       </div>
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
+          {locCk.thanh}
           <table className="tbl w-full">
             <thead>
               <tr className="tbl-head">
-                <th className="px-3 py-2">Tên loại chiết khấu</th>
-                <th className="hidden sm:table-cell px-3 py-2">Nguồn</th>
-                <th className="hidden sm:table-cell px-3 py-2">Bật/tắt</th>
+                <th className="px-3 py-2">Tên loại chiết khấu{locCk.nut("ten")}</th>
+                <th className="hidden sm:table-cell px-3 py-2">Nguồn{locCk.nut("nguon")}</th>
+                <th className="hidden sm:table-cell px-3 py-2">Bật/tắt{locCk.nut("bat")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody>
-              {(rows ?? []).map((r) => (
+              {locCk.dong.map((r) => (
                 <tr onClick={() => openEdit(r)} key={r.id} className={`border-b border-[var(--line)] last:border-0 hover:bg-slate-50 cursor-pointer ${r.bat_tat ? "" : "text-[var(--ink-400)]"}`}>
                   <td className="px-3 py-2"><LoaiChietKhauChip loai={r} /></td>
                   <td className="hidden sm:table-cell px-3 py-2">{r.ma ? <Badge tone="ocean">Hệ thống tự gán</Badge> : <Badge tone="gray">Tự thêm</Badge>}</td>
@@ -713,6 +729,13 @@ function KhuVucTab() {
     onError: () => addToast("Không thể lưu, thử lại sau."),
   });
 
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client).
+  const locKv = useLocClient((data?.rows ?? []), [
+    { k: "ma", l: "Mã", v: (r) => r.ma },
+    { k: "ten", l: "Tên", v: (r) => r.ten },
+    { k: "gs", l: "Giám sát phụ trách", v: (r) => (r.gs_email ? formatPersonDisplay(r.gs_email, personDir) : "— (chưa gán)") },
+    { k: "bat", l: "Bật/tắt", v: (r) => (r.bat_tat ? "Bật" : "Tắt") },
+  ]);
   return (
     <div className="space-y-3">
       <div className="text-xs text-[var(--ink-500)] flex items-center gap-1.5">
@@ -731,18 +754,19 @@ function KhuVucTab() {
       <LenDay chinh><Btn size="sm" onClick={() => openEdit("new")}>+ Thêm khu vực</Btn></LenDay>
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
+          {locKv.thanh}
           <table className="tbl w-full">
             <thead>
               <tr className="tbl-head">
-                <th className="px-3 py-2">Mã</th>
-                <th className="px-3 py-2">Tên</th>
-                <th className="px-3 py-2">Giám sát phụ trách</th>
-                <th className="hidden sm:table-cell px-3 py-2">Bật/tắt</th>
+                <th className="px-3 py-2">Mã{locKv.nut("ma")}</th>
+                <th className="px-3 py-2">Tên{locKv.nut("ten")}</th>
+                <th className="px-3 py-2">Giám sát phụ trách{locKv.nut("gs")}</th>
+                <th className="hidden sm:table-cell px-3 py-2">Bật/tắt{locKv.nut("bat")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody>
-              {(data?.rows ?? []).map((r) => (
+              {locKv.dong.map((r) => (
                 <tr onClick={() => openEdit(r)} key={r.ma} className="border-b border-[var(--line)] last:border-0 hover:bg-slate-50 cursor-pointer">
                   <td className="px-3 py-2 font-mono text-xs">{r.ma}</td>
                   <td className="px-3 py-2">{r.ten}</td>
@@ -1115,6 +1139,15 @@ function PartnerApiTab() {
     ...[...dir.users.keys()].sort().map((email) => ({ value: email, label: `${formatPersonDisplay(email, dir)} · ${email}` })),
   ];
 
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client).
+  const locApi = useLocClient((data?.rows ?? []), [
+    { k: "ht", l: "Hệ thống", v: (r) => r.ten_he_thong },
+    { k: "gc", l: "Ghi chú", v: (r) => r.ghi_chu ?? "" },
+    { k: "tt", l: "Trạng thái", v: (r) => (r.bat_tat ? "Đang bật" : "Đã khoá") },
+    { k: "tk", l: "Tài khoản đặt hàng", v: (r) => (r.email_dat_hang ? formatPersonDisplay(r.email_dat_hang, dir) : "") },
+    { k: "tao", l: "Tạo lúc", v: (r) => (r.tao_luc ?? "").slice(0, 10) },
+    { k: "dung", l: "Lần dùng cuối", v: (r) => (r.lan_dung_cuoi ?? "").slice(0, 10) },
+  ]);
   return (
     <div className="space-y-3">
       <div className="text-xs text-[var(--ink-500)] flex items-center gap-1.5">
@@ -1124,15 +1157,16 @@ function PartnerApiTab() {
       <LenDay chinh><Btn size="sm" onClick={() => setCreating(true)}>+ Tạo key mới</Btn></LenDay>
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
+          {locApi.thanh}
           <table className="tbl w-full">
             <thead>
               <tr className="tbl-head">
-                <th className="px-3 py-2">Hệ thống</th>
-                <th className="hidden sm:table-cell px-3 py-2">Ghi chú</th>
-                <th className="px-3 py-2">Trạng thái</th>
-                <th className="px-3 py-2">Tài khoản đặt hàng</th>
-                <th className="hidden sm:table-cell px-3 py-2">Tạo lúc</th>
-                <th className="hidden sm:table-cell px-3 py-2">Lần dùng cuối</th>
+                <th className="px-3 py-2">Hệ thống{locApi.nut("ht")}</th>
+                <th className="hidden sm:table-cell px-3 py-2">Ghi chú{locApi.nut("gc")}</th>
+                <th className="px-3 py-2">Trạng thái{locApi.nut("tt")}</th>
+                <th className="px-3 py-2">Tài khoản đặt hàng{locApi.nut("tk")}</th>
+                <th className="hidden sm:table-cell px-3 py-2">Tạo lúc{locApi.nut("tao")}</th>
+                <th className="hidden sm:table-cell px-3 py-2">Lần dùng cuối{locApi.nut("dung")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -1142,7 +1176,7 @@ function PartnerApiTab() {
                   <td colSpan={7} className="px-3 py-6 text-center text-[var(--ink-400)]">Chưa có key nào.</td>
                 </tr>
               ) : (
-                (data?.rows ?? []).map((r) => (
+                locApi.dong.map((r) => (
                   <tr key={r.id} className="border-b border-[var(--line)] last:border-0 hover:bg-slate-50">
                     <td className="px-3 py-2">{r.ten_he_thong}</td>
                     <td className="hidden sm:table-cell px-3 py-2 text-[var(--ink-500)]">{r.ghi_chu ?? "—"}</td>

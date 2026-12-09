@@ -12,6 +12,7 @@ import { usePersonDirectory, formatPersonDisplay } from "../../lib/personDisplay
 import { describeApiError } from "../datMuaLinhKien/helpers";
 import { t, dichSau } from "../../i18n";
 import { LenDay } from "../../gd/oDich";
+import { useLocClient } from "../../lib/useLocClient";
 
 // Tab "Công nợ đối tác" o Quỹ & chuyển tiền (chot 2026-10-26, v1.404 - "mục thanh toán 'Công nợ đối tác' hiện chung trong menu Quỹ và chuyển
 // tiền ... kế toán chỉ cần vào, add hoặc import số tiền đối tác đã thanh toán"). Man CHI cho viec ghi tien doi tac tra: tom tat cong no tung doi
@@ -55,15 +56,35 @@ export function ThanhToanDoiTacTab() {
   });
   const duocGhi = !!data?.duoc_ghi_thanh_toan;
   const doiTac = dt?.rows ?? [];
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client) - bang doi tac.
+  const locDtBang = useLocClient(doiTac, [
+    { k: "ma", l: "Mã MISA đối tác", v: (r) => r.ma_misa },
+    { k: "ten", l: "Tên MISA đối tác", v: (r) => r.ten_misa },
+    { k: "ht", l: "Công nợ hiện tại", v: (r) => r.hien_tai, so: true },
+    { k: "tt", l: "Đã thanh toán", v: (r) => r.da_thanh_toan, so: true },
+    { k: "td", l: "Mốc tối đa", v: (r) => r.cong_no_toi_da, so: true },
+    { k: "kd", l: "Khả dụng", v: (r) => r.kha_dung, so: true },
+  ]);
   const lamMoi = () => {
     void qc.invalidateQueries({ queryKey: ["doi-tac-thanh-toan"] });
     void qc.invalidateQueries({ queryKey: ["doi-tac-cong-no"] });
     void qc.invalidateQueries({ queryKey: ["doi-tac-cong-no-chon"] });
     void qc.invalidateQueries({ queryKey: ["doi-tac-cong-no-chi-tiet"] });
   };
-  const hien = (data?.rows ?? []).filter(
+  const hienTim = (data?.rows ?? []).filter(
     (r) => (!locDt || r.ma_doi_tac.toUpperCase() === locDt.toUpperCase()) && (!q.trim() || khopTim(`${r.ma_doi_tac} ${r.ten_misa ?? ""} ${r.noi_dung}`, q)),
   );
+  // bang khoan thanh toan
+  const locKt = useLocClient(hienTim, [
+    { k: "ngay", l: "Ngày ghi", v: (r) => r.tao_luc.slice(0, 10) },
+    { k: "dt", l: "Đối tác", v: (r) => `${r.ma_doi_tac} · ${r.ten_misa ?? ""}` },
+    { k: "tien", l: "Số tiền", v: (r) => r.so_tien, so: true },
+    { k: "nct", l: "Ngày chứng từ", v: (r) => r.ngay_chung_tu ?? "" },
+    { k: "nd", l: "Nội dung", v: (r) => r.noi_dung },
+    { k: "nguoi", l: "Người ghi", v: (r) => formatPersonDisplay(r.nguoi_tao, personDir) },
+    { k: "tt", l: "Trạng thái", v: (r) => (r.trang_thai === "Da huy" ? "Đã hủy" : "Đã ghi") },
+  ]);
+  const hien = locKt.dong;
   const tongHien = hien.filter((r) => r.trang_thai === "Da ghi").reduce((s, r) => s + r.so_tien, 0);
 
   const huy = useMutation({
@@ -116,16 +137,17 @@ export function ThanhToanDoiTacTab() {
         {t("Ghi các khoản đối tác đã thanh toán cho đơn \"MUA HÀNG CÔNG NỢ ĐỐI TÁC\" — mỗi khoản làm giảm công nợ hiện tại của đối tác. Thêm / sửa đối tác ở Danh sách KTV › Công nợ đối tác.")}
       </div>
 
+      {locDtBang.thanh}
       <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-white">
         <table className="tbl w-full whitespace-nowrap [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
           <thead className="tbl-head">
             <tr>
-              <th>{t("Mã MISA đối tác")}</th>
-              <th>{t("Tên MISA đối tác")}</th>
-              <th className="text-right">{t("Công nợ hiện tại")}</th>
-              <th className="text-right">{t("Đã thanh toán")}</th>
-              <th className="text-right">{t("Mốc tối đa")}</th>
-              <th className="text-right">{t("Khả dụng")}</th>
+              <th>{t("Mã MISA đối tác")}{locDtBang.nut("ma")}</th>
+              <th>{t("Tên MISA đối tác")}{locDtBang.nut("ten")}</th>
+              <th className="text-right">{t("Công nợ hiện tại")}{locDtBang.nut("ht")}</th>
+              <th className="text-right">{t("Đã thanh toán")}{locDtBang.nut("tt")}</th>
+              <th className="text-right">{t("Mốc tối đa")}{locDtBang.nut("td")}</th>
+              <th className="text-right">{t("Khả dụng")}{locDtBang.nut("kd")}</th>
               <th></th>
             </tr>
           </thead>
@@ -133,7 +155,7 @@ export function ThanhToanDoiTacTab() {
             {doiTac.length === 0 ? (
               <tr><td colSpan={7} className="py-4 text-center text-[var(--color-text-secondary)]">{t("Chưa có đối tác nào")}</td></tr>
             ) : (
-              doiTac.map((r) => (
+              locDtBang.dong.map((r) => (
                 <tr key={r.ma_misa} className={r.bat_tat === 1 ? "" : "opacity-60"}>
                   <td>
                     <button
@@ -185,17 +207,18 @@ export function ThanhToanDoiTacTab() {
         </div>
       </div>
 
+      {locKt.thanh}
       <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-white">
         <table className="tbl w-full whitespace-nowrap [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
           <thead className="tbl-head">
             <tr>
-              <th>{t("Ngày ghi")}</th>
-              <th>{t("Đối tác")}</th>
-              <th className="text-right">{t("Số tiền")}</th>
-              <th>{t("Ngày chứng từ")}</th>
-              <th>{t("Nội dung")}</th>
-              <th>{t("Người ghi")}</th>
-              <th>{t("Trạng thái")}</th>
+              <th>{t("Ngày ghi")}{locKt.nut("ngay")}</th>
+              <th>{t("Đối tác")}{locKt.nut("dt")}</th>
+              <th className="text-right">{t("Số tiền")}{locKt.nut("tien")}</th>
+              <th>{t("Ngày chứng từ")}{locKt.nut("nct")}</th>
+              <th>{t("Nội dung")}{locKt.nut("nd")}</th>
+              <th>{t("Người ghi")}{locKt.nut("nguoi")}</th>
+              <th>{t("Trạng thái")}{locKt.nut("tt")}</th>
               {duocGhi && <th></th>}
             </tr>
           </thead>

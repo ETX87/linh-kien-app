@@ -17,6 +17,7 @@ import {
 } from "./viPham/ViPhamUi";
 import { t } from "../i18n";
 import { LenDay, LenTren } from "../gd/oDich";
+import { useLocClient } from "../lib/useLocClient";
 
 // "Quá hạn & vi phạm" (v1.517; v1.518 nguoi phu trach cu the, ly do, bao khong dung, tong hop). Backend lib/viPham.ts + routes/viPham.ts.
 // Doi tac ngoai doc cung du lieu qua GET /api/partner/v1/vi-pham.
@@ -261,6 +262,24 @@ interface TongHopData {
 function TongHop({ onMo, tenBp }: { onMo: (boPhan?: string, nguoi?: string) => void; tenBp: Record<string, string> }) {
   const q = useQuery({ queryKey: ["vi-pham-tong-hop"], queryFn: () => api.get<TongHopData>("/vi-pham/tong-hop") });
   const d = q.data;
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client) - 2 bang tong hop.
+  const locBp = useLocClient(d?.bo_phan ?? [], [
+    { k: "bp", l: "Bộ phận", v: (r) => t(r.ten_bo_phan) },
+    { k: "cho", l: "Chờ giải trình", v: (r) => r.cho, so: true },
+    { k: "gan_the", l: "Tồn CEO", v: (r) => r.gan_the, so: true },
+    { k: "da", l: "Đã giải trình", v: (r) => r.da_giai_trinh, so: true },
+    { k: "dang", l: "Đang quá hạn", v: (r) => r.dang_cho, so: true },
+    { k: "tong", l: "Tổng", v: (r) => r.tong, so: true },
+  ]);
+  const locNg = useLocClient(d?.nguoi ?? [], [
+    { k: "nguoi", l: "Người", v: (r) => r.ten ?? r.email },
+    { k: "ns", l: "Mã nhân sự", v: (r) => r.ma_nhan_su ?? "" },
+    { k: "bp", l: "Bộ phận", v: (r) => (r.bo_phan ?? "").split(",").map((b) => t(tenBp[b] ?? b)).join(", ") },
+    { k: "cho", l: "Chờ giải trình", v: (r) => r.cho, so: true },
+    { k: "han", l: "Hạn sớm nhất", v: (r) => (r.han_som_nhat ?? "").slice(0, 10) },
+    { k: "gan_the", l: "Tồn CEO", v: (r) => r.gan_the, so: true },
+    { k: "da", l: "Đã tự giải trình", v: (r) => r.da_giai_trinh, so: true },
+  ]);
   if (!d) return <p className="text-sm">{t("Đang tải…")}</p>;
   const So = ({ n, mau }: { n: number; mau?: string }) => <span className={n ? `font-semibold ${mau ?? ""}` : "text-[var(--color-text-faint)]"}>{n}</span>;
   return (
@@ -272,13 +291,14 @@ function TongHop({ onMo, tenBp }: { onMo: (boPhan?: string, nguoi?: string) => v
       )}
       <div>
         <h3 className="font-semibold mb-1">{t("Theo bộ phận")}</h3>
+        {locBp.thanh}
         <div className="overflow-x-auto">
           <table className="tbl w-full [&_th]:px-3 [&_th]:py-2 [&_td]:px-3 [&_td]:py-2 [&_tbody_tr]:border-t [&_tbody_tr:hover]:bg-[var(--color-surface-hover)]">
             <thead className="tbl-head">
-              <tr><th>{t("Bộ phận")}</th><th>{t("Chờ giải trình")}</th><th>{t("Tồn CEO")}</th><th>{t("Đã giải trình")}</th><th>{t("Đang quá hạn")}</th><th>{t("Tổng")}</th></tr>
+              <tr><th>{t("Bộ phận")}{locBp.nut("bp")}</th><th>{t("Chờ giải trình")}{locBp.nut("cho")}</th><th>{t("Tồn CEO")}{locBp.nut("gan_the")}</th><th>{t("Đã giải trình")}{locBp.nut("da")}</th><th>{t("Đang quá hạn")}{locBp.nut("dang")}</th><th>{t("Tổng")}{locBp.nut("tong")}</th></tr>
             </thead>
             <tbody>
-              {d.bo_phan.map((r) => (
+              {locBp.dong.map((r) => (
                 <tr key={r.bo_phan} className="cursor-pointer" onClick={() => onMo(r.bo_phan)}>
                   <td className="font-semibold">{t(r.ten_bo_phan)}</td>
                   <td><So n={r.cho} mau="text-[var(--color-warning-strong)]" /></td>
@@ -294,13 +314,14 @@ function TongHop({ onMo, tenBp }: { onMo: (boPhan?: string, nguoi?: string) => v
       </div>
       <div>
         <h3 className="font-semibold mb-1">{t("Theo người phải giải trình")}</h3>
+        {locNg.thanh}
         <div className="overflow-x-auto">
           <table className="tbl w-full [&_th]:px-3 [&_th]:py-2 [&_td]:px-3 [&_td]:py-2 [&_tbody_tr]:border-t [&_tbody_tr:hover]:bg-[var(--color-surface-hover)]">
             <thead className="tbl-head">
-              <tr><th>{t("Người")}</th><th>{t("Mã nhân sự")}</th><th>{t("Bộ phận")}</th><th>{t("Chờ giải trình")}</th><th>{t("Hạn sớm nhất")}</th><th>{t("Tồn CEO")}</th><th>{t("Đã tự giải trình")}</th></tr>
+              <tr><th>{t("Người")}{locNg.nut("nguoi")}</th><th>{t("Mã nhân sự")}{locNg.nut("ns")}</th><th>{t("Bộ phận")}{locNg.nut("bp")}</th><th>{t("Chờ giải trình")}{locNg.nut("cho")}</th><th>{t("Hạn sớm nhất")}{locNg.nut("han")}</th><th>{t("Tồn CEO")}{locNg.nut("gan_the")}</th><th>{t("Đã tự giải trình")}{locNg.nut("da")}</th></tr>
             </thead>
             <tbody>
-              {d.nguoi.map((r) => (
+              {locNg.dong.map((r) => (
                 <tr key={r.email} className="cursor-pointer" onClick={() => onMo(undefined, r.email)}>
                   <td className="font-semibold">{r.ten ?? r.email}</td>
                   <td>{r.ma_nhan_su ?? "—"}</td>
@@ -368,6 +389,16 @@ function CauHinhSla({ ds, onDoi }: { ds: BuocCfg[]; onDoi: () => void }) {
   });
   const gt = (b: BuocCfg) => sua[b.ma] ?? b;
   const doi = (b: BuocCfg, p: Partial<BuocCfg>) => setSua((s) => ({ ...s, [b.ma]: { ...gt(b), ...p } }));
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client) - theo gia tri DA LUU (o dang sua van giu nguyen dong).
+  const locSla = useLocClient(ds, [
+    { k: "buoc", l: "Bước", v: (b) => t(b.ten) },
+    { k: "bp", l: "Bộ phận", v: (b) => t(b.ten_bo_phan) },
+    { k: "sla", l: "SLA (giờ)", v: (b) => b.so_gio, so: true },
+    { k: "gt", l: "Hạn giải trình (giờ)", v: (b) => b.gio_giai_trinh, so: true },
+    { k: "cuoi_tuan", l: "Giờ lịch 24/7", v: (b) => (b.tinh_cuoi_tuan ? "Bật" : "Tắt") },
+    { k: "bat", l: "Bật", v: (b) => (b.bat_tat ? "Bật" : "Tắt") },
+    { k: "cn", l: "Cập nhật", v: (b) => (b.cap_nhat_luc ?? "").slice(0, 10) },
+  ]);
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -376,16 +407,17 @@ function CauHinhSla({ ds, onDoi }: { ds: BuocCfg[]; onDoi: () => void }) {
         </p>
         <LenDay chinh><Btn loading={quet.isPending} onClick={() => quet.mutate()}>{t("Quét ngay")}</Btn></LenDay>
       </div>
+      {locSla.thanh}
       <div className="overflow-x-auto">
         <table className="tbl w-full [&_th]:px-3 [&_th]:py-2 [&_td]:px-3 [&_td]:py-2 [&_tbody_tr]:border-t [&_tbody_tr:hover]:bg-[var(--color-surface-hover)]">
           <thead className="tbl-head">
             <tr>
-              <th>{t("Bước")}</th><th>{t("Bộ phận")}</th><th>{t("SLA (giờ)")}</th><th>{t("Hạn giải trình (giờ)")}</th>
-              <th>{t("Giờ lịch 24/7")}</th><th>{t("Bật")}</th><th>{t("Cập nhật")}</th><th></th>
+              <th>{t("Bước")}{locSla.nut("buoc")}</th><th>{t("Bộ phận")}{locSla.nut("bp")}</th><th>{t("SLA (giờ)")}{locSla.nut("sla")}</th><th>{t("Hạn giải trình (giờ)")}{locSla.nut("gt")}</th>
+              <th>{t("Giờ lịch 24/7")}{locSla.nut("cuoi_tuan")}</th><th>{t("Bật")}{locSla.nut("bat")}</th><th>{t("Cập nhật")}{locSla.nut("cn")}</th><th></th>
             </tr>
           </thead>
           <tbody>
-            {ds.map((b) => {
+            {locSla.dong.map((b) => {
               const v = gt(b);
               return (
                 <tr key={b.ma}>

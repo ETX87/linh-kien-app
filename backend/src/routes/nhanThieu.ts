@@ -9,6 +9,7 @@
 //   Gui bu -> tao don gui bu (SL thieu, gia chot = don gia don goc, mang theo tien da tra) + phieu gui bu "Dang tao phieu" cho TN.
 // Tu xac nhan sau 10 ngay + nhac hang ngay: tuXacNhanVaNhacPxk() (goi tu cron index.ts).
 import { khoaQuy } from "../lib/quyKhoa";
+import { docLocCot, sqlLocCot, sqlSapXep, giaTriCot, tenNguoiSql, type CotLoc } from "../lib/locCot";
 import { Hono, type Context } from "hono";
 import type { Env } from "../types";
 import { verifySessionMiddleware } from "../middleware/session";
@@ -177,6 +178,23 @@ nhanThieu.get("/pxk/:pxkId", async (c) => {
 });
 
 // GET /api/nhan-thieu?trang_thai=can_xu_ly|<trang thai>|tat_ca&q=&page= - danh sach ticket (menu Thieu hang) + so dem.
+const NT_COT_LOC: Record<string, CotLoc> = {
+  id: { kieu: "don", expr: "nt.id" },
+  pxk: { kieu: "don", expr: "nt.phieu_xuat_kho_id" },
+  ma_lk: {
+    kieu: "nhieu",
+    tu: "FROM nhan_thieu_dong d0 JOIN dat_don_hang dd0 ON dd0.id = d0.dat_don_hang_id WHERE d0.nhan_thieu_id = nt.id",
+    join: "LEFT JOIN nhan_thieu_dong d0 ON d0.nhan_thieu_id = nt.id LEFT JOIN dat_don_hang dd0 ON dd0.id = d0.dat_don_hang_id",
+    expr: "dd0.ma_lk",
+  },
+  ly_do: { kieu: "don", expr: "nt.ly_do" },
+  trang_thai: { kieu: "don", expr: "nt.trang_thai" },
+  phuong_an: { kieu: "don", expr: "nt.phuong_an" },
+  nguoi_nhan_hang: { kieu: "don", expr: "nt.nguoi_nhan_hang", sortExpr: tenNguoiSql("nt.nguoi_nhan_hang") },
+  khu_vuc: { kieu: "don", expr: "pxk.khu_vuc_ma", khuVuc: true },
+  ngay_bao: { kieu: "don", expr: "substr(nt.ngay_bao, 1, 10)", sortExpr: "nt.ngay_bao" },
+};
+
 nhanThieu.get("/", async (c) => {
   const scope = scopePxkNguoiNhanHang(c);
   const tt = c.req.query("trang_thai") || "can_xu_ly";
@@ -189,12 +207,22 @@ nhanThieu.get("/", async (c) => {
   const qBinds = q ? Array(4).fill(`%${q}%`) : [];
   const ttSql = tt === "tat_ca" ? "" : tt === "can_xu_ly" ? " AND nt.trang_thai IN ('Cho kho kiem tra', 'Cho ke toan')" : " AND nt.trang_thai = ?";
   const ttBinds = tt === "tat_ca" || tt === "can_xu_ly" ? [] : [tt];
+  // Loc / sap xep kieu Excel tren tieu de (v1.604): ?cot= -> gia tri cua cot (bo qua bo loc cua chinh cot); cf / cs / cd ap vao danh sach.
+  const cotGt = c.req.query("cot") || undefined;
+  const lc = sqlLocCot(NT_COT_LOC, docLocCot(c.req.query("cf"), NT_COT_LOC), cotGt);
+  if (cotGt) {
+    const def = Object.hasOwn(NT_COT_LOC, cotGt) ? NT_COT_LOC[cotGt] : undefined;
+    if (!def) return c.json({ error: "COT_KHONG_HOP_LE" }, 400);
+    const w = `${base}${qSql}${ttSql}${lc.sql}`.replace(/^FROM nhan_thieu nt JOIN phieu_xuat_kho pxk ON pxk.id = nt.phieu_xuat_kho_id WHERE /, "");
+    return c.json({ rows: await giaTriCot(c.env.DB, def, "FROM nhan_thieu nt JOIN phieu_xuat_kho pxk ON pxk.id = nt.phieu_xuat_kho_id", "nt.id", w, [...baseBinds, ...qBinds, ...ttBinds, ...lc.binds]) });
+  }
+  const thuTu = sqlSapXep(NT_COT_LOC, c.req.query("cs"), c.req.query("cd"));
 
   const { results: dem } = await c.env.DB.prepare(`SELECT nt.trang_thai, COUNT(*) as n ${base}${qSql} GROUP BY nt.trang_thai`)
     .bind(...baseBinds, ...qBinds)
     .all<{ trang_thai: string; n: number }>();
-  const total = await c.env.DB.prepare(`SELECT COUNT(*) as n ${base}${qSql}${ttSql}`)
-    .bind(...baseBinds, ...qBinds, ...ttBinds)
+  const total = await c.env.DB.prepare(`SELECT COUNT(*) as n ${base}${qSql}${ttSql}${lc.sql}`)
+    .bind(...baseBinds, ...qBinds, ...ttBinds, ...lc.binds)
     .first<{ n: number }>();
   const { results } = await c.env.DB.prepare(
     `SELECT nt.id, nt.phieu_xuat_kho_id, nt.nguoi_nhan_hang, nt.ly_do, nt.ghi_chu, nt.nguoi_bao, nt.ngay_bao, nt.trang_thai, nt.phuong_an,
@@ -202,9 +230,9 @@ nhanThieu.get("/", async (c) => {
             (SELECT COUNT(*) FROM nhan_thieu_dong d WHERE d.nhan_thieu_id = nt.id) as so_dong,
             (SELECT SUM(d.so_luong_xuat - COALESCE(d.so_luong_xac_nhan, d.so_luong_ktv_bao)) FROM nhan_thieu_dong d WHERE d.nhan_thieu_id = nt.id) as sl_thieu,
             (SELECT group_concat(ddh.ma_lk, ', ') FROM nhan_thieu_dong d JOIN dat_don_hang ddh ON ddh.id = d.dat_don_hang_id WHERE d.nhan_thieu_id = nt.id) as ma_lk
-     ${base}${qSql}${ttSql} ORDER BY nt.ngay_bao DESC, nt.id DESC LIMIT ? OFFSET ?`,
+     ${base}${qSql}${ttSql}${lc.sql} ORDER BY ${thuTu ? thuTu + ", " : ""}nt.ngay_bao DESC, nt.id DESC LIMIT ? OFFSET ?`,
   )
-    .bind(...baseBinds, ...qBinds, ...ttBinds, pageSize, (page - 1) * pageSize)
+    .bind(...baseBinds, ...qBinds, ...ttBinds, ...lc.binds, pageSize, (page - 1) * pageSize)
     .all();
   return c.json({ data: results, total: total?.n ?? 0, page, pageSize, counts: Object.fromEntries(dem.map((r) => [r.trang_thai, r.n])) });
 });

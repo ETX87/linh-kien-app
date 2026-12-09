@@ -13,6 +13,7 @@ import { exportRowsToExcel } from "../../lib/exportExcel";
 import { boDau, khopTim } from "../../lib/boDau";
 import { describeApiError } from "../datMuaLinhKien/helpers";
 import { t } from "../../i18n";
+import { useLocServer } from "../../lib/useLocServer";
 import { LenDay, LenTren } from "../../gd/oDich";
 import { ChonNhieu } from "../datMuaLinhKien/SharedUi";
 
@@ -106,6 +107,9 @@ export function TienNgoaiTab({ ten }: { ten: (e: string | null | undefined) => s
   if (den) params.set("den", den);
   if (tt) params.set("trang_thai", tt);
   if (nguon) params.set("nguon", nguon);
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server: cung API, ?cot= tra gia tri; cf/cs/cd di kem danh sach + file tai).
+  const locTn = useLocServer("/quy-ktv/tien-ngoai", Object.fromEntries([...params].filter(([k]) => k !== "page" && k !== "pageSize")), { ngay: "Ngày ghi", ktv: "KTV (chủ quỹ)", ma: "Mã KTV / mã trong file", tien: "Số tiền", nd: "Nội dung", nguon: "Nguồn", tt: "Trạng thái", nguoi: "Người ghi" }, { nguon: (v) => (v === "import" ? "Import" : v === "ktv" ? "KTV tự nộp" : "Thủ công"), tt: (v) => (v === "Da ghi" ? "Đã ghi vào quỹ" : v === "Da huy" ? "Đã hủy" : v) }, () => setPage(1));
+  for (const [k, v] of Object.entries(locTn.queryParams)) if (v != null) params.set(k, String(v));
   const qs = params.toString();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["quy-ktv-tien-ngoai", qs],
@@ -147,19 +151,19 @@ export function TienNgoaiTab({ ten }: { ten: (e: string | null | undefined) => s
   }
 
   const columns: Column<KhoanTienNgoaiRow>[] = [
-    { key: "ngay", header: t("Ngày ghi"), render: (r) => <span className="whitespace-nowrap">{fmtDateTime(r.ngay_tao)}</span>, mobile: "meta" },
-    { key: "ktv", header: t("KTV (chủ quỹ)"), render: (r) => <span className="font-semibold">{ten(r.email)}</span>, mobile: "title" },
-    { key: "ma", header: t("Mã KTV / mã trong file"), render: (r) => <span className="font-mono text-xs">{r.ma_ktv ?? "—"}{r.ma_trong_file && r.ma_trong_file !== r.ma_ktv ? ` · ${r.ma_trong_file}` : ""}</span> },
-    { key: "tien", header: t("Số tiền"), className: "text-right", render: (r) => <b className={r.trang_thai === "Da huy" ? "line-through opacity-60" : ""}><Money>{fmtVND(r.so_tien)}</Money></b>, mobile: "meta" },
-    { key: "nd", header: t("Nội dung"), render: (r) => <span className="block max-w-[280px] truncate" title={r.noi_dung}>{r.noi_dung}{r.ngay_chung_tu ? ` · ${r.ngay_chung_tu}` : ""}</span>, mobile: "sub" },
-    { key: "nguon", header: t("Nguồn"), render: (r) => <span className="block max-w-[200px] truncate" title={r.ten_file ?? undefined}>{r.nguon === "import" ? t("Import {a}", { a: r.ten_file ?? "" }) : r.nguon === "ktv" ? t("KTV nộp {a}", { a: r.ma_trong_file ?? "" }) : t("Thủ công")}</span> },
+    { key: "ngay", filter: locTn.nut("ngay"), header: t("Ngày ghi"), render: (r) => <span className="whitespace-nowrap">{fmtDateTime(r.ngay_tao)}</span>, mobile: "meta" },
+    { key: "ktv", filter: locTn.nut("ktv"), header: t("KTV (chủ quỹ)"), render: (r) => <span className="font-semibold">{ten(r.email)}</span>, mobile: "title" },
+    { key: "ma", filter: locTn.nut("ma"), header: t("Mã KTV / mã trong file"), render: (r) => <span className="font-mono text-xs">{r.ma_ktv ?? "—"}{r.ma_trong_file && r.ma_trong_file !== r.ma_ktv ? ` · ${r.ma_trong_file}` : ""}</span> },
+    { key: "tien", filter: locTn.nut("tien"), header: t("Số tiền"), className: "text-right", render: (r) => <b className={r.trang_thai === "Da huy" ? "line-through opacity-60" : ""}><Money>{fmtVND(r.so_tien)}</Money></b>, mobile: "meta" },
+    { key: "nd", filter: locTn.nut("nd"), header: t("Nội dung"), render: (r) => <span className="block max-w-[280px] truncate" title={r.noi_dung}>{r.noi_dung}{r.ngay_chung_tu ? ` · ${r.ngay_chung_tu}` : ""}</span>, mobile: "sub" },
+    { key: "nguon", filter: locTn.nut("nguon"), header: t("Nguồn"), render: (r) => <span className="block max-w-[200px] truncate" title={r.ten_file ?? undefined}>{r.nguon === "import" ? t("Import {a}", { a: r.ten_file ?? "" }) : r.nguon === "ktv" ? t("KTV nộp {a}", { a: r.ma_trong_file ?? "" }) : t("Thủ công")}</span> },
     {
-      key: "tt", header: t("Trạng thái"), mobile: "badge",
+      key: "tt", filter: locTn.nut("tt"), header: t("Trạng thái"), mobile: "badge",
       render: (r) => r.trang_thai === "Da ghi"
         ? <Badge tone="teal">{t("Đã ghi vào quỹ")}</Badge>
         : <span title={r.ly_do_huy ?? undefined}><Badge tone="gray">{t("Đã hủy")}</Badge></span>,
     },
-    { key: "nguoi", header: t("Người ghi"), render: (r) => <span className="whitespace-nowrap">{ten(r.nguoi_tao)}</span> },
+    { key: "nguoi", filter: locTn.nut("nguoi"), header: t("Người ghi"), render: (r) => <span className="whitespace-nowrap">{ten(r.nguoi_tao)}</span> },
     {
       key: "huy", header: "", mobileHint: "actions",
       render: (r) => r.trang_thai === "Da ghi" ? (
@@ -202,6 +206,7 @@ export function TienNgoaiTab({ ten }: { ten: (e: string | null | undefined) => s
       <div className="text-[13px] text-[var(--color-text-body)]">
         {t("{a} khoản · tổng đã ghi {b}", { a: data?.total ?? 0, b: fmtVND(data?.tong_tien ?? 0) })}
       </div>
+      {locTn.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}

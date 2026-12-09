@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { LenDay, LenTren } from "../gd/oDich";
+import { useLocClient } from "../lib/useLocClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, buildQuery } from "../api/client";
 import { Card } from "../components/ui/Card";
@@ -447,26 +448,34 @@ function BangTocDo({ data }: { data: KpiThang }) {
 type CotSapXep = "thang" | "chot_den" | "tao_luc" | "so_don";
 
 function DanhSachBanChup({ items, thangHienTai, onChon }: { items: BanChup[]; thangHienTai: string; onChon: (t: string) => void }) {
-  const [sx, setSx] = useState<{ cot: CotSapXep; dir: 1 | -1 }>({ cot: "thang", dir: -1 });
-  const giaTri = (b: BanChup, c: CotSapXep) => (c === "so_don" ? b.tom_tat.so_don : b[c]);
-  const ds = [...items].sort((a, b) => {
-    const x = giaTri(a, sx.cot), y = giaTri(b, sx.cot);
-    return (x < y ? -1 : x > y ? 1 : 0) * sx.dir;
-  });
-  const Th = ({ cot, children, phai }: { cot: CotSapXep; children: string; phai?: boolean }) => (
-    <th className={`cursor-pointer select-none ${phai ? "text-right" : ""}`} onClick={() => setSx((p) => ({ cot, dir: p.cot === cot ? (-p.dir as 1 | -1) : 1 }))}>
-      {children} {sx.cot === cot ? (sx.dir === 1 ? "▲" : "▼") : ""}
+  // v1.604: loc + sap xep kieu Excel tren MOI tieu de (thay sap xep 4 cot cu) - mac dinh thang moi nhat len dau.
+  const macDinh = useMemo(() => [...items].sort((a, b) => b.thang.localeCompare(a.thang)), [items]);
+  const locBc = useLocClient(macDinh, [
+    { k: "thang", l: "Tháng", v: (b) => b.thang },
+    { k: "chot_den", l: "Chốt số liệu đến", v: (b) => b.chot_den },
+    { k: "tao_luc", l: "Tạo lúc", v: (b) => b.tao_luc },
+    { k: "nguoi_tao", l: "Người tạo", v: (b) => b.nguoi_tao },
+    { k: "so_don", l: "Số đơn", v: (b) => b.tom_tat.so_don, so: true },
+    { k: "co_ma", l: "Có mã sự cố", v: (b) => b.tom_tat.so_don_co_ma, so: true },
+    { k: "so_pxk", l: "Số PXK", v: (b) => b.tom_tat.so_phieu, so: true },
+  ]);
+  const ds = locBc.dong;
+  const Th = ({ cot, children, phai }: { cot: CotSapXep | "nguoi_tao" | "co_ma" | "so_pxk"; children: string; phai?: boolean }) => (
+    <th className={phai ? "text-right" : ""}>
+      {children}
+      {locBc.nut(cot)}
     </th>
   );
   return (
     <Card className="p-3 space-y-2">
       <div className="font-semibold text-sm">Các tháng đã có bản chụp</div>
+      {locBc.thanh}
       <div className="overflow-x-auto">
         <table className="tbl w-full text-sm">
           <thead>
             <tr>
-              <Th cot="thang">Tháng</Th><Th cot="chot_den">Chốt số liệu đến</Th><Th cot="tao_luc">Tạo lúc</Th><th>Người tạo</th>
-              <Th cot="so_don" phai>Số đơn</Th><th className="text-right">Có mã sự cố</th><th className="text-right">Số PXK</th>
+              <Th cot="thang">Tháng</Th><Th cot="chot_den">Chốt số liệu đến</Th><Th cot="tao_luc">Tạo lúc</Th><Th cot="nguoi_tao">Người tạo</Th>
+              <Th cot="so_don" phai>Số đơn</Th><Th cot="co_ma" phai>Có mã sự cố</Th><Th cot="so_pxk" phai>Số PXK</Th>
               <th className="text-right">Thiếu MB</th><th className="text-right">Thiếu MN</th><th className="text-right">Tốc độ MB</th><th className="text-right">Tốc độ MN</th><th />
             </tr>
           </thead>

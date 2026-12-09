@@ -1,4 +1,5 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { docLocCot, sqlLocCot, sqlSapXep, giaTriCot, type CotLoc } from "../lib/locCot";
 import { maKtvDangDungEmail } from "../lib/ktvChinh";
 import { chuanHoaGmail, emailChinhCuaGmail, kiemTraGmailPhu } from "../lib/gmailPhu";
 import type { Env } from "../types";
@@ -48,14 +49,31 @@ async function refreshHash(db: D1Database) {
 // the "KTV hien truong" can tim kiem/loc tren danh sach co the rat dai - truoc day tra het khong loc
 // gi ca). "cap=1" = KTV/CTV/Tram, "cap=2" = Ve tinh (dung dung tinh than "KTV cap 1 tuong duong
 // nhau"/"Ve tinh la KTV cap 2" cua yeu cau). KHONG truyen page -> giu nguyen hanh vi cu (tra het).
-settingsKtv.get("/", async (c) => {
-  // .normalize("NFC") (fix bug 2026-09-12, cung goc voi Select.tsx frontend: "tìm 'khách hà' không
-  // ra") - ky tu co dau go tu ban phim/IME co the toi server o dang to hop (NFD), khac dang NFC luu
-  // san trong DB, khien LIKE so sanh BYTE khong khop du nhin giong het nhau.
+// Loc / sap xep kieu Excel tren tieu de cot (v1.604, lib/locCot.ts) - cf/cs/cd + GET /gia-tri-loc.
+const KTV_FROM_LOC = "FROM ktv_lien_he k LEFT JOIN users u ON u.email = k.email_dang_nhap";
+const KTV_COT_LOC: Record<string, CotLoc> = {
+  ma_ktv: { kieu: "don", expr: "k.ma_ktv" },
+  ma_nhan_su: { kieu: "don", expr: "u.ma_nhan_su" },
+  ten_hien_thi: { kieu: "don", expr: "k.ten_hien_thi" },
+  sdt: { kieu: "don", expr: "k.sdt" },
+  vai_tro_ktv: { kieu: "don", expr: "COALESCE(k.vai_tro_ktv, 'KTV')" },
+  tk_bat_tat: {
+    kieu: "don",
+    expr: "CASE WHEN u.email IS NULL THEN (CASE WHEN COALESCE(k.ngung_hoat_dong, 0) = 1 THEN 'Mã đã tắt' ELSE 'Mã đang bật' END) WHEN COALESCE(u.bi_khoa, 0) = 1 THEN 'Đã khoá' ELSE 'Đang bật' END",
+  },
+  khu_vuc: { kieu: "don", expr: "k.khu_vuc_ma", khuVuc: true },
+  cap1_phu_trach: { kieu: "don", expr: "k.ktv_cap1_phu_trach" },
+  cong_no: { kieu: "don", expr: "k.cong_no", sortExpr: "COALESCE(k.cong_no, -1)" },
+  han_muc_du_phong: { kieu: "don", expr: "k.han_muc_du_phong", sortExpr: "COALESCE(k.han_muc_du_phong, -1)" },
+  email_dang_nhap: { kieu: "don", expr: "k.email_dang_nhap" },
+  ma_misa: { kieu: "don", expr: "k.ma_misa" },
+  ten_misa: { kieu: "don", expr: "k.ten_misa" },
+};
+
+async function ktvWhere(c: Context<{ Bindings: Env }>, boQuaCot?: string): Promise<{ where: string; binds: unknown[] }> {
   const search = c.req.query("search")?.trim().normalize("NFC");
   const cap = c.req.query("cap")?.trim();
   const khuVucMa = c.req.query("khu_vuc_ma")?.trim();
-  const pageParam = c.req.query("page");
 
   const conditions: string[] = [];
   const binds: unknown[] = [];
@@ -83,7 +101,26 @@ settingsKtv.get("/", async (c) => {
       binds.push(JSON.stringify(khuVucList));
     }
   }
-  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const loc = sqlLocCot(KTV_COT_LOC, docLocCot(c.req.query("cf"), KTV_COT_LOC), boQuaCot);
+  const where = `WHERE ${conditions.length ? conditions.join(" AND ") : "1 = 1"}${loc.sql}`;
+  return { where, binds: [...binds, ...loc.binds] };
+}
+
+settingsKtv.get("/gia-tri-loc", async (c) => {
+  const cot = c.req.query("cot") ?? "";
+  const def = Object.hasOwn(KTV_COT_LOC, cot) ? KTV_COT_LOC[cot] : undefined;
+  if (!def) return c.json({ error: "COT_KHONG_HOP_LE" }, 400);
+  const { where, binds } = await ktvWhere(c, cot);
+  return c.json({ rows: await giaTriCot(c.env.DB, def, KTV_FROM_LOC, "k.ma_ktv", where.replace(/^WHERE /, ""), binds) });
+});
+
+settingsKtv.get("/", async (c) => {
+  // .normalize("NFC") (fix bug 2026-09-12, cung goc voi Select.tsx frontend: "tìm 'khách hà' không
+  // ra") - ky tu co dau go tu ban phim/IME co the toi server o dang to hop (NFD), khac dang NFC luu
+  // san trong DB, khien LIKE so sanh BYTE khong khop du nhin giong het nhau.
+  const pageParam = c.req.query("page");
+  const { where, binds } = await ktvWhere(c);
+  const thuTu = sqlSapXep(KTV_COT_LOC, c.req.query("cs"), c.req.query("cd")) ?? "k.ma_ktv";
 
   // "Han muc du phong phat sinh"/"Moc du phong hien tai" (them 2026-09-13, xem lib/duPhongKtv.ts) -
   // tinh gop qua 1 CTE thay vi N+1 query rieng tung KTV, giong dung pattern "phat_sinh" cua
@@ -120,7 +157,7 @@ settingsKtv.get("/", async (c) => {
     });
   };
   if (!pageParam) {
-    const { results } = await c.env.DB.prepare(`SELECT ${selectCols} ${baseSql} ORDER BY k.ma_ktv`)
+    const { results } = await c.env.DB.prepare(`SELECT ${selectCols} ${baseSql} ORDER BY ${thuTu}, k.ma_ktv`)
       .bind(...duPhongBinds, ...binds)
       .all();
     return c.json({ rows: await ganCongNo(withMocHienTai(results as Record<string, unknown>[])) });
@@ -130,7 +167,7 @@ settingsKtv.get("/", async (c) => {
   const pageSize = Math.min(200, Math.max(1, (Math.trunc(Number(c.req.query("pageSize"))) || 50)));
   const offset = (page - 1) * pageSize;
   const countRow = await c.env.DB.prepare(`SELECT COUNT(*) as total ${baseSql}`).bind(...duPhongBinds, ...binds).first<{ total: number }>();
-  const { results } = await c.env.DB.prepare(`SELECT ${selectCols} ${baseSql} ORDER BY k.ma_ktv LIMIT ? OFFSET ?`)
+  const { results } = await c.env.DB.prepare(`SELECT ${selectCols} ${baseSql} ORDER BY ${thuTu}, k.ma_ktv LIMIT ? OFFSET ?`)
     .bind(...duPhongBinds, ...binds, pageSize, offset)
     .all();
   return c.json({ rows: await ganCongNo(withMocHienTai(results as Record<string, unknown>[])), page, pageSize, total: countRow?.total ?? 0 });

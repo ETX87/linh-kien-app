@@ -16,6 +16,8 @@ import { fmtDateTime, fmtVND } from "../types";
 import { exportRowsToExcel } from "../lib/exportExcel";
 import { LenDay, LenTren } from "../gd/oDich";
 import { ChonNhieu } from "./datMuaLinhKien/SharedUi";
+import { useLocServer } from "../lib/useLocServer";
+import { useLocClient } from "../lib/useLocClient";
 import { formatPersonDisplay, usePersonDirectory } from "../lib/personDisplay";
 import { khopTim } from "../lib/boDau";
 import { describeApiError } from "./datMuaLinhKien/helpers";
@@ -568,6 +570,9 @@ function KhoanChuyenTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, te
   if (q.trim()) params.set("q", q.trim());
   if (tu) params.set("tu", tu);
   if (den) params.set("den", den);
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server: cung API, ?cot= tra gia tri; cf/cs/cd di kem ca danh sach + file Excel).
+  const locKc = useLocServer("/quy-ktv/khoan-chuyen", Object.fromEntries([...params].filter(([k]) => k !== "page" && k !== "pageSize")), { duyet_luc: "Thời gian", ma: "Mã HĐ / PXK", nguoi: "Người chuyển", kq: "Kết quả", can: "Cần chuyển", thuc: "Thực nhận", chenh: "Chênh lệch", ghi_chu: "Ghi chú", ke_toan: "Kế toán", tt: "Trạng thái phiếu" }, { nguoi: ten, ke_toan: ten }, () => setPage(1));
+  for (const [k, v] of Object.entries(locKc.queryParams)) if (v != null) params.set(k, String(v));
   const qs = params.toString();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["quy-ktv-khoan", qs, page],
@@ -673,9 +678,9 @@ function KhoanChuyenTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, te
   }
 
   const columns: Column<KhoanRow>[] = [
-    { key: "duyet_luc", header: t("Thời gian"), render: (k) => fmtDateTime(k.duyet_luc), mobile: "meta" },
+    { key: "duyet_luc", filter: locKc.nut("duyet_luc"), header: t("Thời gian"), render: (k) => fmtDateTime(k.duyet_luc), mobile: "meta" },
     {
-      key: "ma", header: t("Mã HĐ / PXK"), mobile: "title",
+      key: "ma", filter: locKc.nut("ma"), header: t("Mã HĐ / PXK"), mobile: "title",
       render: (k) => (
         <span className="inline-flex items-center gap-1.5">
           <MaPhieuLink id={k.phieu_xuat_kho_id} nhan={k.ma_xuat_kho ?? k.phieu_xuat_kho_id} />
@@ -685,14 +690,14 @@ function KhoanChuyenTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, te
         </span>
       ),
     },
-    ...(xemTatCa ? [{ key: "nguoi", header: t("Người chuyển"), render: (k: KhoanRow) => ten(quyCuaKhoan(k)), mobile: "sub" as const }] : []),
+    ...(xemTatCa ? [{ key: "nguoi", filter: locKc.nut("nguoi"), header: t("Người chuyển"), render: (k: KhoanRow) => ten(quyCuaKhoan(k)), mobile: "sub" as const }] : []),
     {
-      key: "kq", header: t("Kết quả"), mobile: "badge",
+      key: "kq", filter: locKc.nut("kq"), header: t("Kết quả"), mobile: "badge",
       render: (k) => <Badge tone={KET_QUA[k.trang_thai]?.tone ?? "gray"}>{KET_QUA[k.trang_thai] ? t(KET_QUA[k.trang_thai].label) : k.trang_thai}</Badge>,
     },
-    { key: "can", header: t("Cần chuyển"), className: "text-right", mobile: "meta", render: (k) => <Money>{fmtVND(k.so_tien_can_chuyen)}</Money> },
+    { key: "can", filter: locKc.nut("can"), header: t("Cần chuyển"), className: "text-right", mobile: "meta", render: (k) => <Money>{fmtVND(k.so_tien_can_chuyen)}</Money> },
     {
-      key: "thuc", header: t("Thực nhận"), className: "text-right", mobile: "meta",
+      key: "thuc", filter: locKc.nut("thuc"), header: t("Thực nhận"), className: "text-right", mobile: "meta",
       render: (k) =>
         k.so_tien_thuc_nhan == null ? "—" : (
           <span title={k.thuc_nhan_goc != null ? t("Sửa từ {a}{b}", { a: fmtVND(k.thuc_nhan_goc), b: k.ly_do_sua ? " — " + k.ly_do_sua : "" }) : undefined}>
@@ -701,16 +706,16 @@ function KhoanChuyenTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, te
           </span>
         ),
     },
-    { key: "chenh", header: t("Chênh lệch"), render: (k) => (k.lich_su ? <span className="text-[var(--color-text-faint)]" title={t("Duyệt trước khi có quỹ — coi như nhận đủ")}>{t("Trước khi có quỹ")}</span> : <ChenhLech k={k} />) },
+    { key: "chenh", filter: locKc.nut("chenh"), header: t("Chênh lệch"), render: (k) => (k.lich_su ? <span className="text-[var(--color-text-faint)]" title={t("Duyệt trước khi có quỹ — coi như nhận đủ")}>{t("Trước khi có quỹ")}</span> : <ChenhLech k={k} />) },
     { key: "anh", header: t("Ảnh"), render: (k) => <BangChungAnhList urls={anhCua(k)} onXem={(i) => setXemAnh((batDauAnh.get(k.id) ?? 0) + i)} /> },
     {
-      key: "ghi_chu", header: t("Ghi chú / lý do"),
+      key: "ghi_chu", filter: locKc.nut("ghi_chu"), header: t("Ghi chú / lý do"),
       render: (k) => <span className="block max-w-[260px] truncate" title={lyDoKhoan(k) ?? ""}>{lyDoKhoan(k)}</span>,
     },
-    { key: "ke_toan", header: t("Kế toán"), render: (k) => ten(k.nguoi_huy ?? k.nguoi_duyet) },
+    { key: "ke_toan", filter: locKc.nut("ke_toan"), header: t("Kế toán"), render: (k) => ten(k.nguoi_huy ?? k.nguoi_duyet) },
     ...(coTheDieuChinh
       ? [{
-          key: "tt", header: "", mobileHint: "actions" as const,
+          key: "tt", filter: locKc.nut("tt"), header: "", mobileHint: "actions" as const,
           render: (k: KhoanRow) =>
             k.trang_thai !== "Da duyet" ? null : (
               <div className="flex gap-1.5">
@@ -756,6 +761,7 @@ function KhoanChuyenTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, te
         </div>
       )}
       {xemAnh != null && <XemAnhNhanh items={anhDs} batDau={xemAnh} onClose={() => setXemAnh(null)} />}
+      {locKc.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}
@@ -938,7 +944,21 @@ function SoDuTab({ rows, isLoading, isError, ten, coTheDieuChinh, onXemSoQuy, on
   });
   const kyMap = useMemo(() => new Map((kyQ.data?.rows ?? []).map((k) => [k.email, k])), [kyQ.data]);
   const kyCua = (email: string): SoDuKyRow => kyMap.get(email) ?? { email, dau_ky: 0, tang_ky: 0, giam_ky: 0, cuoi_ky: 0, so_gd_ky: 0 };
-  const loc = rows.filter((r) => (!chiCoQuy || (coKy ? kyCua(r.email).cuoi_ky : r.so_du) > 0) && (!q.trim() || khopTim(`${ten(r.email)} ${r.email}`, q)));
+  const locTim = rows.filter((r) => (!chiCoQuy || (coKy ? kyCua(r.email).cuoi_ky : r.so_du) > 0) && (!q.trim() || khopTim(`${ten(r.email)} ${r.email}`, q)));
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client - danh sach da tai het).
+  const locSd = useLocClient(locTim, [
+    { k: "nguoi", l: "Người nhận hàng", v: (r: TongQuanRow) => ten(r.email) || r.email },
+    { k: "dau_ky", l: "Đầu kỳ", v: (r: TongQuanRow) => kyCua(r.email).dau_ky, so: true },
+    { k: "tang_ky", l: "Tăng trong kỳ", v: (r: TongQuanRow) => kyCua(r.email).tang_ky, so: true },
+    { k: "giam_ky", l: "Giảm trong kỳ", v: (r: TongQuanRow) => kyCua(r.email).giam_ky, so: true },
+    { k: "cuoi_ky", l: "Cuối kỳ", v: (r: TongQuanRow) => kyCua(r.email).cuoi_ky, so: true },
+    { k: "so_du", l: "Quỹ dư", v: (r: TongQuanRow) => r.so_du, so: true },
+    { k: "con", l: "Còn phải chuyển", v: (r: TongQuanRow) => r.con_phai_chuyen, so: true },
+    { k: "nhan", l: "Đã xác nhận nhận", v: (r: TongQuanRow) => r.tong_thuc_nhan, so: true },
+    { k: "khoan", l: "Số khoản", v: (r: TongQuanRow) => r.so_khoan_duyet, so: true },
+    { k: "lan_cuoi", l: "Lần cuối", v: (r: TongQuanRow) => (r.lan_cuoi ? r.lan_cuoi.slice(0, 10) : "") },
+  ], () => setPage(1));
+  const loc = locSd.dong;
   const trang = loc.slice((page - 1) * 20, page * 20);
   const addToast = useToast();
   async function taiExcel() {
@@ -970,22 +990,22 @@ function SoDuTab({ rows, isLoading, isError, ten, coTheDieuChinh, onXemSoQuy, on
     }
   }
   const columns: Column<TongQuanRow>[] = [
-    { key: "nguoi", header: t("Người nhận hàng"), render: (r) => <span className="font-semibold">{ten(r.email) || r.email}</span>, mobile: "title" },
+    { key: "nguoi", filter: locSd.nut("nguoi"), header: t("Người nhận hàng"), render: (r) => <span className="font-semibold">{ten(r.email) || r.email}</span>, mobile: "title" },
     ...(coKy ? [
-      { key: "dau_ky", header: t("Đầu kỳ"), className: "text-right", render: (r: TongQuanRow) => <Money>{fmtVND(kyCua(r.email).dau_ky)}</Money> },
-      { key: "tang_ky", header: t("Tăng trong kỳ"), className: "text-right", render: (r: TongQuanRow) => (kyCua(r.email).tang_ky ? <span className="text-[var(--color-success-strong)]">+<Money>{fmtVND(kyCua(r.email).tang_ky)}</Money></span> : "—") },
-      { key: "giam_ky", header: t("Giảm trong kỳ"), className: "text-right", render: (r: TongQuanRow) => (kyCua(r.email).giam_ky ? <span className="text-[var(--color-danger-strong)]">−<Money>{fmtVND(-kyCua(r.email).giam_ky)}</Money></span> : "—") },
-      { key: "cuoi_ky", header: t("Cuối kỳ"), className: "text-right", mobile: "meta" as const, render: (r: TongQuanRow) => <b><Money>{fmtVND(kyCua(r.email).cuoi_ky)}</Money></b> },
+      { key: "dau_ky", filter: locSd.nut("dau_ky"), header: t("Đầu kỳ"), className: "text-right", render: (r: TongQuanRow) => <Money>{fmtVND(kyCua(r.email).dau_ky)}</Money> },
+      { key: "tang_ky", filter: locSd.nut("tang_ky"), header: t("Tăng trong kỳ"), className: "text-right", render: (r: TongQuanRow) => (kyCua(r.email).tang_ky ? <span className="text-[var(--color-success-strong)]">+<Money>{fmtVND(kyCua(r.email).tang_ky)}</Money></span> : "—") },
+      { key: "giam_ky", filter: locSd.nut("giam_ky"), header: t("Giảm trong kỳ"), className: "text-right", render: (r: TongQuanRow) => (kyCua(r.email).giam_ky ? <span className="text-[var(--color-danger-strong)]">−<Money>{fmtVND(-kyCua(r.email).giam_ky)}</Money></span> : "—") },
+      { key: "cuoi_ky", filter: locSd.nut("cuoi_ky"), header: t("Cuối kỳ"), className: "text-right", mobile: "meta" as const, render: (r: TongQuanRow) => <b><Money>{fmtVND(kyCua(r.email).cuoi_ky)}</Money></b> },
     ] : []),
-    { key: "so_du", header: coKy ? t("Quỹ dư hiện tại") : t("Quỹ dư"), className: "text-right", render: (r) => <b className={r.so_du > 0 ? "text-[var(--color-success-strong)]" : "text-[var(--color-text-faint)]"}><Money>{fmtVND(r.so_du)}</Money></b>, mobile: "badge" },
+    { key: "so_du", filter: locSd.nut("so_du"), header: coKy ? t("Quỹ dư hiện tại") : t("Quỹ dư"), className: "text-right", render: (r) => <b className={r.so_du > 0 ? "text-[var(--color-success-strong)]" : "text-[var(--color-text-faint)]"}><Money>{fmtVND(r.so_du)}</Money></b>, mobile: "badge" },
     {
       key: "tam_giu", header: t("Tạm giữ hoàn tiền"), className: "text-right",
       render: (r) => ((r.tam_giu ?? 0) > 0 ? <span className="text-[var(--color-warning-strong)]"><Money>{fmtVND(r.tam_giu)}</Money></span> : "—"),
     },
-    { key: "con", header: t("Còn phải chuyển"), className: "text-right", render: (r) => (r.con_phai_chuyen > 0 ? <span><Money>{fmtVND(r.con_phai_chuyen)}</Money> <span className="text-[var(--color-text-faint)]">{t("({a} phiếu)", { a: r.so_phieu_cho })}</span></span> : "—") },
-    { key: "nhan", header: t("Đã xác nhận nhận"), className: "text-right", render: (r) => <Money>{fmtVND(r.tong_thuc_nhan)}</Money> },
-    { key: "khoan", header: t("Số khoản"), render: (r) => `${r.so_khoan_duyet}${r.so_lan_tu_choi ? t(" (+{a} từ chối)", { a: r.so_lan_tu_choi }) : ""}` },
-    { key: "lan_cuoi", header: t("Lần cuối"), render: (r) => (r.lan_cuoi ? fmtDateTime(r.lan_cuoi) : "—"), mobile: "meta" },
+    { key: "con", filter: locSd.nut("con"), header: t("Còn phải chuyển"), className: "text-right", render: (r) => (r.con_phai_chuyen > 0 ? <span><Money>{fmtVND(r.con_phai_chuyen)}</Money> <span className="text-[var(--color-text-faint)]">{t("({a} phiếu)", { a: r.so_phieu_cho })}</span></span> : "—") },
+    { key: "nhan", filter: locSd.nut("nhan"), header: t("Đã xác nhận nhận"), className: "text-right", render: (r) => <Money>{fmtVND(r.tong_thuc_nhan)}</Money> },
+    { key: "khoan", filter: locSd.nut("khoan"), header: t("Số khoản"), render: (r) => `${r.so_khoan_duyet}${r.so_lan_tu_choi ? t(" (+{a} từ chối)", { a: r.so_lan_tu_choi }) : ""}` },
+    { key: "lan_cuoi", filter: locSd.nut("lan_cuoi"), header: t("Lần cuối"), render: (r) => (r.lan_cuoi ? fmtDateTime(r.lan_cuoi) : "—"), mobile: "meta" },
     {
       key: "tt", header: "", mobileHint: "actions",
       render: (r) => (
@@ -1021,6 +1041,7 @@ function SoDuTab({ rows, isLoading, isError, ten, coTheDieuChinh, onXemSoQuy, on
           {kyQ.isLoading ? t("Đang tính số dư theo kỳ...") : kyQ.isError ? t("Không tính được số dư theo kỳ") : t("Số dư cuối kỳ = Đầu kỳ + Tăng − Giảm, tính từ Sổ quỹ. {a} / {b} người.", { a: loc.length, b: rows.length })}
         </div>
       )}
+      {locSd.thanh}
       <PaginatedTable
         columns={columns}
         rows={trang}
@@ -1061,6 +1082,9 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
   if (tu && !kySai) params.set("tu", tu);
   if (den && !kySai) params.set("den", den);
   if (tim.trim()) params.set("q", tim.trim());
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server: cung API, ?cot= tra gia tri; cf/cs/cd di kem ca danh sach + file Excel).
+  const locSq = useLocServer("/quy-ktv/giao-dich", Object.fromEntries([...params].filter(([k]) => k !== "page" && k !== "pageSize")), { ngay: "Thời gian", nguoi: "Người nhận hàng", loai: "Loại", tien: "Số tiền", sau: "Số dư sau", pxk: "Phiếu", ghi_chu: "Ghi chú", nguoi_tao: "Người thực hiện" }, { nguoi: ten, nguoi_tao: ten, loai: (v) => t(LOAI_GIAO_DICH[v as keyof typeof LOAI_GIAO_DICH]?.label ?? v) }, () => setPage(1));
+  for (const [k, v] of Object.entries(locSq.queryParams)) if (v != null) params.set(k, String(v));
   const qs = params.toString();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["quy-ktv-giao-dich", qs, page],
@@ -1098,10 +1122,10 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
     }
   }
   const columns: Column<GiaoDichRow>[] = [
-    { key: "ngay", header: t("Thời gian"), render: (g) => fmtDateTime(g.ngay_tao), mobile: "meta" },
-    ...(xemTatCa ? [{ key: "nguoi", header: t("Người nhận hàng"), render: (g: GiaoDichRow) => ten(g.email), mobile: "title" as const }] : []),
+    { key: "ngay", filter: locSq.nut("ngay"), header: t("Thời gian"), render: (g) => fmtDateTime(g.ngay_tao), mobile: "meta" },
+    ...(xemTatCa ? [{ key: "nguoi", filter: locSq.nut("nguoi"), header: t("Người nhận hàng"), render: (g: GiaoDichRow) => ten(g.email), mobile: "title" as const }] : []),
     {
-      key: "loai", header: t("Loại"), mobile: "badge",
+      key: "loai", filter: locSq.nut("loai"), header: t("Loại"), mobile: "badge",
       render: (g) => {
         const n = nhanLoaiGiaoDich(g);
         return <Badge tone={n?.tone ?? "gray"}>{n ? t(n.label) : g.loai}</Badge>;
@@ -1109,16 +1133,16 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
     },
     // The dien thoai (2026-11-09): truoc day chi hien Thoi gian + Loai, KHONG co so tien - KTV (khong co cot nguoi) dung so tien lam tieu de.
     {
-      key: "tien", header: t("Biến động"), className: "text-right", mobile: xemTatCa ? "meta" : "title",
+      key: "tien", filter: locSq.nut("tien"), header: t("Biến động"), className: "text-right", mobile: xemTatCa ? "meta" : "title",
       render: (g) => (g.loai === "theo_don"
         // Tien theo don: khong doi quy (bien dong 0) - hien so tien don mang theo de doi chieu.
         ? <span className="text-[var(--color-text-secondary)]" title={t("Tiền đã thanh toán đi theo đơn từ phiếu khác sang — không cộng / trừ quỹ")}>0 <span className="text-xs">(<Money>{fmtVND(g.tien_theo_don ?? 0)}</Money> {t("theo đơn")})</span></span>
         : <b className={g.so_tien > 0 ? "text-[var(--color-success-strong)]" : "text-[var(--color-danger-strong)]"}>{g.so_tien > 0 ? "+" : "−"}<Money>{fmtVND(Math.abs(g.so_tien))}</Money></b>),
     },
     { key: "thuc_chi", header: t("Thực chi mua hàng"), className: "text-right", mobile: "meta", render: (g) => <ThucChiCell g={g} /> },
-    { key: "sau", header: t("Số dư sau"), className: "text-right", render: (g) => (g.so_du_sau == null ? "—" : <Money>{fmtVND(g.so_du_sau)}</Money>), mobile: "meta" },
+    { key: "sau", filter: locSq.nut("sau"), header: t("Số dư sau"), className: "text-right", render: (g) => (g.so_du_sau == null ? "—" : <Money>{fmtVND(g.so_du_sau)}</Money>), mobile: "meta" },
     {
-      key: "pxk", header: t("Phiếu||cột"), mobile: "meta",
+      key: "pxk", filter: locSq.nut("pxk"), header: t("Phiếu||cột"), mobile: "meta",
       render: (g) => (g.phieu_xuat_kho_id
         ? <span className="inline-flex items-center gap-1">
             {g.phieu_nguon && <><MaPhieuLink id={g.phieu_nguon} nhan={g.phieu_nguon} /><span className="text-[var(--color-text-faint)]">→</span></>}
@@ -1126,8 +1150,8 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
           </span>
         : g.phieu_hoan_tien_id ?? "—"),
     },
-    { key: "ghi_chu", header: t("Ghi chú"), mobile: "sub", render: (g) => <span className="block max-w-[300px] truncate" title={g.ghi_chu ?? ""}>{g.ghi_chu}</span> },
-    { key: "nguoi_tao", header: t("Người thực hiện"), render: (g) => (g.nguoi_tao === "he-thong" ? t("Hệ thống") : ten(g.nguoi_tao)) },
+    { key: "ghi_chu", filter: locSq.nut("ghi_chu"), header: t("Ghi chú"), mobile: "sub", render: (g) => <span className="block max-w-[300px] truncate" title={g.ghi_chu ?? ""}>{g.ghi_chu}</span> },
+    { key: "nguoi_tao", filter: locSq.nut("nguoi_tao"), header: t("Người thực hiện"), render: (g) => (g.nguoi_tao === "he-thong" ? t("Hệ thống") : ten(g.nguoi_tao)) },
   ];
   const qsTong = new URLSearchParams({
     quy, ...(emailLoc ? { email: emailLoc } : {}), ...(tu && !kySai ? { tu } : {}), ...(den && !kySai ? { den } : {}),
@@ -1160,6 +1184,7 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
         qs={qsTong}
         ghiChu={tim.trim() || loai ? t("(thẻ tính theo người + ngày đang lọc, không theo ô tìm / loại)") : undefined}
       />
+      {locSq.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}
@@ -1266,20 +1291,23 @@ function KhachLeTab({ coTheDieuChinh, onXemSoQuy, onDieuChinh }: {
   if (tatCa) params.set("tat_ca", "1");
   params.set("page", String(page));
   params.set("pageSize", "20");
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server: cung API, ?cot= tra gia tri; cf/cs/cd di kem ca danh sach + file Excel).
+  const locKl = useLocServer("/khach-le", Object.fromEntries([...params].filter(([k]) => k !== "page" && k !== "pageSize")), { ma: "Mã KH", sdt: "SĐT", nhom: "Nhóm", quy: "Quỹ dư", ngay: "Ngày tạo" }, undefined, () => setPage(1));
+  for (const [k, v] of Object.entries(locKl.queryParams)) if (v != null) params.set(k, String(v));
   const qs = params.toString();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["khach-le", qs],
     queryFn: () => api.get<{ rows: KhachLeRow[]; total: number }>(`/khach-le?${qs}`),
   });
   const columns: Column<KhachLeRow>[] = [
-    { key: "ma", header: t("Mã KH"), render: (k) => <span className="font-mono font-semibold">{k.ma}</span>, mobile: "title" },
-    { key: "sdt", header: t("SĐT"), render: (k) => (k.sdt ? <span className="font-mono">{k.sdt}</span> : <span className="text-[var(--color-text-faint)]">{t("(không có)")}</span>) },
-    { key: "nhom", header: t("Nhóm"), render: (k) => k.nhom_ma },
-    { key: "quy", header: t("Quỹ dư"), className: "text-right", render: (k) => <b className={k.quy_du > 0 ? "text-[var(--color-success-strong)]" : "text-[var(--color-text-faint)]"}><Money>{fmtVND(k.quy_du)}</Money></b>, mobile: "badge" },
+    { key: "ma", filter: locKl.nut("ma"), header: t("Mã KH"), render: (k) => <span className="font-mono font-semibold">{k.ma}</span>, mobile: "title" },
+    { key: "sdt", filter: locKl.nut("sdt"), header: t("SĐT"), render: (k) => (k.sdt ? <span className="font-mono">{k.sdt}</span> : <span className="text-[var(--color-text-faint)]">{t("(không có)")}</span>) },
+    { key: "nhom", filter: locKl.nut("nhom"), header: t("Nhóm"), render: (k) => k.nhom_ma },
+    { key: "quy", filter: locKl.nut("quy"), header: t("Quỹ dư"), className: "text-right", render: (k) => <b className={k.quy_du > 0 ? "text-[var(--color-success-strong)]" : "text-[var(--color-text-faint)]"}><Money>{fmtVND(k.quy_du)}</Money></b>, mobile: "badge" },
     { key: "giu", header: t("Tiền đã trả trên đơn"), className: "text-right", render: (k) => (k.tien_giu_tren_don > 0 ? <Money>{fmtVND(k.tien_giu_tren_don)}</Money> : "—") },
     { key: "mo", header: t("Đơn đang mở"), className: "text-right", render: (k) => `${k.so_don_mo}/${k.so_don}` },
     { key: "cho", header: t("Chờ hàng"), className: "text-right", render: (k) => (k.so_don_cho_hang > 0 ? <Badge tone="amber">{k.so_don_cho_hang}</Badge> : "—") },
-    { key: "ngay", header: t("Ngày tạo"), render: (k) => fmtDateTime(k.ngay_tao), mobile: "meta" },
+    { key: "ngay", filter: locKl.nut("ngay"), header: t("Ngày tạo"), render: (k) => fmtDateTime(k.ngay_tao), mobile: "meta" },
     {
       key: "tt", header: "", mobileHint: "actions",
       render: (k) => (
@@ -1309,6 +1337,7 @@ function KhachLeTab({ coTheDieuChinh, onXemSoQuy, onDieuChinh }: {
       <div className="text-xs text-[var(--color-text-secondary)]">
         {t("Mỗi KH lẻ được theo dõi riêng như 1 KTV: tiền KH chuyển cho phiếu, quỹ dư, đơn chờ hàng. Tìm đơn của KH: gõ SĐT / mã KH vào ô tìm ở Đơn hàng.")}
       </div>
+      {locKl.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}

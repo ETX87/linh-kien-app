@@ -106,3 +106,17 @@ Giao diện cũ (`?gd=cu`) kiểm lại: không có phần tử khung mới, tab
   Báo cáo tốc độ (bảng tổng quan 14 dòng cố định — mỗi dòng tự tính, lọc ít giá trị).
 - Đổi biểu tượng emoji trên nút sang bộ icon nét (C8).
 - Điện thoại: Báo cáo tốc độ / BC KPIs chuyển bảng thành thẻ.
+
+## 8. Cập nhật v1.605 (09/12/2026) — lọc cột cho bảng còn lại
+
+Đã làm mục 7 phần "lọc cột": mọi bảng phân trang server (Người dùng 6 bảng, Quỹ 6 bảng, KTV báo nhận thiếu) và bảng tải hết về máy (Số dư quỹ, Công nợ đối tác trong Quỹ,
+Cài đặt 4 bảng, Vi phạm 3 bảng, Combo, BC KPIs danh sách bản chụp, Báo cáo tốc độ xếp hạng giai đoạn, Giám sát phụ trách) đều có lọc + sắp xếp trên tiêu đề.
+Đo lại: bấm 1 nút lọc trên từng bảng ở mọi màn — server trả danh sách giá trị kèm số dòng, 0 lỗi (bảng rỗng trên dữ liệu local trả danh sách rỗng, HTTP 200).
+
+Giữ không lọc (có lý do):
+- Danh sách **Thiếu hàng**: gộp 2 nguồn (ticket TLK từ SQL + ticket bảo hành THB trộn trong bộ nhớ rồi mới cắt trang) — lọc cột phải làm trên cả 2 nguồn; hiện lọc bằng
+  danh sách trạng thái cột 2 + ô tìm + "≡ Bộ lọc" (khu vực, nguồn, người nhận) + lọc nhanh mã LK.
+- 2 bảng pivot BC KPIs (có dòng cộng theo miền + Tổng cộng, đúng mẫu Excel), bảng tổng quan Báo cáo tốc độ (14 giai đoạn cố định, mỗi dòng tự tính).
+- Bảng con trong từng thẻ nhóm Linh kiện thay thế (2–5 mã / nhóm; tìm theo mã / tên nhóm ở thanh trên), bảng phụ trong khối "Đơn tồn theo KTV" của Trang chủ (có "Xem danh sách →").
+
+Còn lại: đổi emoji trên nút sang icon nét (C8); điện thoại: bảng Báo cáo tốc độ / BC KPIs chuyển thành thẻ; cột số ở bảng server lọc theo danh sách giá trị (chưa có khoảng Từ – Đến).

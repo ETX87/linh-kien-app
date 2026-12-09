@@ -238,6 +238,9 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
   `lib/useLocClient.tsx`. Bộ lọc chọn nhiều dùng chung `ChonNhieu` (= `KhuVucChipFilter`); backend nhận nhiều giá trị nối "|" (giữ tương thích 1 giá trị):
   `/users` vai_tro + khu_vuc, `/etx-nhan-su` tai_khoan, `/quy-ktv` email (mọi tab) + `ket_qua` (khoản chuyển) + loai (sổ quỹ) + nguon (tiền ngoài),
   `/khach-le` nhom, `/bao-cao-toc-do` nhom_id. Rà soát + phần còn lại: `docs/RA_SOAT_GIAO_DIEN_APPLE.md`.
+- v1.605: lọc + sắp xếp kiểu Excel trên tiêu đề cột cho mọi bảng phân trang server (Người dùng 6 bảng, Quỹ 6 bảng, KTV báo nhận thiếu — backend `lib/locCot`
+  `cf/cs/cd`, danh sách giá trị tính trên CÙNG bộ lọc đang áp trừ cột đó; file tải đi kèm bộ lọc) và bảng tải hết về máy còn lại (`lib/useLocClient`).
+  Ngoại lệ: danh sách Thiếu hàng (gộp 2 nguồn), bảng pivot / tổng quan báo cáo.
 
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 

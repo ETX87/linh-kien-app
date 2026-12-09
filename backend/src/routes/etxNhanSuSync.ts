@@ -1,4 +1,5 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { docLocCot, sqlLocCot, sqlSapXep, giaTriCot, type CotLoc } from "../lib/locCot";
 import type { Env } from "../types";
 import { verifySessionMiddleware } from "../middleware/session";
 import { loadUser } from "../middleware/loadUser";
@@ -41,10 +42,23 @@ const TK_TRANG_THAI_SQL = `(CASE
 
 // GET /?search=&trang_thai=on|off&page=&pageSize= - danh sach danh ba, LEFT JOIN ktv_lien_he/users
 // de hien "Tai khoan lien ket hien tai" (email_dang_nhap + bi_khoa) chi de tham khao, khong sua o day.
-etxNhanSuSync.get("/", async (c) => {
+// Loc / sap xep kieu Excel tren tieu de cot (v1.604, lib/locCot.ts).
+const ETX_FROM = `FROM etx_nhan_su e LEFT JOIN ktv_lien_he k ON k.ma_ktv = e.ma_ktv LEFT JOIN users u ON u.email = k.email_dang_nhap
+    LEFT JOIN users ug ON ug.email = LOWER(TRIM(e.gmail))`;
+const ETX_COT_LOC: Record<string, CotLoc> = {
+  ma_nhan_su: { kieu: "don", expr: "e.ma_nhan_su" },
+  ho_ten: { kieu: "don", expr: "e.ho_ten" },
+  chuc_danh: { kieu: "don", expr: "e.chuc_danh" },
+  trang_thai_lam_viec: { kieu: "don", expr: "e.trang_thai_lam_viec" },
+  tk_trang_thai: { kieu: "don", expr: TK_TRANG_THAI_SQL },
+  gmail: { kieu: "don", expr: "e.gmail" },
+  tai_khoan_lada_ten: { kieu: "don", expr: "e.tai_khoan_lada_ten" },
+  ma_ktv: { kieu: "don", expr: "e.ma_ktv" },
+  lien_ket: { kieu: "don", expr: "k.email_dang_nhap" },
+};
+function etxWhere(c: Context<{ Bindings: Env }>, boQuaCot?: string): { where: string; binds: unknown[] } {
   const search = c.req.query("search")?.trim().normalize("NFC");
   const trangThai = c.req.query("trang_thai")?.trim();
-  const pageParam = c.req.query("page");
 
   const conditions: string[] = [];
   const binds: unknown[] = [];
@@ -65,14 +79,29 @@ etxNhanSuSync.get("/", async (c) => {
     conditions.push(`${TK_TRANG_THAI_SQL} IN (SELECT value FROM json_each(?))`);
     binds.push(JSON.stringify(dsTk));
   }
-  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const loc = sqlLocCot(ETX_COT_LOC, docLocCot(c.req.query("cf"), ETX_COT_LOC), boQuaCot);
+  const where = `WHERE ${conditions.length ? conditions.join(" AND ") : "1 = 1"}${loc.sql}`;
+  return { where, binds: [...binds, ...loc.binds] };
+}
+etxNhanSuSync.get("/gia-tri-loc", async (c) => {
+  const cot = c.req.query("cot") ?? "";
+  const def = Object.hasOwn(ETX_COT_LOC, cot) ? ETX_COT_LOC[cot] : undefined;
+  if (!def) return c.json({ error: "COT_KHONG_HOP_LE" }, 400);
+  const { where, binds } = etxWhere(c, cot);
+  return c.json({ rows: await giaTriCot(c.env.DB, def, ETX_FROM, "e.ma_nhan_su", where.replace(/^WHERE /, ""), binds) });
+});
+
+etxNhanSuSync.get("/", async (c) => {
+  const pageParam = c.req.query("page");
+  const { where, binds } = etxWhere(c);
+  const thuTu = sqlSapXep(ETX_COT_LOC, c.req.query("cs"), c.req.query("cd")) ?? "e.ho_ten";
 
   const selectCols = `e.*, k.email_dang_nhap as lien_ket_email, u.bi_khoa as lien_ket_bi_khoa, ${TK_TRANG_THAI_SQL} as tk_trang_thai, ${vaiTroVanPhongSql("ug")} as tk_vai_tro_vp`;
   const baseSql = `FROM etx_nhan_su e LEFT JOIN ktv_lien_he k ON k.ma_ktv = e.ma_ktv LEFT JOIN users u ON u.email = k.email_dang_nhap
     LEFT JOIN users ug ON ug.email = LOWER(TRIM(e.gmail)) ${where}`;
 
   if (!pageParam) {
-    const { results } = await c.env.DB.prepare(`SELECT ${selectCols} ${baseSql} ORDER BY e.ho_ten`).bind(...binds).all();
+    const { results } = await c.env.DB.prepare(`SELECT ${selectCols} ${baseSql} ORDER BY ${thuTu}, e.ma_nhan_su`).bind(...binds).all();
     return c.json({ rows: results });
   }
 
@@ -80,7 +109,7 @@ etxNhanSuSync.get("/", async (c) => {
   const pageSize = Math.min(200, Math.max(1, (Math.trunc(Number(c.req.query("pageSize"))) || 50)));
   const offset = (page - 1) * pageSize;
   const countRow = await c.env.DB.prepare(`SELECT COUNT(*) as total ${baseSql}`).bind(...binds).first<{ total: number }>();
-  const { results } = await c.env.DB.prepare(`SELECT ${selectCols} ${baseSql} ORDER BY e.ho_ten LIMIT ? OFFSET ?`)
+  const { results } = await c.env.DB.prepare(`SELECT ${selectCols} ${baseSql} ORDER BY ${thuTu}, e.ma_nhan_su LIMIT ? OFFSET ?`)
     .bind(...binds, pageSize, offset)
     .all();
   return c.json({ rows: results, page, pageSize, total: countRow?.total ?? 0 });

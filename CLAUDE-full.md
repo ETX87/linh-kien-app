@@ -1967,3 +1967,15 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - CSS `gd/apple-man.css`: ô đích, ⧉, thanh đáy (máy tính = con flex cuối cột 3; điện thoại `position:fixed`), thẻ số 21px, nút xanh trong ô bảng → nền nhạt,
   chữ ≥ 11px, nút viên thuốc, bỏ chữ đơn cách, chip xanh đặc → nền nhạt, avatar thanh trên chỉ còn ảnh, ngôn ngữ xuống chân cột 1, lề điện thoại 16px.
 - Chưa làm (ghi ở báo cáo rà soát mục "Còn lại"): lọc cột cho bảng phân trang server (Người dùng, Quỹ, Nhận thiếu…) cần backend `lib/locCot`; bảng cấu hình nhỏ.
+
+## Lọc cột cho bảng phân trang server + bảng còn lại (09/12/2026) — v1.605
+
+- Nguyên văn: "Làm tiếp lọc cột".
+- Frontend `lib/useLocServer.tsx(endpoint, params, tieuDe, nhan, onDoi)` → `{ cfg, queryParams, nut(k), thanh }`; gắn `filter: loc.nut(k)` vào cột PaginatedTable
+  (ColumnHeader hiện `col.filter`), gửi `...loc.queryParams` kèm danh sách (và file tải). LocCot gọi `<endpoint>?cot=<k>` + cùng params + `cf`.
+- Backend 2 kiểu: (1) tách hàm dựng WHERE + route `/gia-tri-loc` riêng: `settingsKtv` (`ktvWhere`, `KTV_COT_LOC`), `users` (`usersWhere`, `USERS_COT_LOC`, cột nhiều giá trị
+  `khu_vuc_gan` / `ma_ktv_gan`), `users/login-log/gia-tri-loc`, `etxNhanSuSync` (`etxWhere`); (2) CÙNG API danh sách, `?cot=` → trả giá trị: `quyKtv` (`locCotQuy` +
+  `giaTriCotQuy`, `COT_KHOAN` / `COT_SO_QUY` / `COT_HOAN` / `COT_NGOAI` / `COT_NOP`), `khachLe` (`COT_LOC_KH`), `nhanThieu` (`NT_COT_LOC`, `ma_lk` nhiều giá trị).
+  Sắp xếp `cs/cd` đặt TRƯỚC thứ tự mặc định cũ (giữ thứ tự cũ làm khoá phụ). Cột tiền / số lọc theo danh sách giá trị (server chưa hỗ trợ khoảng Từ – Đến).
+- Client `useLocClient`: Số dư quỹ, Cài đặt 4 bảng, Vi phạm 3 bảng, Combo, BC KPIs danh sách bản chụp (thay sắp xếp 4 cột cũ), Báo cáo tốc độ xếp hạng giai đoạn, GS phụ trách.
+- Ngoại lệ giữ: Thiếu hàng (gộp TLK + THB trong bộ nhớ — cần lọc trên cả 2 nguồn), pivot BC KPIs, tổng quan Báo cáo tốc độ, bảng con Linh kiện thay thế, bảng phụ Trang chủ.

@@ -11,6 +11,7 @@ import { useToast } from "../../components/ui/Toast";
 import { fmtDateTime, fmtVND } from "../../types";
 import { describeApiError } from "../datMuaLinhKien/helpers";
 import { t, dichSau } from "../../i18n";
+import { useLocServer } from "../../lib/useLocServer";
 import { Tabs } from "../../components/ui/Tabs";
 import { LenDay, LenTren } from "../../gd/oDich";
 import { ChonNhieu } from "../datMuaLinhKien/SharedUi";
@@ -116,6 +117,9 @@ export function HoanTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, onTao }: {
   }, [moId]);
   const params = new URLSearchParams({ trang_thai: loc, page: String(page), pageSize: "20" });
   if (emailLoc) params.set("email", emailLoc);
+  // v1.604: loc + sap xep kieu Excel tren tieu de (server: cung API, ?cot= tra gia tri; cf/cs/cd di kem danh sach + file tai).
+  const locHt = useLocServer("/quy-ktv/phieu-hoan-tien", Object.fromEntries([...params].filter(([k]) => k !== "page" && k !== "pageSize")), { id: "Mã phiếu", nguoi: "KTV nhận hoàn", tien: "Số tiền", tt: "Trạng thái", gc: "Ghi chú", tao: "Kế toán tạo", cn: "Cập nhật" }, { nguoi: (v) => ten(v), tao: (v) => ten(v) }, () => setPage(1));
+  for (const [k, v] of Object.entries(locHt.queryParams)) if (v != null) params.set(k, String(v));
   const qs = params.toString();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["quy-ktv-hoan-tien", qs],
@@ -123,19 +127,19 @@ export function HoanTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, onTao }: {
     refetchInterval: 60_000,
   });
   const columns: Column<PhieuHoanTienRow>[] = [
-    { key: "id", header: t("Mã phiếu"), render: (r) => <span className="code-link font-mono">{r.id}</span>, mobile: "title" },
-    ...(xemNhieuNguoi ? [{ key: "nguoi", header: t("KTV nhận hoàn"), render: (r: PhieuHoanTienRow) => <span className="font-semibold">{ten(r.email)}</span>, mobile: "sub" as const }] : []),
-    { key: "tien", header: t("Số tiền"), className: "text-right", render: (r) => <b><Money>{fmtVND(r.so_tien)}</Money></b>, mobile: "meta" },
-    { key: "tt", header: t("Trạng thái"), render: (r) => <HtBadge tt={r.trang_thai} />, mobile: "badge" },
+    { key: "id", filter: locHt.nut("id"), header: t("Mã phiếu"), render: (r) => <span className="code-link font-mono">{r.id}</span>, mobile: "title" },
+    ...(xemNhieuNguoi ? [{ key: "nguoi", filter: locHt.nut("nguoi"), header: t("KTV nhận hoàn"), render: (r: PhieuHoanTienRow) => <span className="font-semibold">{ten(r.email)}</span>, mobile: "sub" as const }] : []),
+    { key: "tien", filter: locHt.nut("tien"), header: t("Số tiền"), className: "text-right", render: (r) => <b><Money>{fmtVND(r.so_tien)}</Money></b>, mobile: "meta" },
+    { key: "tt", filter: locHt.nut("tt"), header: t("Trạng thái"), render: (r) => <HtBadge tt={r.trang_thai} />, mobile: "badge" },
     {
-      key: "gc", header: t("Ghi chú mới nhất"),
+      key: "gc", filter: locHt.nut("gc"), header: t("Ghi chú mới nhất"),
       render: (r) => {
         const gc = r.ghi_chu_cuoi ?? r.ghi_chu;
         return gc ? <span className="block max-w-[300px] truncate" title={gc}>{gc}</span> : <span className="text-[var(--color-text-faint)]">—</span>;
       },
     },
-    { key: "tao", header: t("Kế toán tạo"), render: (r) => <span className="whitespace-nowrap">{ten(r.nguoi_tao)} · {fmtDateTime(r.ngay_tao)}</span> },
-    { key: "cn", header: t("Cập nhật"), render: (r) => <span className="whitespace-nowrap">{fmtDateTime(r.cap_nhat_luc)}</span>, mobile: "meta" },
+    { key: "tao", filter: locHt.nut("tao"), header: t("Kế toán tạo"), render: (r) => <span className="whitespace-nowrap">{ten(r.nguoi_tao)} · {fmtDateTime(r.ngay_tao)}</span> },
+    { key: "cn", filter: locHt.nut("cn"), header: t("Cập nhật"), render: (r) => <span className="whitespace-nowrap">{fmtDateTime(r.cap_nhat_luc)}</span>, mobile: "meta" },
     {
       key: "can", header: "", mobileHint: "actions",
       render: (r) => (r.hanh_dong.length ? <Btn size="sm" variant="subtle" onClick={() => setChiTiet(r.id)}>{t("Xử lý")}</Btn> : null),
@@ -161,6 +165,7 @@ export function HoanTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, onTao }: {
         )}
         {onTao && <LenDay chinh><Btn className="sm:ml-auto" onClick={onTao}>{t("+ Tạo phiếu hoàn tiền")}</Btn></LenDay>}
       </div>
+      {locHt.thanh}
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}

@@ -4,6 +4,7 @@
 // Pham vi (chot nguoi dung "KT điều chỉnh, KTV+TN xem"): Admin/Ke toan/TN xem TAT CA; KTV xem cua chinh minh, Ve tinh xem
 // quy cua Tram (don cua Ve tinh ghi nguoi nhan hang = Tram); vai tro khac khong vao.
 import { Hono, type Context } from "hono";
+import { docLocCot, sqlLocCot, sqlSapXep, giaTriCot, tenNguoiSql, type CotLoc } from "../lib/locCot";
 import type { Env } from "../types";
 import { verifySessionMiddleware } from "../middleware/session";
 import { loadUser } from "../middleware/loadUser";
@@ -209,6 +210,77 @@ quyKtv.get("/so-du-ky", async (c) => {
   return c.json({ rows, tu, den });
 });
 
+
+// ---- Loc / sap xep kieu Excel tren tieu de cot (v1.604, lib/locCot.ts) cho cac bang phan trang cua Quy ----
+// Cung 1 API: co ?cot=<cot> -> tra { rows: gia tri + so dong } cua cot do (bo qua bo loc cua chinh cot); khong co -> danh sach nhu cu,
+// ap them cf (cot dang loc) + cs/cd (sap xep).
+function locCotQuy(c: Context<{ Bindings: Env }>, defs: Record<string, CotLoc>) {
+  const cot = c.req.query("cot") || undefined;
+  const l = sqlLocCot(defs, docLocCot(c.req.query("cf"), defs), cot);
+  return { cot, sql: l.sql, binds: l.binds, thuTu: sqlSapXep(defs, c.req.query("cs"), c.req.query("cd")) };
+}
+async function giaTriCotQuy(c: Context<{ Bindings: Env }>, defs: Record<string, CotLoc>, cot: string, from: string, khoa: string, where: string, binds: unknown[]) {
+  const def = Object.hasOwn(defs, cot) ? defs[cot] : undefined;
+  if (!def) return c.json({ error: "COT_KHONG_HOP_LE" }, 400);
+  return c.json({ rows: await giaTriCot(c.env.DB, def, from, khoa, where, binds) });
+}
+const NGAY = (e: string): CotLoc => ({ kieu: "don", expr: `substr(${e}, 1, 10)`, sortExpr: e });
+const SO = (e: string): CotLoc => ({ kieu: "don", expr: e, sortExpr: `COALESCE(${e}, 0)` });
+const NGUOI = (e: string): CotLoc => ({ kieu: "don", expr: e, sortExpr: tenNguoiSql(e) });
+const COT_KHOAN: Record<string, CotLoc> = {
+  duyet_luc: NGAY("k.duyet_luc"),
+  ma: { kieu: "don", expr: "k.phieu_xuat_kho_id" },
+  nguoi: NGUOI("k.email_nguoi_chuyen"),
+  kq: {
+    kieu: "don",
+    expr: `CASE k.trang_thai WHEN 'Da duyet' THEN (CASE WHEN k.so_tien_thuc_nhan > k.so_tien_can_chuyen THEN 'Đã duyệt — dư' WHEN k.so_tien_thuc_nhan < k.so_tien_can_chuyen THEN 'Đã duyệt — thiếu' ELSE 'Đã duyệt' END)
+           WHEN 'Tu choi' THEN 'Từ chối' WHEN 'Da huy' THEN 'Đã hủy' ELSE k.trang_thai END`,
+  },
+  can: SO("k.so_tien_can_chuyen"),
+  thuc: SO("k.so_tien_thuc_nhan"),
+  chenh: SO("(k.so_tien_thuc_nhan - k.so_tien_can_chuyen)"),
+  ghi_chu: { kieu: "don", expr: "COALESCE(k.ghi_chu_ktv, k.ly_do_tu_choi)" },
+  ke_toan: NGUOI("k.nguoi_duyet"),
+  tt: { kieu: "don", expr: "p.trang_thai_hien_tai" },
+};
+const COT_SO_QUY: Record<string, CotLoc> = {
+  ngay: NGAY("g.ngay_tao"),
+  nguoi: NGUOI("g.email"),
+  loai: { kieu: "don", expr: "g.loai" },
+  tien: SO("g.so_tien"),
+  sau: SO("g.so_du_sau"),
+  pxk: { kieu: "don", expr: "g.phieu_xuat_kho_id" },
+  ghi_chu: { kieu: "don", expr: "g.ghi_chu" },
+  nguoi_tao: NGUOI("g.nguoi_tao"),
+};
+const COT_HOAN: Record<string, CotLoc> = {
+  id: { kieu: "don", expr: "h.id" },
+  nguoi: NGUOI("h.email"),
+  tien: SO("h.so_tien"),
+  tt: { kieu: "don", expr: "h.trang_thai" },
+  gc: { kieu: "don", expr: "h.ghi_chu" },
+  tao: NGUOI("h.nguoi_tao"),
+  cn: NGAY("h.cap_nhat_luc"),
+};
+const COT_NGOAI: Record<string, CotLoc> = {
+  ngay: NGAY("n.ngay_tao"),
+  ktv: NGUOI("n.email"),
+  ma: { kieu: "don", expr: "COALESCE(n.ma_trong_file, n.ma_ktv)" },
+  tien: SO("n.so_tien"),
+  nd: { kieu: "don", expr: "n.noi_dung" },
+  nguon: { kieu: "don", expr: "n.nguon" },
+  tt: { kieu: "don", expr: "n.trang_thai" },
+  nguoi: NGUOI("n.nguoi_tao"),
+};
+const COT_NOP: Record<string, CotLoc> = {
+  id: { kieu: "don", expr: "n.id", sortExpr: "n.id" },
+  nguoi: NGUOI("n.email"),
+  tien: SO("n.so_tien"),
+  tt: { kieu: "don", expr: "n.trang_thai" },
+  gc: { kieu: "don", expr: "n.ghi_chu" },
+  ngay: NGAY("n.ngay_tao"),
+};
+
 // GET /api/quy-ktv/khoan-chuyen?email=&trang_thai=&tu=&den=&q=&page=&pageSize= - so cac lan Ke toan duyet/tu choi.
 // Khong truyen page = tra HET (tai Excel).
 quyKtv.get("/khoan-chuyen", async (c) => {
@@ -249,6 +321,10 @@ quyKtv.get("/khoan-chuyen", async (c) => {
     where += " AND (k.phieu_xuat_kho_id LIKE ? OR p.ma_xuat_kho LIKE ? OR k.email_nguoi_chuyen LIKE ?)";
     binds.push(`%${q}%`, `%${q}%`, `%${q}%`);
   }
+  const lcK = locCotQuy(c, COT_KHOAN);
+  where += lcK.sql;
+  binds.push(...lcK.binds);
+  if (lcK.cot) return giaTriCotQuy(c, COT_KHOAN, lcK.cot, "FROM khoan_chuyen_tien k LEFT JOIN phieu_xuat_kho p ON p.id = k.phieu_xuat_kho_id", "k.id", where, binds);
   const pageParam = c.req.query("page");
   const page = Math.max(1, (Math.trunc(Number(pageParam)) || 1));
   const pageSize = Math.min(200, Math.max(1, (Math.trunc(Number(c.req.query("pageSize"))) || 20)));
@@ -278,7 +354,7 @@ quyKtv.get("/khoan-chuyen", async (c) => {
        (SELECT json_group_array(j.value) FROM khoan_chuyen_tien k2,
           json_each(CASE WHEN json_valid(k2.anh) THEN k2.anh ELSE '[]' END) j
         WHERE k2.phieu_xuat_kho_id = k.phieu_xuat_kho_id AND k2.trang_thai = 'Da duyet' AND k2.id < k.id) AS anh_truoc
-     ${from} WHERE ${where} ORDER BY k.duyet_luc DESC, k.id DESC ${pageParam ? "LIMIT ? OFFSET ?" : ""}`,
+     ${from} WHERE ${where} ORDER BY ${lcK.thuTu ? lcK.thuTu + ", " : ""}k.duyet_luc DESC, k.id DESC ${pageParam ? "LIMIT ? OFFSET ?" : ""}`,
   )
     .bind(...binds, ...(pageParam ? [pageSize, (page - 1) * pageSize] : []))
     .all();
@@ -335,6 +411,10 @@ quyKtv.get("/giao-dich", async (c) => {
     where += " AND (g.phieu_xuat_kho_id LIKE ? OR p.ma_xuat_kho LIKE ? OR g.ghi_chu LIKE ? OR g.phieu_hoan_tien_id LIKE ?)";
     binds.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
   }
+  const lcG = locCotQuy(c, COT_SO_QUY);
+  where += lcG.sql;
+  binds.push(...lcG.binds);
+  if (lcG.cot) return giaTriCotQuy(c, COT_SO_QUY, lcG.cot, `FROM ${SO_QUY_VA_THEO_DON} g LEFT JOIN phieu_xuat_kho p ON p.id = g.phieu_xuat_kho_id`, "g.id", where, binds);
   const pageParam = c.req.query("page");
   const page = Math.max(1, (Math.trunc(Number(pageParam)) || 1));
   const pageSize = Math.min(200, Math.max(1, (Math.trunc(Number(c.req.query("pageSize"))) || 20)));
@@ -351,7 +431,7 @@ quyKtv.get("/giao-dich", async (c) => {
        CASE WHEN g.loai = 'tra_phieu' AND g.phieu_xuat_kho_id IS NOT NULL THEN
          (SELECT MAX(x.id) FROM quy_ktv_giao_dich x WHERE x.phieu_xuat_kho_id = g.phieu_xuat_kho_id AND x.email = g.email AND x.loai = 'tra_phieu') END AS tra_cuoi_id
      ${from} LEFT JOIN phieu_hoan_tien ht ON ht.id = g.phieu_hoan_tien_id
-     WHERE ${where} ORDER BY g.ngay_tao DESC, g.id DESC ${pageParam ? "LIMIT ? OFFSET ?" : ""}`,
+     WHERE ${where} ORDER BY ${lcG.thuTu ? lcG.thuTu + ", " : ""}g.ngay_tao DESC, g.id DESC ${pageParam ? "LIMIT ? OFFSET ?" : ""}`,
   )
     .bind(...binds, ...(pageParam ? [pageSize, (page - 1) * pageSize] : []))
     .all();
@@ -518,6 +598,10 @@ quyKtv.get("/phieu-hoan-tien", async (c) => {
     where += " AND h.trang_thai = ?";
     binds.push(tt);
   }
+  const lcH = locCotQuy(c, COT_HOAN);
+  where += lcH.sql;
+  binds.push(...lcH.binds);
+  if (lcH.cot) return giaTriCotQuy(c, COT_HOAN, lcH.cot, "FROM phieu_hoan_tien h", "h.id", where, binds);
   const page = Math.max(1, (Math.trunc(Number(c.req.query("page"))) || 1));
   const pageSize = Math.min(200, Math.max(1, (Math.trunc(Number(c.req.query("pageSize"))) || 20)));
   // So dem theo trang thai: cung pham vi + nguoi dang loc, KHONG theo chinh bo loc trang thai (de hien so tren tung chip).
@@ -536,7 +620,7 @@ quyKtv.get("/phieu-hoan-tien", async (c) => {
        (SELECT l.hanh_dong FROM phieu_hoan_tien_log l WHERE l.phieu_hoan_tien_id = h.id ORDER BY l.id DESC LIMIT 1) AS hanh_dong_cuoi,
        (SELECT l.nguoi FROM phieu_hoan_tien_log l WHERE l.phieu_hoan_tien_id = h.id ORDER BY l.id DESC LIMIT 1) AS nguoi_cuoi
      FROM phieu_hoan_tien h WHERE ${where}
-     ORDER BY CASE h.trang_thai WHEN 'Cho KT xac nhan' THEN 0 WHEN 'Cho KTV xac nhan' THEN 1 ELSE 2 END, h.cap_nhat_luc DESC, h.id DESC
+     ORDER BY ${lcH.thuTu ? lcH.thuTu + ", " : ""}CASE h.trang_thai WHEN 'Cho KT xac nhan' THEN 0 WHEN 'Cho KTV xac nhan' THEN 1 ELSE 2 END, h.cap_nhat_luc DESC, h.id DESC
      LIMIT ? OFFSET ?`,
   ).bind(...binds, pageSize, (page - 1) * pageSize).all<PhieuHoanTienRow>();
   const u = c.get("user");
@@ -719,6 +803,10 @@ quyKtv.get("/tien-ngoai", async (c) => {
   const soLap = (where.match(/\?1x/g) ?? []).length;
   where = where.replace(/\?1x/g, "?");
   const allBinds = [...binds, ...Array(soLap).fill(qBind)];
+  const lcN = locCotQuy(c, COT_NGOAI);
+  where += lcN.sql;
+  allBinds.push(...lcN.binds);
+  if (lcN.cot) return giaTriCotQuy(c, COT_NGOAI, lcN.cot, "FROM khoan_tien_ngoai n", "n.id", where, allBinds);
   const page = Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1);
   const pageSize = Math.min(500, Math.max(1, Math.trunc(Number(c.req.query("pageSize"))) || 20));
   const tong = await c.env.DB.prepare(
@@ -726,7 +814,7 @@ quyKtv.get("/tien-ngoai", async (c) => {
   ).bind(...allBinds).first<{ total: number; tong_tien: number }>();
   const { results } = await c.env.DB.prepare(
     `SELECT n.*, (SELECT so_du FROM quy_ktv q WHERE q.email = n.email) AS so_du_hien_tai
-     FROM khoan_tien_ngoai n WHERE ${where} ORDER BY n.id DESC LIMIT ? OFFSET ?`,
+     FROM khoan_tien_ngoai n WHERE ${where} ORDER BY ${lcN.thuTu ? lcN.thuTu + ", " : ""}n.id DESC LIMIT ? OFFSET ?`,
   ).bind(...allBinds, pageSize, (page - 1) * pageSize).all();
   return c.json({ rows: results ?? [], total: tong?.total ?? 0, tong_tien: tong?.tong_tien ?? 0, page, pageSize, coTheGhi: coTheDieuChinh(c) });
 });
@@ -850,6 +938,10 @@ quyKtv.get("/nop-tien", async (c) => {
   const binds: unknown[] = [...phamViBinds];
   const tt = c.req.query("trang_thai");
   if (tt && NOP_TIEN_TT.includes(tt)) { where += " AND n.trang_thai = ?"; binds.push(tt); }
+  const lcP = locCotQuy(c, COT_NOP);
+  where += lcP.sql;
+  binds.push(...lcP.binds);
+  if (lcP.cot) return giaTriCotQuy(c, COT_NOP, lcP.cot, "FROM nop_tien_quy n", "n.id", where, binds);
   const page = Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1);
   const pageSize = Math.min(200, Math.max(1, Math.trunc(Number(c.req.query("pageSize"))) || 20));
   const dem = await c.env.DB.prepare(
@@ -871,7 +963,7 @@ quyKtv.get("/nop-tien", async (c) => {
              AND COALESCE(m.so_tien_thuc_nhan, m.so_tien) = n.so_tien AND m.ngay_tao >= datetime(n.ngay_tao, '-30 days')
          )) END AS trung
      FROM nop_tien_quy n WHERE ${where}
-     ORDER BY CASE n.trang_thai WHEN 'Cho ke toan' THEN 0 ELSE 1 END, n.id DESC LIMIT ? OFFSET ?`,
+     ORDER BY ${lcP.thuTu ? lcP.thuTu + ", " : ""}CASE n.trang_thai WHEN 'Cho ke toan' THEN 0 ELSE 1 END, n.id DESC LIMIT ? OFFSET ?`,
   ).bind(...binds, pageSize, (page - 1) * pageSize).all<NopTienRow>();
   return c.json({
     rows: results.map((r) => ({ ...r, hanh_dong: hanhDongNopTien(r, u) })),

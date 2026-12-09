@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Btn } from "../../components/ui/Btn";
 import { LenDay, LenTren } from "../../gd/oDich";
+import { useLocClient } from "../../lib/useLocClient";
 import { Modal } from "../../components/ui/Modal";
 import { ToggleSwitch } from "../../components/ui/ToggleSwitch";
 import { Badge } from "../../components/x/Badge";
@@ -37,12 +38,23 @@ export function ComboTab() {
   const [sua, setSua] = useState<LkComboRow | "moi" | null>(null);
   const [xoa, setXoa] = useState<LkComboRow | null>(null);
 
-  const rows = useMemo(() => {
+  const rowsTim = useMemo(() => {
     const q = query.trim();
     const all = data?.rows ?? [];
     if (!q) return all;
     return all.filter((cb) => khopTim(`${cb.ma_combo} ${cb.ten_combo} ${cb.ct.map((t) => `${t.ma_lk} ${t.ten_lk ?? ""}`).join(" ")}`, q));
   }, [data, query]);
+  // v1.604: loc + sap xep kieu Excel tren tieu de (client).
+  const tongGia = (cb: LkComboRow, f: "gia_ban" | "gia_tri_cong_no") => cb.ct.reduce((s, x) => s + (x[f] ?? 0) * x.so_luong, 0);
+  const locCb = useLocClient(rowsTim, [
+    { k: "ma", l: "Mã combo", v: (cb) => cb.ma_combo },
+    { k: "ten", l: "Tên combo", v: (cb) => cb.ten_combo },
+    { k: "so_lk", l: "Thành phần", v: (cb) => cb.ct.length, so: true },
+    { k: "ny", l: "Giá NY (tổng)", v: (cb) => tongGia(cb, "gia_ban"), so: true },
+    { k: "ktv", l: "Giá KTV (tổng)", v: (cb) => tongGia(cb, "gia_tri_cong_no"), so: true },
+    { k: "bat", l: "Bật", v: (cb) => (cb.bat_tat ? "Bật" : "Tắt") },
+  ]);
+  const rows = locCb.dong;
 
   const lamMoi = () => qc.invalidateQueries({ queryKey: ["lk-combo"] });
   const batTat = useMutation({
@@ -86,16 +98,17 @@ export function ComboTab() {
         Khi tạo đơn, chọn combo như 1 linh kiện — hệ thống tự tách thành từng đơn linh kiện thành phần (giá, chiết khấu, công nợ tính
         theo từng linh kiện). Combo chỉ hiện ở ô chọn khi đang bật và mọi linh kiện thành phần đang bật.
       </div>
+      {locCb.thanh}
       <div className="overflow-x-auto rounded-[var(--radius-btn)] border border-[var(--color-border)]">
         <table className="tbl w-full border-collapse">
           <thead>
             <tr className="tbl-head">
-              <th className="px-2.5 py-2 font-semibold">Mã combo</th>
-              <th className="px-2.5 py-2 font-semibold">Tên combo</th>
-              <th className="px-2.5 py-2 font-semibold">Thành phần</th>
-              <th className="px-2.5 py-2 font-semibold text-right">Giá NY (tổng)</th>
-              {!chiGiaNiemYet && <th className="px-2.5 py-2 font-semibold text-right">Giá KTV (tổng)</th>}
-              <th className="px-2.5 py-2 font-semibold">Bật</th>
+              <th className="px-2.5 py-2 font-semibold">Mã combo{locCb.nut("ma")}</th>
+              <th className="px-2.5 py-2 font-semibold">Tên combo{locCb.nut("ten")}</th>
+              <th className="px-2.5 py-2 font-semibold">Thành phần{locCb.nut("so_lk")}</th>
+              <th className="px-2.5 py-2 font-semibold text-right">Giá NY (tổng){locCb.nut("ny")}</th>
+              {!chiGiaNiemYet && <th className="px-2.5 py-2 font-semibold text-right">Giá KTV (tổng){locCb.nut("ktv")}</th>}
+              <th className="px-2.5 py-2 font-semibold">Bật{locCb.nut("bat")}</th>
               <th className="px-2.5 py-2 font-semibold">Cập nhật</th>
               {canWrite && <th className="px-2.5 py-2 font-semibold" />}
             </tr>
