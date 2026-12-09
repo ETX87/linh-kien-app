@@ -125,10 +125,10 @@ export function DoiTacCongNoTab() {
       {/* Giao dien moi (v1.604): nhom trang thai = Tabs (tab chu thanh tren), tim + tai -> thanh tren, Them -> thanh day. */}
       <Tabs
         tabs={[
-          { key: "tat_ca", label: t("Tất cả") + ` (${dem.tat_ca})` },
-          { key: "bat", label: t("Đang bật") + ` (${dem.bat})` },
-          { key: "tat", label: t("Đang tắt") + ` (${dem.tat})` },
-          { key: "vuot", label: t("Vượt mốc") + ` (${dem.vuot})` },
+          { key: "tat_ca", label: t("Tất cả"), count: dem.tat_ca },
+          { key: "bat", label: t("Đang bật"), count: dem.bat },
+          { key: "tat", label: t("Đang tắt"), count: dem.tat },
+          { key: "vuot", label: t("Vượt mốc"), count: dem.vuot },
         ]}
         active={loc}
         onChange={(k) => setLoc(k as typeof loc)}

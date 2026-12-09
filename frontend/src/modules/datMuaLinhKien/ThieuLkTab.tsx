@@ -763,18 +763,21 @@ export function ThieuLkTab({
         )}
         {([
           ["", t("Tất cả mã LK")],
-          ["cho", t("Mã chờ xác nhận ({n})", { n: statusCountsData?.ma_lk?.cho ?? 0 })],
-          ["da", t("Mã đã xác nhận ({n})", { n: statusCountsData?.ma_lk?.da ?? 0 })],
-        ] as const).map(([v, nhan]) => (
+          ["cho", t("Mã chờ xác nhận"), statusCountsData?.ma_lk?.cho],
+          ["da", t("Mã đã xác nhận"), statusCountsData?.ma_lk?.da],
+        ] as const).map(([v, nhan, n]) => (
           <button key={v} type="button" className={`filter-tab ${filterMaLk === v ? "active" : ""}`} onClick={() => setFilterMaLk(v)}>
             {nhan}
+            <SoDemDo n={n} />
           </button>
         ))}
         <button type="button" className={`filter-tab ${filterDuHang ? "active" : ""}`} onClick={() => setFilterDuHang((v) => !v)} title={t("Đơn chờ hàng đã có đủ tồn kho công ty (xét đơn chờ lâu nhất trước) — Kho có thể xác nhận")}>
-          {t("Kho đã có đủ hàng ({n})", { n: statusCountsData?.du_hang ?? 0 })}
+          {t("Kho đã có đủ hàng")}
+          <SoDemDo n={statusCountsData?.du_hang} />
         </button>
         <button type="button" className={`filter-tab ${filterEoVeDu ? "active" : ""}`} onClick={() => setFilterEoVeDu((v) => !v)} title={t("EO Mua hàng báo hàng đã về đủ (PO đã kết thúc) nhưng ticket chưa xác nhận Hàng đã về — Kho kiểm tra hàng thực tế rồi xác nhận")}>
-          {t("EO báo đã về ({n})", { n: statusCountsData?.eo_ve_du ?? 0 })}
+          {t("EO báo đã về")}
+          <SoDemDo n={statusCountsData?.eo_ve_du} />
         </button>
       </div>
       {locTl.thanh}
@@ -1709,5 +1712,15 @@ export function ThieuLkDetailModal({
         />
       )}
     </Drawer>
+  );
+}
+
+// So dem cua nut loc nhanh (v1.609): CUNG kieu vien do chu trang nhu Tabs / cot 2 (truoc: "(n)" lan trong chu); 0 = an.
+function SoDemDo({ n }: { n?: number }) {
+  if (!n) return null;
+  return (
+    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-danger)] text-white text-[10px] font-bold leading-none tabular-nums">
+      {n > 99 ? "99+" : n}
+    </span>
   );
 }

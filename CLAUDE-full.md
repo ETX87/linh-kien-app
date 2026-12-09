@@ -2009,3 +2009,11 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Lỗi Thông báo: `Drawer` vẽ tại chỗ trong nút chuông; thanh trên khung mới có `backdrop-filter` → phần tử `fixed` con bị neo theo thanh trên (cao ~56px). Sửa: `Drawer` `createPortal(…, document.body)` (Modal đã portal sẵn).
 - Kiểm: local 1440px — Thiếu hàng › KTV báo nhận thiếu: 9 tab con trong cột 2, bấm đổi được; quét 15 màn: thanh trên 0 tab; tấm Thông báo cao 860/860, cha là BODY; 1100px nút "☰ KTV báo nhận thiếu › Chờ Kho kiểm tra (0) ▾".
 
+## Số đếm một kiểu viên đỏ + rà soát 100% (10/12/2026) — v1.609
+
+- Nguyên văn: "1. chuyển về chung 1 dạng giao diện đếm màu đỏ 2. rà soát lại sao giao diện vẫn có chỗ kiểu này, chỗ kiểu khác. hãy rà lại 100% giao diện hiện tại. so sánh với skill apple => phân tích vấn đề còn tồn đọng => đưa phương án"
+  (ảnh: tab con KTV báo nhận thiếu hiện "(0)" trong chữ, menu Đơn hàng hiện viên đỏ).
+- Luật: số đếm của tab / mục menu truyền qua `count` của `Tabs` (KHÔNG ghép "(n)" vào `label`). Đã đổi: `NhanThieu.tsx`, `NopTienQuy.tsx`, `PhieuHoanTien.tsx`, `HanMucDuTruTab.tsx`, `DoiTacCongNoTab.tsx`.
+  `ThieuLkStatusRail.tsx` `SoDem`: viên đỏ / chọn = viên trắng chữ đỏ / 0 ẩn (bỏ tông cam `canLam`, bỏ xám). `ThieuLkTab.tsx` 4 nút lọc nhanh Mã LK: `SoDemDo` (câu dịch mới không "({n})").
+- Rà soát: script đo 64 màn + ảnh 14 màn; kết quả, gốc rễ, 11 nhóm tồn đọng A–K, phương án 6 đợt: `docs/RA_SOAT_GIAO_DIEN_APPLE.md` mục 12. Chờ anh chốt đợt + 2 câu H / I.
+

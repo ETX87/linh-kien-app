@@ -603,7 +603,7 @@ export function NhanThieuList({
 
   return (
     <div className="space-y-3">
-      <Tabs tabs={LOC_TRANG_THAI.map((o) => ({ key: o.value, label: `${t(o.label)} (${dem(o.value)})` }))} active={tt} onChange={(k) => { setTt(k as typeof tt); setPage(1); }} />
+      <Tabs tabs={LOC_TRANG_THAI.map((o) => ({ key: o.value, label: t(o.label), count: dem(o.value) }))} active={tt} onChange={(k) => { setTt(k as typeof tt); setPage(1); }} />
       <LenTren>
       <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t("Tìm mã báo / mã phiếu / mã MISA")} className={`o-tim ${INPUT} w-full sm:w-80`} />
       </LenTren>

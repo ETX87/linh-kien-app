@@ -68,15 +68,12 @@ function demNhom(g: Nhom, counts: Record<string, number> | undefined): number | 
   return counts[g.value] ?? g.muc.reduce((s, m) => s + (counts[m.value] ?? 0), 0);
 }
 
-function SoDem({ n, canLam, active }: { n: number | undefined; canLam?: boolean; active?: boolean }) {
-  if (n === undefined) return null;
-  const tone =
-    canLam && n > 0
-      ? "bg-[var(--amber-100)] text-[var(--amber-700)]"
-      : active
-        ? "bg-[var(--color-surface)] text-[var(--color-primary-dark)]"
-        : "bg-[var(--color-subtle)] text-[var(--color-text-secondary)]";
-  return <span className={`ml-2 min-w-[22px] shrink-0 rounded-full px-1.5 text-center text-[11px] font-semibold tabular-nums ${tone}`}>{n}</span>;
+function SoDem({ n, active }: { n: number | undefined; canLam?: boolean; active?: boolean }) {
+  // v1.609 (chu he thong: "chuyen ve chung 1 dang giao dien dem mau do"): CUNG kieu so dem cot 2 / menu don hang - vien do chu trang,
+  // dong dang chon = vien trang chu do; 0 = an (truoc: vien cam / xam va hien ca so 0).
+  if (!n) return null;
+  const tone = active ? "bg-[var(--color-surface)] text-[var(--color-danger)]" : "bg-[var(--color-danger)] text-white";
+  return <span className={`ml-2 min-w-[20px] h-5 shrink-0 rounded-full px-1.5 grid place-items-center text-[11px] font-bold tabular-nums ${tone}`}>{n > 99 ? "99+" : n}</span>;
 }
 
 export function ThieuLkStatusRail({
@@ -142,11 +139,7 @@ export function TrangThaiRail({
                 }`}
               >
                 <span className="truncate">⏳ {g.tieuDe}</span>
-                {n !== undefined && (
-                  <span className={`ml-2 min-w-[22px] shrink-0 rounded-full px-1.5 text-center text-[11px] font-bold tabular-nums ${co ? "bg-[var(--color-danger)] text-white" : "bg-[var(--color-subtle)] text-[var(--color-text-secondary)]"}`}>
-                    {n}
-                  </span>
-                )}
+                <SoDem n={n} active={value === g.value} />
               </button>
             );
           }

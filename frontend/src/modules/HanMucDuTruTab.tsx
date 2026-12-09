@@ -144,10 +144,10 @@ export function HanMucDuTruTab() {
       {/* Giao dien moi (v1.604): nhom loc trang thai = Tabs (cap 2 -> tab chu thanh tren), tim + tai -> thanh tren, Import / Them -> thanh day. */}
       <Tabs
         tabs={[
-          { key: "tat_ca", label: t("Tất cả") + ` (${dem.tat_ca})` },
-          { key: "bat", label: t("Đang bật") + ` (${dem.bat})` },
-          { key: "tat", label: t("Đang tắt") + ` (${dem.tat})` },
-          { key: "chua_khop", label: t("Chưa khớp KTV") + ` (${dem.chua_khop})` },
+          { key: "tat_ca", label: t("Tất cả"), count: dem.tat_ca },
+          { key: "bat", label: t("Đang bật"), count: dem.bat },
+          { key: "tat", label: t("Đang tắt"), count: dem.tat },
+          { key: "chua_khop", label: t("Chưa khớp KTV"), count: dem.chua_khop },
         ]}
         active={loc}
         onChange={(k) => setLoc(k as typeof loc)}

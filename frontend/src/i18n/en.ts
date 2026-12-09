@@ -3390,5 +3390,7 @@ const tuDien: Record<string, string> = {
   "▾ Xem thêm {n} mục": "▾ Show {n} more",
   "Cuộn trái": "Scroll left",
   "Xem thêm công cụ": "More tools",
+  "Kho đã có đủ hàng": "Warehouse has enough stock",
+  "EO báo đã về": "EO reports arrived",
 };
 export default tuDien;

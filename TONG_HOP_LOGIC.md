@@ -249,6 +249,8 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 - v1.608: tab cấp 2 của trang (vd trạng thái của "KTV báo nhận thiếu", Công nợ, Vi phạm) KHÔNG còn lên thanh trên — nằm trong cột 2, lõm vào ngay dưới
   mục cấp 1 đang chọn (cột 2 không do Tabs vẽ thì xếp cuối cột 2); laptop hẹp nút mở cột 2 ghi "mục › tab con". Tấm trượt (`Drawer`) luôn vẽ ra `<body>`
   (trước đây tấm Thông báo nằm trong thanh trên kính mờ nên chỉ hiện phần đầu).
+- v1.609: số đếm trong cột 2 / tab / menu trạng thái một kiểu duy nhất — viên đỏ chữ trắng, dòng đang chọn viên trắng chữ đỏ, số 0 ẩn, >99 hiện "99+"
+  (Tabs nhận `count`, không ghép "(n)" vào nhãn). Rà soát 100% + phương án các đợt tiếp: `docs/RA_SOAT_GIAO_DIEN_APPLE.md` mục 12.
 
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 

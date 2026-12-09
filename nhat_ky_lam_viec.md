@@ -1190,3 +1190,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck + build; local: Thiếu hàng › KTV báo nhận thiếu 9 tab con trong cột 2, bấm đổi được; quét 15 màn thanh trên 0 tab; tấm Thông báo cao đủ màn.
 
 - **Đã lên bản thật** 09/12/2026 16:56 · v1.608 · commit `e448268`; `npm run deploy` (Version ID 8524de48). Không có migration.
+
+## 10/12/2026 — v1.609: Số đếm một kiểu viên đỏ + rà soát 100% giao diện so với skill Apple
+
+- Yêu cầu (nguyên văn): "1. chuyển về chung 1 dạng giao diện đếm màu đỏ 2. rà soát lại sao giao diện vẫn có chỗ kiểu này, chỗ kiểu khác. hãy rà lại 100% giao diện hiện tại. so sánh với skill apple => phân tích vấn đề còn tồn đọng => đưa phương án".
+- Đã làm: số đếm cột 2 / tab / menu trạng thái về viên đỏ (ẩn 0) ở Thiếu hàng (menu trạng thái + nút lọc nhanh Mã LK), KTV báo nhận thiếu, Hạn mức dự trữ, Công nợ đối tác, Nộp tiền, Hoàn tiền.
+  Rà soát 64 màn (script đo + ảnh) → báo cáo 11 nhóm tồn đọng + phương án 6 đợt ở `docs/RA_SOAT_GIAO_DIEN_APPLE.md` mục 12.
+- Kiểm thử: typecheck + build; local: Thiếu hàng menu trạng thái + 4 nút lọc nhanh hiện viên đỏ, số 0 ẩn; KTV báo nhận thiếu / Hạn mức không còn "(0)".
+- Còn dở: các đợt 1–6 của phương án chờ anh chốt; 2 câu cần chốt (bảng con không lọc, tiêu đề cột viết hoa).
+

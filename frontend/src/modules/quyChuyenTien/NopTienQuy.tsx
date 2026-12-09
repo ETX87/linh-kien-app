@@ -195,7 +195,7 @@ export function NopTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, moForm }: {
           : t("Chuyển khoản cho công ty rồi gửi ảnh ở đây — Kế toán xác nhận xong, tiền vào quỹ của bạn và tự trừ cho phiếu cần chuyển tiền.")}
       </div>
       {/* Giao dien moi (v1.604): nhom trang thai = Tabs (tab chu thanh tren), loc nguoi (chon nhieu) -> thanh tren, nut tao -> thanh day. */}
-      <Tabs tabs={LOC.map((l) => ({ key: l.v, label: `${t(l.label)} (${data?.dem?.[l.v] ?? 0})` }))} active={loc} onChange={(k) => { setLoc(k as typeof loc); setPage(1); }} />
+      <Tabs tabs={LOC.map((l) => ({ key: l.v, label: t(l.label), count: data?.dem?.[l.v] ?? 0 }))} active={loc} onChange={(k) => { setLoc(k as typeof loc); setPage(1); }} />
       <div className="flex flex-wrap items-center gap-2">
         {xemNhieuNguoi && (
           <LenTren>

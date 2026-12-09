@@ -146,3 +146,50 @@ Còn lại: bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn l
 - Tab cấp 2 chuyển từ thanh trên vào cột 2 (lõm dưới mục cấp 1 đang chọn) — theo yêu cầu chủ hệ thống.
 - Sửa tấm Thông báo chỉ hiện phần đầu (Drawer vẽ ra `<body>`).
 
+## 12. Rà soát lần 2 — 100% màn so với skill Apple (10/12/2026, v1.609)
+
+Yêu cầu: *"rà soát lại sao giao diện vẫn có chỗ kiểu này, chỗ kiểu khác. hãy rà lại 100% giao diện hiện tại. so sánh với skill apple => phân tích vấn đề còn tồn đọng => đưa phương án"*.
+
+**Cách rà:** script đo tự động qua **64 màn** (15 mục cột 1 × mọi mục cột 2) ở 1440px, giao diện mới: kiểu nút, huy hiệu, khối có viền, ô nhập, select,
+bảng (tiêu đề / kẻ / lọc), tab kiểu cũ, số đếm; chụp ảnh 14 màn tiêu biểu; đếm mẫu trong mã nguồn.
+
+### 12.1 Đã đạt (đo được)
+Không còn: nút có viền 1px (0), ô nhập viền (0), huy hiệu khối màu đặc chữ trắng (0), bảng kẻ dọc / tiêu đề nền đậm (0), radio (0), tiêu đề trùng thanh trên (0), tab trên thanh trên (0).
+
+### 12.2 Gốc rễ "chỗ kiểu này, chỗ kiểu khác"
+Khung (cột 1 / 2, thanh trên, thanh đáy, bảng dùng chung) đã thống nhất, nhưng **phần thân từng màn vẫn do module tự vẽ**: không có component dùng chung cho
+số đếm, thẻ số (KPI), nút lọc nhanh, dòng mô tả trang → mỗi màn một kiểu. Trong mã: 274 `<button>` tự vẽ / 88 file, 760 lớp `rounded*`, 793 cỡ chữ tự chọn `text-[Npx]`,
+0 component Button dùng chung, 0 segmented dùng chung. CSS khung mới đang "vá đè" lên các lớp này nên nhìn gần giống, nhưng chỗ nào lọt là lệch.
+
+### 12.3 Tồn đọng (theo nhóm)
+
+| # | Vấn đề | Ở đâu (đo / ảnh) | So với skill |
+|---|---|---|---|
+| A | **Số đếm 5 kiểu**: viên đỏ (Đơn hàng, Tabs) · "(n)" lẫn trong chữ (Hạn mức, Công nợ đối tác, KTV báo nhận thiếu, Nộp tiền, Hoàn tiền — *đã sửa v1.609*) · viên cam / xám có hiện số 0 (menu trạng thái Thiếu hàng — *đã sửa v1.609*) · "(x16)" xám (bảng Người nhận hàng ở Đơn hàng / Phiếu xuất / Hàng trả) · viên xám / cam trên thanh trên ("Mua hàng 11 · Công nợ 4" ở Phiếu xuất, "Cần làm 80") · chip "Chờ giải trình 34" (Vi phạm) | 7 màn | Cột 2: số trong viên; số việc = viên đỏ |
+| B | **Tiêu đề trang không thống nhất**: Đơn hàng / Phiếu xuất / Hàng trả hiện "Cần làm 80" thay tên màn; màn khác hiện tên mục | 3 màn | Tiêu đề = tên màn 17px 700 |
+| C | **Lọc nhanh nằm giữa trang** (viên đen): nhóm Mã LK Thiếu hàng; chip Vi phạm; khối "Người nhận hàng" như 1 cột thứ 4 trong nội dung (Đơn hàng, Phiếu xuất, Hàng trả) | 5 màn | Lọc / tìm → thanh trên (≡ Bộ lọc) hoặc cột 2 |
+| D | **Thẻ số (KPI) 3 kiểu**: ô màu cam / xanh to, chữ xuống dòng từng chữ (Trang chủ, 10 ô ép 1 hàng) · thẻ nền gradient màu (Quỹ) · chip (Vi phạm) | 3 màn | Ô `surface-100` radius 16, số đậm, nhãn xám 1 dòng; không tô khối màu lớn; thu gọn |
+| E | **Dòng mô tả xám dài** dưới thanh trên — màn có, màn không, dài 1–3 dòng (Vi phạm, Công nợ, Hạn mức, Hoàn tiền, BC tốc độ, Cài đặt) | ~15 màn | Không có trong mẫu; chiếm chỗ của bảng |
+| F | **Ô chọn hệ thống `<select>`** 10 ô (Cài đặt › Loại đề xuất 9, Quỹ › Công nợ đối tác 1); 18 chỗ / 10 file trong mã | 2 màn | Ô nhập nền xám radius 10, popover kính |
+| G | **Hộp xác nhận của trình duyệt** `window.confirm / alert`: 30 chỗ / 15 file | khi bấm xoá / huỷ… | Popup Apple (phủ mờ, hộp radius 20, nút chính 1) |
+| H | **Bảng chưa có lọc cột**: 51 bảng con trong Bảng giá › Linh kiện thay thế, 3 bảng phụ Trang chủ, 1 bảng tổng quan BC tốc độ | 3 màn | Mọi bảng kiểu Excel (đã ghi ngoại lệ ở mục 8 — cần anh chốt giữ hay làm) |
+| I | **Tiêu đề cột bảng** chữ thường 12px (104/104 bảng) | mọi bảng | Skill có 2 câu khác nhau: "tiêu đề viết hoa 11.5px" (bố cục 3 cột) và "chữ 12px xám 600" (thành phần) — cần anh chốt 1 |
+| J | **Popup / tấm trượt chưa rà**: 99 chỗ `Modal` / 42 file, 7 `Drawer` — script chỉ đo màn chính | — | Tiêu đề kính mờ, nút đóng tròn, nút tác động ở chân, điện thoại = bottom-sheet |
+| K | Nút vuông còn sót: 17 nút ▼ mở dòng + "Tất cả (x16)" (Phiếu xuất), 1 (Đơn hàng) | 2 màn | Nút viên thuốc / nút tròn |
+
+### 12.4 Phương án (đề xuất làm theo đợt, mỗi đợt 1 phiên bản)
+
+| Đợt | Làm gì | Màn ảnh hưởng | Cỡ việc |
+|---|---|---|---|
+| **1** | Component chung **`SoDem`** (viên đỏ, ẩn 0, dòng chọn viên trắng chữ đỏ) thay mọi kiểu số đếm còn lại (A); tiêu đề trang = tên màn, "Cần làm n" thành nút viên cạnh tiêu đề (B); nút ▼ / "Tất cả (x16)" thành nút tròn / viên (K) | Đơn hàng, Phiếu xuất, Hàng trả, Vi phạm | nhỏ |
+| **2** | Lọc nhanh giữa trang → **thanh trên** (gộp vào ≡ Bộ lọc dạng ô chọn nhiều) hoặc **cột 2** (nhóm Mã LK của Thiếu hàng thành nhóm "LỌC NHANH" trong cột 2); khối "Người nhận hàng" → ô lọc chọn nhiều "Người nhận hàng" trong ≡ Bộ lọc (giữ ô tìm + số dòng mỗi người) (C) | Thiếu hàng, Vi phạm, Đơn hàng, Phiếu xuất, Hàng trả | vừa |
+| **3** | Component chung **`TheSo`** (KPI thu gọn): Trang chủ thành lưới tự xuống hàng (ô ≥150px, nhãn 2 dòng cắt …), Quỹ / Vi phạm / Công nợ dùng chung; bỏ nền khối màu, giữ chấm màu nghĩa trạng thái (D) | Trang chủ, Quỹ, Vi phạm, Công nợ | vừa |
+| **4** | Dòng mô tả → nút ⓘ trên thanh trên (bấm xổ nội dung), hoặc giữ 1 dòng cắt "…" thống nhất mọi màn (E) | ~15 màn | nhỏ |
+| **5** | `<select>` → ô chọn dùng chung kiểu Apple (F); `window.confirm` → hộp **`XacNhan`** dùng chung (G) | Cài đặt, Quỹ + 15 file | vừa |
+| **6** | Rà riêng 99 popup + 7 tấm trượt (J), đo điện thoại 375 / 390 | toàn app | lớn |
+| — | Cần anh chốt: H (làm lọc cho bảng con / giữ ngoại lệ) và I (tiêu đề cột viết hoa hay giữ chữ thường) | | |
+
+### 12.5 Đã làm ngay ở v1.609
+Số đếm cột 2 / tab / menu trạng thái về **1 kiểu viên đỏ** (ẩn khi 0): Thiếu hàng (menu trạng thái + 4 nút lọc nhanh Mã LK), KTV báo nhận thiếu, Hạn mức dự trữ,
+Công nợ đối tác, Nộp tiền quỹ, Hoàn tiền.
+
