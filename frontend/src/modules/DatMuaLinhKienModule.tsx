@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { LenDay } from "../gd/oDich";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { useToast } from "../components/ui/Toast";
@@ -806,7 +807,9 @@ export function DatMuaLinhKienModule({
 
   // v1.450: dai "luong quy trinh" (PipelineFlow) da bo - dau module chi con nut "Cần làm (N)" + "＋ Tạo đơn" o MOI man (truoc day chi
   // dien thoai / danh sach don). Chi tiet viec: bam "Cần làm" (MyWorkloadStrip) hoac o "Cần làm" Trang chu.
+  // Giao dien moi (v1.604): "＋ Tạo đơn" la nut TAC DONG -> thanh day (LenDay); giao dien cu ve tai cho nhu truoc.
   const pipelineEl = canTaoDon && (
+    <LenDay>
     <button
       type="button"
       onClick={() => setShowCreateFromPipeline(true)}
@@ -814,6 +817,7 @@ export function DatMuaLinhKienModule({
     >
       {t("＋ Tạo đơn")}
     </button>
+    </LenDay>
   );
 
   // Nut "Việc của tôi: N" thay the tieu de trang h1 (phan hoi 2026-08-19) - CHI khi vao thang

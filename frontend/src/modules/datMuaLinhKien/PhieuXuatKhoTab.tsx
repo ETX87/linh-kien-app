@@ -47,6 +47,7 @@ import { Money } from "../../components/ui/Money";
 import { NguoiTao, NguoiNhan } from "../../components/ui/TenNguoi";
 import { useLocCot, LocCotButton, LocCotBar, type LocCotCfg } from "../../components/ui/LocCot";
 import { NguoiNhanSide, NutMoSideNguoiNhan, useHienSideNguoiNhan } from "./NguoiNhanSide";
+import { LenDay, LenTren } from "../../gd/oDich";
 import { MenuTai } from "./MenuTai";
 import { NutKtDuyetNhanh, ThanhDuyetNhanhPxk, type PxkDuyetNhanh } from "./DuyetNhanhPxk";
 import { BangChungAnhList, BangChungChuyenTienForm, docAnhBangChung, DuyetChuyenTienForm, LichSuKhoanChuyen, RutLaiBangChungButton, TienPhieuVaQuy, TienBiBotCanhBao, TuChoiChuyenTienButton, type KhoanChuyenTien } from "./BangChungChuyenTien";
@@ -947,6 +948,9 @@ export function PhieuXuatKhoTab({
           don / Bo loc + nut nhanh + o tim / Tuy chinh cot + Xo dong + Tao phieu + 5 nut tai). Gio: nhom phan doan loai don | o tim | Bo
           loc | Cho xu ly | Xoa loc ... ben phai: Xo dong (icon) | Tai xuong ▾ (gop 5 nut tai, MenuTai.tsx) | + Tao phieu xuat kho (primary
           duy nhat). "Tùy chỉnh cột" chuyen vao bang Bo loc (giong danh sach Don hang). */}
+      {/* Giao dien moi (v1.604): ca hang cong cu tim / loc / tai -> thanh tren (LenTren), "+ Tạo phiếu xuất kho" -> thanh day (LenDay).
+          Giao dien cu: 2 component nay ve TAI CHO (khong doi). */}
+      <LenTren>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <div className="inline-flex max-w-full items-center overflow-x-auto rounded-lg border border-[var(--line)] bg-[var(--surface-100)] p-0.5">
           {(["", "mua", "cong_no", "tra_hang"] as const).map((l) => {
@@ -1042,12 +1046,15 @@ export function PhieuXuatKhoTab({
             ]}
           />
           {canTacNghiep && (
+            <LenDay chinh>
             <button type="button" onClick={moModalTaoPxk} className={btnClasses("primary", "sm", "h-8")}>
               {t("+ Tạo phiếu xuất kho")}
             </button>
+            </LenDay>
           )}
         </div>
       </div>
+      </LenTren>
       {showFilters && (
         <div className="mb-3 flex flex-wrap items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-100)] p-3">
         <TrangThaiDropdownFilter value={filterTrangThai} onChange={setFilterTrangThai} options={PXK_TRANG_THAI_OPTIONS} counts={statusCountsData?.counts} />

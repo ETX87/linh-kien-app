@@ -22,6 +22,8 @@ import { fmtVND, fmtDateTime } from "../types";
 import type { UserRow, KtvLienHeRow, KhuVucRow, Paged, LoginLogRow, MaKhoChuaKhopRow, EtxNhanSuRow, EtxNhanSuSyncStatus } from "../types";
 import { Money } from "../components/ui/Money";
 import { ImportCongNoMisaModal } from "./ImportCongNoMisaModal";
+import { LenDay, LenTren } from "../gd/oDich";
+import { ChonNhieu } from "./datMuaLinhKien/SharedUi";
 
 // Trang quan tri nguoi dung - xay lai 2026-08-26 (yeu cau "tach rieng 2 the quan ly" cho 2 nhom doi
 // tuong dang nhap Gmail: KTV hien truong vs Nhan vien van phong, xem CLAUDE.md). "KTV hien truong"
@@ -784,8 +786,11 @@ function VanPhongTab() {
   const addToast = useToast();
   const personDir = usePersonDirectory();
   const [search, setSearch] = useState("");
-  const [vaiTro, setVaiTro] = useState("");
-  const [khuVuc, setKhuVuc] = useState("");
+  const [vaiTroChon, setVaiTroChon] = useState<Set<string>>(new Set());
+  const vaiTro = [...vaiTroChon].join("|");
+  // v1.604: vai tro + khu vuc CHON NHIEU (backend /users nhan "|").
+  const [khuVucChon, setKhuVucChon] = useState<Set<string>>(new Set());
+  const khuVuc = [...khuVucChon].join("|");
   const [page, setPage] = useState(1);
   const pageSize = 50;
   const { data: khuVucData } = useQuery({ queryKey: ["settings-khu-vuc"], queryFn: () => api.get<{ rows: KhuVucRow[] }>("/settings/khu-vuc") });
@@ -904,6 +909,7 @@ function VanPhongTab() {
 
   return (
     <div className="space-y-3">
+      <LenTren>
       <div className="flex flex-wrap gap-2 items-center">
         <input
           value={search}
@@ -911,19 +917,15 @@ function VanPhongTab() {
           placeholder="Tìm theo email/tên…"
           className="o-tim focus-ring border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm w-full sm:w-64"
         />
-        <Select
-          value={vaiTro}
-          onChange={(v) => { setVaiTro(v); setPage(1); }}
-          options={[{ value: "", label: "— Mọi vai trò —" }, { value: "Admin", label: "Admin" }, { value: "QC", label: "QC" }, { value: "Giam sat", label: "Giám sát" }]}
-          className="min-w-0 flex-1 sm:flex-none sm:w-40"
+        <ChonNhieu
+          tieuDe="Vai trò"
+          value={vaiTroChon}
+          onChange={(v) => { setVaiTroChon(v); setPage(1); }}
+          options={[{ value: "Admin", label: "Admin" }, { value: "QC", label: "QC" }, { value: "Giam sat", label: "Giám sát" }]}
         />
-        <Select
-          value={khuVuc}
-          onChange={(v) => { setKhuVuc(v); setPage(1); }}
-          options={[{ value: "", label: "— Mọi khu vực —" }, ...(khuVucData?.rows ?? []).map((k) => ({ value: k.ma, label: k.ten }))]}
-          className="min-w-0 flex-1 sm:flex-none sm:w-44"
-        />
+        <ChonNhieu value={khuVucChon} onChange={(v) => { setKhuVucChon(v); setPage(1); }} options={(khuVucData?.rows ?? []).map((k) => ({ value: k.ma, label: k.ten }))} />
       </div>
+      </LenTren>
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}
@@ -1307,7 +1309,9 @@ export function KtvTab({ mode = "admin", initialSearch }: { mode?: KtvTabMode; i
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSearch?.nonce]);
   const [cap, setCap] = useState("");
-  const [khuVuc, setKhuVuc] = useState("");
+  // v1.604: Khu vuc CHON NHIEU (luat bo loc) - gui len server noi dau phay (settingsKtv GET / da nhan nhieu ma).
+  const [khuVucChon, setKhuVucChon] = useState<Set<string>>(new Set());
+  const khuVuc = [...khuVucChon].join(",");
   const [page, setPage] = useState(1);
   const pageSize = 50;
   const { data: khuVucData } = useQuery({ queryKey: ["settings-khu-vuc"], queryFn: () => api.get<{ rows: KhuVucRow[] }>("/settings/khu-vuc") });
@@ -1791,7 +1795,9 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
         Danh bạ + tài khoản KTV/CTV/Trạm/Vệ tinh - dùng để chọn "người nhận hàng" khi tạo đơn, đồng thời là nơi gán Khu vực/KTV cấp 1 phụ trách/Trần công nợ.
         <Tooltip text={`Ghép "Email đăng nhập" để hệ thống tự cấp tài khoản (đã duyệt sẵn) khi người đó đăng nhập Google lần đầu. "KTV cấp 1 phụ trách" chỉ áp dụng cho Vệ tinh. Trần công nợ nhập tay/import Excel định kỳ, không đồng bộ tự động.`} />
       </div>
+      {/* Giao dien moi (v1.604): nut tac dong (Them / Import / Nhap hang loat) -> thanh day, tai + tim + loc -> thanh tren. Giao dien cu ve tai cho. */}
       <div className="flex flex-wrap gap-2 items-center">
+        <LenDay chinh>
         {mode === "admin" && <Btn size="sm" onClick={() => openEdit("new")}>+ Thêm KTV</Btn>}
         {/* Ke toan (+ Admin): import tran cong no/han muc du phong theo Ma MISA (2026-09-29, ImportCongNoMisaModal). */}
         {(mode === "ke-toan" || mode === "admin") && (
@@ -1814,6 +1820,8 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
             📋 Nhập danh sách hàng loạt
           </Btn>
         )}
+        </LenDay>
+        <LenTren>
         <Btn
           variant="ghost"
           size="sm"
@@ -1840,7 +1848,8 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
           className="o-tim focus-ring border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm w-full sm:w-56"
         />
         <Select value={cap} onChange={(v) => { setCap(v); setPage(1); }} options={[{ value: "", label: "— Mọi cấp —" }, { value: "1", label: "Cấp 1 (KTV/CTV/Trạm)" }, { value: "2", label: "Cấp 2 (Vệ tinh)" }]} className="min-w-0 flex-1 sm:flex-none sm:w-52" />
-        <Select value={khuVuc} onChange={(v) => { setKhuVuc(v); setPage(1); }} options={[{ value: "", label: "— Mọi khu vực —" }, ...khuVucOptions]} className="min-w-0 flex-1 sm:flex-none sm:w-44" />
+        <ChonNhieu value={khuVucChon} onChange={(v) => { setKhuVucChon(v); setPage(1); }} options={khuVucOptions} />
+        </LenTren>
       </div>
       <PaginatedTable
         columns={columns}

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Btn } from "../components/ui/Btn";
+import { LenDay, LenTren } from "../gd/oDich";
+import { useLocClient, type CotLoc } from "../lib/useLocClient";
 import { Modal } from "../components/ui/Modal";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch";
 import { Badge } from "../components/x/Badge";
@@ -85,7 +87,7 @@ export function CongNo0dTab() {
     onError: (e) => addToast("Lỗi: " + describeApiError(e)),
   });
 
-  const rows = useMemo(() => {
+  const rowsTim = useMemo(() => {
     const all = data?.rows ?? [];
     const q = query.trim();
     if (!q) return all;
@@ -96,6 +98,21 @@ export function CongNo0dTab() {
       ),
     );
   }, [data, query]);
+  // Loc / sap xep kieu Excel tren tieu de (v1.604, lib/useLocClient.tsx)
+  const cotCt = useMemo<CotLoc<CongNo0dRow>[]>(
+    () => [
+      { k: "ten", l: "Chương trình", v: (r) => r.ten ?? `#${r.id}` },
+      { k: "tu", l: "Thời gian", v: (r) => fmtDate(r.tu_ngay) },
+      { k: "so_lk", l: "Linh kiện (SL hỗ trợ / KTV)", v: (r) => r.lk.filter((l) => l.bat_tat).length, so: true },
+      { k: "ktv", l: "KTV áp dụng", v: (r) => (r.tat_ca_ktv ? "Toàn bộ KTV" : `${r.ktv.length} KTV`) },
+      { k: "tt", l: "Trạng thái", v: (r) => trangThai(r).label },
+      { k: "bat", l: "Bật", v: (r) => (r.bat_tat ? "Bật" : "Tắt") },
+      { k: "cap_nhat", l: "Cập nhật", v: (r) => (r.nguoi_cap_nhat ? formatPersonDisplay(r.nguoi_cap_nhat, personDir) : "") },
+    ],
+    [personDir],
+  );
+  const locCt = useLocClient(rowsTim, cotCt);
+  const rows = locCt.dong;
 
   return (
     <div className="space-y-3">
@@ -105,31 +122,37 @@ export function CongNo0dTab() {
         LK cho cùng KTV thì cộng dồn số lượng hỗ trợ. Chương trình có <b>từ khóa</b> (🔎) tự thêm mọi linh kiện có mã chứa từ khóa, kể cả
         linh kiện mới thêm sau.
       </div>
+      {/* Giao dien moi (v1.604): o tim -> thanh tren, Import / Them -> thanh day; giao dien cu ve tai cho. */}
       <div className="flex items-center gap-2 flex-wrap">
+        <LenTren>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Tìm tên chương trình, mã/tên LK, KTV…"
           className="o-tim focus-ring w-full sm:max-w-md bg-white border border-[var(--color-border)] rounded-lg px-2.5 py-1.5 text-sm"
         />
+        </LenTren>
+        <LenDay chinh>
         <Btn variant="subtle" size="sm" className="ml-auto" onClick={() => setMoImport(true)} title="Tạo nhiều chương trình từ file Excel/CSV">
           ⬆ Import chương trình
         </Btn>
         <Btn variant="primary" size="sm" onClick={() => setSua("moi")}>
           ＋ Thêm chương trình
         </Btn>
+        </LenDay>
       </div>
+      {locCt.thanh}
       <div className="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--surface)]">
         <table className="tbl w-full border-collapse">
           <thead>
             <tr className="tbl-head">
-              <th className="px-2.5 py-2">Chương trình</th>
-              <th className="px-2.5 py-2">Thời gian</th>
-              <th className="px-2.5 py-2">Linh kiện (SL hỗ trợ / KTV)</th>
-              <th className="px-2.5 py-2">KTV áp dụng</th>
-              <th className="px-2.5 py-2">Trạng thái</th>
-              <th className="px-2.5 py-2">Bật</th>
-              <th className="px-2.5 py-2">Cập nhật</th>
+              <th className="px-2.5 py-2">Chương trình{locCt.nut("ten")}</th>
+              <th className="px-2.5 py-2">Thời gian{locCt.nut("tu")}</th>
+              <th className="px-2.5 py-2">Linh kiện (SL hỗ trợ / KTV){locCt.nut("so_lk")}</th>
+              <th className="px-2.5 py-2">KTV áp dụng{locCt.nut("ktv")}</th>
+              <th className="px-2.5 py-2">Trạng thái{locCt.nut("tt")}</th>
+              <th className="px-2.5 py-2">Bật{locCt.nut("bat")}</th>
+              <th className="px-2.5 py-2">Cập nhật{locCt.nut("cap_nhat")}</th>
               <th className="px-2.5 py-2" />
             </tr>
           </thead>

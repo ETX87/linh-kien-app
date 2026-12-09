@@ -11,6 +11,14 @@ import type { AppUser } from "../auth/AuthContext";
 import type { ViewAsRole } from "../auth/viewAsRoles";
 import { t, ChonNgonNgu } from "../i18n";
 import { doiCheDoGd } from "./cheDo";
+import { datDich, useCoNoiDung, useDich } from "./oDich";
+import { batMaCopy } from "./maCopy";
+
+// Ref o dich ON DINH (ham cap module) - ref inline doi moi lan render se goi null/el lien tuc.
+const refC2 = (el: HTMLDivElement | null) => datDich("c2", el);
+const refTab = (el: HTMLDivElement | null) => datDich("tab", el);
+const refTren = (el: HTMLDivElement | null) => datDich("tren", el);
+const refDay = (el: HTMLDivElement | null) => datDich("day", el);
 
 // KHUNG GIAO DIEN MOI - phong cach Apple + bo cuc 3 cot (skill giao-dien-apple / khung-giao-dien-3t), demo 2026-12-08 v1.603.
 // CHI thay KHUNG (menu, thanh tren, dien thoai) - noi dung moi man van la DUNG module cu (App.tsx truyen children), nen
@@ -105,6 +113,9 @@ export function KhungApple(p: KhungAppleProps) {
     return pushOverlayClose(() => setLuoiMo(false));
   }, [luoiMo]);
   useEffect(() => setLuoiMo(false), [active]);
+  useEffect(() => batMaCopy(), []);
+  const oDay = useDich("day");
+  const coDay = useCoNoiDung(oDay);
 
   const mucNav = (it: NavItem) => {
     const Ic = layIcon(it.icon as string);
@@ -154,6 +165,9 @@ export function KhungApple(p: KhungAppleProps) {
           </div>
           {p.children}
         </main>
+        <div className={`gdm-dock m${coDay ? " co" : ""}`} role="region" aria-label={t("Thao tác")}>
+          <div ref={refDay} className="gdm-dact" />
+        </div>
         <div className={`gdm-scrim${luoiMo ? " open" : ""}`} onClick={() => setLuoiMo(false)} />
         <div className={`gdm-sheet${luoiMo ? " open" : ""}`} role="dialog" aria-label={t("Chuyển mục")} aria-hidden={!luoiMo}>
           <div className="gdm-grab" />
@@ -209,10 +223,13 @@ export function KhungApple(p: KhungAppleProps) {
           <Icon.search size={20} />
           <span className="gdm-nl">{t("Tìm")}</span>
         </button>
+        <div className="gdm-nn">
+          <ChonNgonNgu />
+        </div>
         <div className="gdm-ver" title={t("Hệ thống nội bộ không chia sẻ dưới mọi hình thức.")}>v{APP_VERSION}</div>
       </nav>
 
-      <aside className={`gdm-side${slot ? "" : " trong"}`} aria-label={t("Menu phụ")}>
+      <aside className="gdm-side" aria-label={t("Menu phụ")}>
         <div className="gdm-shd">
           <b>{t(slot ? TEN_SLOT[slot] : tieuDe)}</b>
           <button type="button" className="gdm-icb" onClick={doiC2} title={t("Thu gọn cột (rộng chỗ cho bảng)")}>
@@ -222,6 +239,8 @@ export function KhungApple(p: KhungAppleProps) {
         {slot === "don" && <div ref={p.stageMenuSlotRefs.don} className="gdm-slot" />}
         {slot === "pxk" && <div ref={p.stageMenuSlotRefs.pxk} className="gdm-slot" />}
         {slot === "tra" && <div ref={p.stageMenuSlotRefs.tra} className="gdm-slot" />}
+        {/* Tabs cap 1 cua trang (components/ui/Tabs) tu chuyen vao day - gd/oDich.tsx */}
+        <div ref={refC2} className="gdm-slot gdm-c2tab" />
         <div className="gdm-sft">
           {t("Hệ thống nội bộ không chia sẻ dưới mọi hình thức.")}
           <br />
@@ -235,13 +254,16 @@ export function KhungApple(p: KhungAppleProps) {
       <main className="gdm-main">
         {p.bannerTren}
         <header className="gdm-top">
-          {slot && c2An && (
+          {c2An && (
             <button type="button" className="gdm-icb" onClick={doiC2} title={t("Mở cột menu")}>
               »
             </button>
           )}
           {!moduleTuVeTieuDe && <h1 className="gdm-ttl">{tieuDe}</h1>}
+          {/* Tabs cap 2 (tab chu gach duoi) + headerExtra cua module Dat mua + o cong cu tim / loc (LenTren) - CUNG 1 dong */}
+          <div ref={refTab} className="gdm-tabwrap" />
           <div ref={p.setHeaderExtraEl} className="gdm-hx" />
+          <div ref={refTren} className="gdm-tbcc" />
           <button type="button" className="gdm-srch" onClick={p.onOpenCommandPalette} title="Ctrl K">
             <Icon.search size={15} />
             <span>{t("Tìm kiếm hoặc gõ lệnh...")}</span>
@@ -249,7 +271,6 @@ export function KhungApple(p: KhungAppleProps) {
           </button>
           <div className="gdm-act">
             {p.notificationBell}
-            <ChonNgonNgu />
             <TopBarActions
               role={p.role}
               user={p.user}
@@ -261,7 +282,14 @@ export function KhungApple(p: KhungAppleProps) {
             />
           </div>
         </header>
-        <div className="gdm-scroll">{p.children}</div>
+        <div className={`gdm-scroll${coDay ? " codock" : ""}`}>{p.children}</div>
+        {/* Thanh hanh dong day CO DINH (flex con cuoi cot 3, khong cuon theo noi dung): nut tac dong / xac nhan cua trang (LenDay) */}
+        <div className={`gdm-dock${coDay ? " co" : ""}`} role="region" aria-label={t("Thao tác")}>
+          <div className="gdm-dinfo">
+            <span className="gdm-step">{tieuDe}</span>
+          </div>
+          <div ref={refDay} className="gdm-dact" />
+        </div>
       </main>
     </div>
   );

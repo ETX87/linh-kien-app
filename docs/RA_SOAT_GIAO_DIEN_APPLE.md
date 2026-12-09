@@ -1,0 +1,75 @@
+# Rà soát giao diện mới (v1.603, `?gd=moi`) theo skill `giao-dien-apple` + `khung-giao-dien-3t` — 08/12/2026
+
+> Yêu cầu (nguyên văn): "giao diện vẫn chưa chuyển đổi hoàn toàn => rà soát lại từng màn hình và kiểm tra với skill giao diện apple => xác định các phân chưa đạt"
+
+**Cách rà:** chạy local với dữ liệu local trên máy, bật `?gd=moi`. Ở 1440×900, script đo tự động lần lượt **86 màn + tab con** (15 mục menu, mọi tab viên trong trang, mọi mục menu giai đoạn
+của Đơn hàng / Phiếu xuất / Hàng trả). Ở 390×844 đo 14 màn điện thoại. Chụp ảnh 12 màn để xem bằng mắt. Đếm mã nguồn để bổ sung những gì script không thấy
+(ô chọn 1 giá trị dạng `<Select>`, nút sao chép).
+Số liệu trong bảng là số phần tử đang hiện trên màn lúc đo (phụ thuộc dữ liệu local), dùng để thấy mức độ, không phải số tuyệt đối.
+
+## 1. Đã đạt
+
+| Tiêu chí skill | Kết quả |
+|---|---|
+| Thẻ không viền 1px, phân lớp bằng bóng | 0 thẻ có viền / 86 màn |
+| Ô nhập không viền, nền xám, focus vòng xanh | 0 ô có viền / 86 màn |
+| Khung 3 cột: cột icon màu thương hiệu + logo thật, cột 2 kính mờ, thanh trên kính mờ 1 dòng | Đạt ở 15 màn |
+| Tab nhiều mục dạng viên, tab chọn nền đen | Đạt (mọi `.filter-tab`) |
+| Popup / tấm trượt: lớp phủ mờ, bo 20, phóng 0.97→1 | Đạt (Modal, Drawer dùng chung) |
+| Không tràn ngang toàn trang | 0 / 86 màn máy tính, 0 / 14 màn điện thoại |
+| Điện thoại: thanh ứng dụng màu thương hiệu + tấm ⊞ lưới icon iOS | Đạt |
+
+## 2. Chưa đạt — áp dụng chung toàn app
+
+| # | Luật skill | Hiện trạng đo được | Mức |
+|---|---|---|---|
+| C1 | **Thanh hành động đáy cố định** cho nút tác động / xác nhận (1 nút chính + phụ / ⋯) | **0 / 86 màn có**. Nút tác động nằm giữa trang: "+ Tạo phiếu xuất kho", "Import tồn kho MISA", "+ Thêm KTV", "Import công nợ / MISA", "Đồng bộ", "+ Thêm nhóm", "+ Thêm linh kiện", nút duyệt / từ chối từng dòng… | Cao |
+| C2 | **Ô tìm, bộ lọc, tab xem, số dòng, Cột, Excel ở thanh trên** — không để giữa trang trên đầu bảng | Chỉ **Đơn hàng** đã lên thanh trên. 14 màn còn lại để ô tìm / bộ lọc / Tải Excel / tab con trong thân trang (vd Phiếu xuất: hàng "Tất cả · Mua hàng · Công nợ · Trả hàng" + ô tìm + Bộ lọc + Tải xuống nằm trên bảng) | Cao |
+| C3 | **Mọi mã / ID có nút ⧉ sao chép bên cạnh** | Toàn app chỉ **Cài đặt** có chức năng chép. Mã không có nút ⧉ đếm được trên 1 màn: Vi phạm 88, Sổ quỹ 27, Phiếu xuất 20, Hoàn tiền / Đã giải trình / Tồn CEO 1–6… (mã DDH-, PMH-, PCN-, TLK-, PXK-, MISA…) | Cao |
+| C4 | **Bảng kiểu Excel: lọc + sắp xếp trên mọi tiêu đề cột** | **43 / 86** màn có bảng không có nút lọc trên tiêu đề: Trang chủ (3 bảng), Thiếu hàng (2 tab), Công nợ (3 tab), Danh sách KTV (3 tab), Quỹ (cả 9 tab), Báo cáo tốc độ (7 tab), BC KPIs, Vi phạm › Tổng hợp theo dõi / Cấu hình SLA, Bảng giá › Linh kiện thay thế (51 bảng nhỏ) / Combo, Cài đặt (4 tab), Quản lý người dùng (6 tab) | Cao |
+| C5 | **Bộ lọc mặc định chọn nhiều** (không dùng ô chọn 1 giá trị) | Ô chọn 1 giá trị còn ở: Bảng giá 8 (Đặc thù, Only sửa chữa, Hiển thị, Cấm bán, Đã bỏ mã, Phân loại, Nhóm LK, Trạng thái mã), Quỹ 1–2/tab (Người chuyển, Kết quả…), Quản lý người dùng (Mọi cấp, Mọi khu vực), Báo cáo tốc độ (Loại đề xuất), Danh sách KTV, bộ lọc Đơn hàng / Phiếu xuất (Còn tồn, Người tạo…). Theo mã nguồn: `<Select` dùng 15 lần ở UsersModule, 13 ở DonCuaToiTab, 8 ở Bảng giá, 5 ở Quỹ, 5 ở Tiền ngoài… (một phần là ô nhập form, được phép) | Cao |
+| C6 | **Tối đa 1 nút chính xanh mỗi vùng** | Vi phạm › Chờ giải trình / Đang quá hạn / Tất cả / Đặt hàng: 50 nút xanh (mỗi dòng 1 nút); Quản lý người dùng › KTV hiện trường: 28 (công tắc tài khoản + nút); Cấu hình SLA: 12; Bảng giá › Combo: 11; Bảng giá: 5; Phiếu xuất: 2 ("+ Tạo đơn" + "+ Tạo phiếu xuất kho") | Trung bình |
+| C7 | **Thẻ số gọn** (đệm nhỏ, số ~21px, ưu tiên chỗ cho bảng) | Trang chủ: 28 thẻ số chữ > 22px (26–28px), có icon nền mờ lớn; Quỹ: 3–6 thẻ số lớn trên đầu mọi tab | Trung bình |
+| C8 | **Icon = bộ icon nét của app**, không icon trần nhiều màu | Nút mở đầu bằng biểu tượng emoji / ký hiệu (⬇ ☰ 👤 ⭐ 📦 ✓ ⏳…): Thiếu hàng 84, Đơn hàng › Chờ thanh toán 39, Đơn hàng 38, Phiếu xuất 25, Chờ duyệt đơn / Chờ hàng 23, Cài đặt › Loại đề xuất 9… | Trung bình |
+| C9 | **Huy hiệu = nền nhạt + chữ đậm cùng tông**, không khối màu đặc chữ trắng | Cài đặt › Loại đề xuất: chip nhóm "MUA HÀNG / CÔNG NỢ / TRẢ HÀNG KHÁC…" nền xanh đặc chữ trắng. Luồng & logic: mốc tròn nhiều màu (xanh, tím, cam) theo vai trò, không theo nghĩa màu (xong / đang xử lý / chưa tới) | Thấp |
+| C10 | **Màu theo bảng token Apple** | Còn màu cũ: Trang chủ 22 icon thẻ KPI màu cyan cũ (`--kpi-cyan-*` chưa đổi) + chấm xanh cũ `#1467E8`; biểu đồ dùng `--chart-*` cũ | Thấp |
+| C11 | **Cỡ chữ**: nhãn nhỏ nhất 11px | Chữ < 11px: Luồng & logic 3–14 chỗ/tab, Phiếu xuất 4–7/tab, Đơn hàng 1–2, Trang chủ 17 | Thấp |
+| C12 | **Nút viên thuốc** | Nút góc bo < 10px còn 1–3/màn: Luồng 3, Phiếu xuất 2, Hàng trả 2, các màn khác 1 | Thấp |
+| C13 | **Chữ hệ thống SF / Segoe + `tabular-nums`** | Mã / số ở Phiếu xuất, Công nợ, Người dùng còn chữ đơn cách IBM Plex Mono | Thấp |
+| C14 | **Cột 2 = menu phụ của mục đang chọn** | Chỉ 3 / 15 mục có cột 2 (Đơn hàng, Phiếu xuất, Hàng trả). 12 mục còn lại có tab con (Bảng giá 5, Công nợ 5, Quỹ 9, Vi phạm 12, Cài đặt 8, Người dùng 7, Báo cáo tốc độ 7, Luồng 8, Thiếu hàng 2 tầng…) nằm trong thân trang thành 1–2 hàng viên → tốn chiều cao, trái mẫu khung 3 cột | Trung bình |
+
+## 3. Chưa đạt — điện thoại (390×844)
+
+| # | Luật skill | Hiện trạng |
+|---|---|---|
+| M1 | Bảng → thẻ (mã – số tiền, tên – sản phẩm, huy hiệu – trạng thái) | Còn bảng rộng hơn màn: **Thiếu hàng**, **Báo cáo tốc độ xử lý**, **BC KPIs tháng** (phải cuộn ngang trong bảng) |
+| M2 | Vùng chạm 40–46px | Nút cao < 32px: Đơn hàng 54, Phiếu xuất 50, Quỹ 30, Trang chủ 18, Vi phạm 14, Bảng giá 13, Thiếu hàng 12, Cài đặt 11… |
+| M3 | Ô nhập chữ 16px (chống iOS tự phóng to) | Còn ô < 16px: Thiếu hàng, Đơn hàng, Công nợ, Danh sách KTV (2), Báo cáo tốc độ, BC KPIs, Vi phạm, Luồng, Người dùng |
+| M4 | Lọc / sắp xếp = hàng chip cuộn ngang + tấm đáy cho từng cột | Bộ lọc vẫn là `<select>` / ô nhập xếp dọc trong trang (Bảng giá 8 ô chọn, Quỹ 2…) |
+| M5 | Thanh đáy cố định tối đa 2 dòng (bước · vai trò · Làm ngay + ⋯) | Chưa có (cùng C1) |
+
+## 4. Theo từng màn (điểm chưa đạt chính)
+
+| Màn | Chưa đạt |
+|---|---|
+| Trang chủ | C7 thẻ số to (28 thẻ) · C10 icon cyan cũ · C4 3 bảng không lọc cột · C8 · C11 |
+| Thiếu hàng (2 tầng tab, 12 tab) | C14 2 hàng tab trong trang · C2 ô tìm trong trang · C4 bảng không lọc cột · C8 (84 nút emoji) · M1 bảng không thành thẻ |
+| Hàng trả (3 mục) | C1 chưa có thanh đáy · C12 nút góc vuông · C3 mã không ⧉ |
+| Đơn hàng (9 mục) | C1 nút duyệt / từ chối từng dòng, chưa có thanh đáy · C3 mã DDH không ⧉ · C5 ô chọn 1 trong ≡ Bộ lọc · C8 · M2 (54 nút nhỏ) |
+| Phiếu xuất (10 mục) | C2 hàng loại phiếu + ô tìm + Bộ lọc + Tải xuống trong trang · C1 "+ Tạo phiếu xuất kho" giữa trang · C6 2 nút chính · C3 20 mã không ⧉ · C13 chữ mono · C11 · M2 (50 nút nhỏ) |
+| Bảng giá (5 tab) | C5 8 ô chọn 1 · C6 5 nút chính (Combo 11) · C2 ô tìm + nút Xuất / Nhập / Đồng bộ / Thêm trong trang · C4 Linh kiện thay thế, Combo không lọc cột · C14 |
+| Công nợ (5 tab) | C1 "Import tồn kho MISA" nút chính giữa trang · C2 · C4 cả 3 tab · C13 · C14 |
+| Danh sách KTV (3 tab) | C4 · C5 · C2 · C14 |
+| Quỹ & chuyển tiền (9 tab) | C7 3–6 thẻ số lớn mọi tab · C5 Người chuyển / Kết quả · C4 cả 9 tab · C3 27 mã không ⧉ (Sổ quỹ) · C2 · C14 |
+| Báo cáo tốc độ (7 tab) | C2 khối lọc Tháng / Tuần / tháng / loại đề xuất / khu vực trong thẻ giữa trang · C5 · C4 · M1 |
+| BC KPIs tháng | C4 bảng không lọc cột · M1 bảng không thành thẻ trên điện thoại · C1 |
+| Quá hạn & vi phạm (12 tab) | C6 50 nút xanh "Giải trình" mỗi dòng (nên tick chọn + 1 nút ở thanh đáy) · C3 88 mã không ⧉ · C14 2 hàng tab · C2 ô tìm trong trang · C4 Tổng hợp theo dõi / Cấu hình SLA |
+| Luồng & logic | C9 mốc nhiều màu · C11 chữ nhỏ · C12 · (màn tĩnh, không có bảng) |
+| Cài đặt (8 tab) | C9 chip khối xanh đặc · C6 · C4 · C14 · C1 nút Lưu / Thêm giữa trang |
+| Quản lý người dùng (7 tab) | C1 + C2 hàng 6 nút (Thêm KTV, Import, Nhập, Tải ×2) + ô tìm + 2 ô chọn 1 trong trang · C6 28 nút xanh · C4 · C5 · C13 |
+
+## 5. Gốc rễ
+
+Đợt v1.603 chỉ đổi **khung + token màu** (đúng phạm vi đã ghi ở `docs/DEMO_GIAO_DIEN_APPLE.md` mục "Chưa làm"). Các điểm C1–C6, C14, M1–M4 là **bố cục bên trong từng module**
+(vị trí nút, cấu trúc bảng, kiểu bộ lọc), không đổi được bằng CSS mà phải sửa mã từng màn: thay bảng bằng `BangDemo`, đưa công cụ lên `#tb-tren` / thanh trên,
+đưa nút tác động vào `ThanhViec`, chuyển tab con lên cột 2, thay ô chọn 1 bằng ô chọn nhiều dùng chung. C7–C13 sửa được phần lớn bằng CSS / token dùng chung.

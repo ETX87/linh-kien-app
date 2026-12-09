@@ -1,0 +1,418 @@
+/* ============================================================================
+   GIAO DIEN MOI v1.604 - phan "lam lai tung man" (docs/RA_SOAT_GIAO_DIEN_APPLE.md)
+   1) O DICH (gd/oDich.tsx): tab cap 1 -> cot 2, tab cap 2 + cong cu tim / loc -> thanh tren, nut tac dong -> thanh day
+   2) Nut ⧉ sao chep ma (gd/maCopy.ts)
+   3) Sua chung C6, C7, C10-C13, M2, M3
+   Class .gdm-* chi co trong khung moi; quy tac ghi de module deu duoi html.gd-moi.
+   ============================================================================ */
+.gdm-neo {
+  display: none;
+}
+/* Cot 2: danh sach tab cap 1 (giong menu giai doan: dong chon nen xanh nhat + vach xanh trai) */
+.gdm-c2ds {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gdm-c2it {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink-700);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.gdm-c2it .l {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gdm-c2it .n {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--coral-500);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.gdm-c2it:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+.gdm-c2it.on {
+  background: var(--ocean-100);
+  color: var(--ocean-600);
+  font-weight: 650;
+}
+.gdm-c2it.on::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--ocean-600);
+}
+.gdm-c2it.on .n {
+  background: #fff;
+  color: var(--coral-600);
+}
+/* Thanh tren: tab chu gach duoi (tab chon chu xanh 650 + gach 2.5px, so viec = vien do) */
+.gdm-tabwrap {
+  flex: 0 4 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.gdm-tabwrap:empty,
+.gdm-tbcc:empty,
+.gdm-hx:empty {
+  display: none;
+}
+.gdm-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 40px;
+}
+.gdm-tabs button {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ink-500);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.gdm-tabs button:hover {
+  color: var(--ink-900);
+}
+.gdm-tabs button.on {
+  color: var(--ocean-600);
+  font-weight: 650;
+}
+.gdm-tabs button.on::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--ocean-600);
+}
+.gdm-tabs .c {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--coral-500);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+/* O cong cu tim / loc / Excel cua trang (LenTren): 1 dong, khong xuong dong, thieu cho thi cuon ngang ben trong */
+.gdm-tbcc {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.gdm-cc,
+.gdm-cc > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap !important;
+  min-width: 0;
+  margin: 0 !important;
+}
+.gdm-cc * {
+  white-space: nowrap;
+}
+.gdm-cc button,
+.gdm-cc a,
+.gdm-cc label,
+.gdm-cc select {
+  flex-shrink: 0;
+}
+.gdm-cc input:not([type="checkbox"]):not([type="radio"]) {
+  min-width: 150px;
+  height: 34px;
+}
+.gdm-cc .o-tim,
+.gdm-cc span.relative:has(> input) {
+  flex: 1 1 200px;
+  min-width: 150px;
+  max-width: 300px;
+}
+/* co cong cu trang tren thanh tren -> o Ctrl K thu thanh nut tron */
+.gdm-top:has(.gdm-tbcc:not(:empty)) .gdm-srch {
+  flex: 0 0 34px;
+  min-width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+.gdm-top:has(.gdm-tbcc:not(:empty)) .gdm-srch span,
+.gdm-top:has(.gdm-tbcc:not(:empty)) .gdm-srch kbd {
+  display: none;
+}
+/* Thanh hanh dong day CO DINH: kinh mo, vien tren manh; trai = ten man, phai = nut */
+.gdm-dock {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  transform: translateZ(0);
+  z-index: 35;
+}
+.gdm-dock.co {
+  display: flex;
+}
+.gdm-dinfo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gdm-step {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ink-900);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gdm-dact {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.gdm-dgr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.gdm-dgr > * {
+  flex: none;
+  margin: 0 !important;
+}
+.gdm-dgr .flex-wrap {
+  flex-wrap: nowrap !important;
+}
+.gdm-dmota {
+  font-size: 13px;
+  color: var(--ink-500);
+  white-space: nowrap;
+  margin-right: 4px !important;
+}
+.gdm-dact * {
+  white-space: nowrap;
+}
+/* dien thoai: thanh day fixed (Safari iPhone), 1 hang nut cuon ngang */
+.gdm-dock.m {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+}
+.gdm-dock.m .gdm-dact {
+  justify-content: flex-start;
+}
+.gdm-m:has(.gdm-dock.co) .gdm-mmain {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+/* Nut ⧉ sao chep ma / ID (gd/maCopy.ts) */
+.gdm-copy {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-400);
+  font-size: 12px;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  opacity: 0.45;
+  flex: none;
+  transition: opacity 0.15s, background 0.15s;
+}
+.gdm-copy:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--ink-900);
+  opacity: 1;
+}
+.gdm-copy.ok {
+  color: var(--teal-600);
+  opacity: 1;
+}
+tr:hover .gdm-copy,
+.gdm-mmain .gdm-copy,
+[role="dialog"] .gdm-copy,
+.fixed .gdm-copy {
+  opacity: 1;
+}
+
+/* ---------------- Sua chung theo ra soat ---------------- */
+/* C7 the so gon: dem nho, so 21px, bo icon chim nen */
+html.gd-moi .kpi-card {
+  padding: 9px 14px !important;
+}
+html.gd-moi .kpi-card .tabular {
+  font-size: 21px !important;
+  line-height: 1.15 !important;
+  margin-top: 2px !important;
+}
+html.gd-moi .kpi-card .kpi-watermark {
+  display: none;
+}
+/* C10 mau cu con sot: cyan / chart -> mau he thong iOS */
+html.gd-moi {
+  --kpi-cyan-from: #eef6ff;
+  --kpi-cyan-to: #e3efff;
+  --kpi-cyan-icon: #0a84ff;
+  --kpi-cyan-fg: #0062c4;
+  --kpi-indigo-icon: #5856d6;
+  --kpi-indigo-fg: #3634a3;
+  --chart-1: #0071e3;
+  --chart-2: #ff9500;
+  --chart-3: #30b0c7;
+  --chart-4: #af52de;
+  --chart-5: #2fb350;
+  --chart-new: #0071e3;
+  --chart-ok: #2fb350;
+  --chart-reject: #af52de;
+  --chart-good: #2fb350;
+  --chart-warn: #ff9500;
+  --chart-bad: #ff3b30;
+  --chart-grid: #f0f0f3;
+  --chart-axis: #86868b;
+  --role-ketoan: #0071e3;
+  --role-ketoan-soft: #e8f1fc;
+  --chip-bg: #e8f1fc;
+  --chip-fg: #0062c4;
+}
+/* C6 toi da 1 nut chinh / vung: nut xanh dac TRONG dong bang -> nen xanh nhat chu xanh (nut chinh o thanh day) */
+html.gd-moi :is(.gdm-scroll, .gdm-mmain) td button[class*="bg-[var(--color-primary)]"] {
+  background: var(--ocean-100) !important;
+  color: var(--ocean-600) !important;
+}
+/* C11 chu nho nhat 11px */
+html.gd-moi :is(.gdm-scroll, .gdm-mmain, .fixed) :is([class*="text-[9px]"], [class*="text-[9.5px]"], [class*="text-[10px]"], [class*="text-[10.5px]"]) {
+  font-size: 11px !important;
+}
+/* C12 nut vien thuoc (nut chu co nen, khong phai nut icon co dinh rong) */
+html.gd-moi :is(.gdm-scroll, .gdm-mmain, .fixed) button:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, [class*="rounded-[6px]"], [class*="rounded-[8px]"]):not([class*=" w-"]):not(.gdm-copy) {
+  border-radius: 980px;
+}
+/* C13 chu so / ma: chu he thong + so canh deu (bo chu don cach) */
+html.gd-moi .font-mono {
+  font-family: var(--font-body) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+@media (max-width: 767px) {
+  /* M2 vung cham >= 40px cho nut co chu; M3 o nhap 16px (iOS khong tu phong to) */
+  html.gd-moi .gdm-mmain button:not(.gdm-copy):not(:empty),
+  html.gd-moi .gdm-dock button {
+    min-height: 40px;
+  }
+  html.gd-moi :is(.gdm-mmain, .fixed) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+    font-size: 16px !important;
+  }
+}
+
+/* Thanh day: nhieu cum nut (vd "+ Tạo đơn" cua module + "+ Tạo phiếu xuất kho" cua man) -> cum `chinh` dung cuoi va giu
+   nut chinh xanh, cac cum khac ha thanh nut phu (luat 1 nut chinh / vung) */
+.gdm-dgr.chinh {
+  order: 99;
+}
+.gdm-dact:has(.chinh) .gdm-dgr:not(.chinh) [class*="bg-[var(--color-primary)]"] {
+  background: rgba(0, 0, 0, 0.05) !important;
+  color: var(--ocean-600) !important;
+}
+/* Thanh tren: khoi tai khoan chi con avatar (ten + vai tro nam trong menu khi bam) - nhuong cho cho cong cu */
+.gdm-act .text-left {
+  display: none !important;
+}
+.gdm-act > div > button,
+.gdm-act button[class*="pl-1"] {
+  padding: 2px !important;
+}
+.gdm-cc div.inline-flex {
+  flex-shrink: 0;
+}
+/* Chon ngon ngu o chan cot 1 (xep doc) */
+.gdm-nn > div {
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+.gdm-nn button {
+  color: rgba(255, 255, 255, 0.85) !important;
+  width: 40px;
+}
+.gdm-nn button[aria-pressed="true"] {
+  background: #fff !important;
+  color: var(--gdm-brand-from) !important;
+}
+/* O chon nhieu dung chung (KhuVucChipFilter / ChonNhieu) dang loc: nen trang + vong xanh, chu xanh (khong khoi xanh dac) */
+html.gd-moi .chon-nhieu button[data-dang-loc] {
+  background: #fff !important;
+  color: var(--ocean-600) !important;
+  border-color: transparent !important;
+  box-shadow: 0 0 0 2px var(--ocean-600);
+}
+html.gd-moi .chon-nhieu button[data-dang-loc] .chon-nhieu-x {
+  background: var(--ocean-600);
+  color: #fff;
+}

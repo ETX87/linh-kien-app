@@ -64,9 +64,12 @@ users.get("/", async (c) => {
     conditions.push("(LOWER(email) LIKE LOWER(?) OR LOWER(COALESCE(ten,'')) LIKE LOWER(?) OR UPPER(COALESCE(ma_nhan_su,'')) LIKE UPPER(?) OR email IN (SELECT value FROM json_each(?)))");
     binds.push(`%${search}%`, `%${search}%`, `%${search}%`, JSON.stringify(await emailsTheoTen(c.env.DB, search)));
   }
-  if (vaiTro && (VAI_TRO_VALUES as readonly string[]).includes(vaiTro)) {
-    conditions.push("vai_tro = ?");
-    binds.push(vaiTro);
+  // v1.604 (luat bo loc chon nhieu): vai_tro / khu_vuc nhan NHIEU gia tri noi "|" hoac "," (1 gia tri = nhu cu, giu link cu).
+  const tachDs = (v: string | undefined) => (v ?? "").split(/[|,]/).map((x) => x.trim()).filter(Boolean);
+  const dsVaiTro = tachDs(vaiTro).filter((v) => (VAI_TRO_VALUES as readonly string[]).includes(v));
+  if (dsVaiTro.length) {
+    conditions.push("vai_tro IN (SELECT value FROM json_each(?))");
+    binds.push(JSON.stringify(dsVaiTro));
   }
   // "ktv_lien_he" = da co dong danh ba KTV tro toi email nay - the "KTV hiện trường" liet ke THEO danh ba
   // (khong theo bang users), nen tai khoan co co KTV/Ve tinh ma chua lien ket danh ba se khong hien o the nao.
@@ -79,11 +82,12 @@ users.get("/", async (c) => {
   } else if (nhom === "van-phong") {
     conditions.push("la_ktv_dvbh = 0 AND la_ve_tinh = 0");
   }
-  if (khuVuc) {
+  const dsKhuVuc = tachDs(khuVuc);
+  if (dsKhuVuc.length) {
     conditions.push(
-      "(email IN (SELECT gs_email FROM khu_vuc WHERE ma = ?) OR email IN (SELECT user_email FROM user_khu_vuc WHERE khu_vuc_ma = ?))",
+      "(email IN (SELECT gs_email FROM khu_vuc WHERE ma IN (SELECT value FROM json_each(?))) OR email IN (SELECT user_email FROM user_khu_vuc WHERE khu_vuc_ma IN (SELECT value FROM json_each(?))))",
     );
-    binds.push(khuVuc, khuVuc);
+    binds.push(JSON.stringify(dsKhuVuc), JSON.stringify(dsKhuVuc));
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";

@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Btn } from "../components/ui/Btn";
 import { FileButton } from "../components/ui/FileButton";
+import { LenDay, LenTren } from "../gd/oDich";
+import { useLocClient, type CotLoc } from "../lib/useLocClient";
 import { Badge } from "../components/ui/Badge";
 import { Tooltip } from "../components/ui/Tooltip";
 import { Modal } from "../components/ui/Modal";
@@ -153,6 +155,23 @@ function CongNoOverview({ rows, onOpen }: { rows: KtvTonKhoSummaryRow[]; onOpen:
   );
 }
 
+// Cot loc / sap xep kieu Excel cua bang "Tồn kho KTV" (v1.604, lib/useLocClient.tsx) - danh sach da tai het ve may.
+const DANH_GIA_NHAN: Record<string, string> = { "Vuot tran": "Vượt trần", "Canh bao": "Cảnh báo", "Binh thuong": "Bình thường" };
+const COT_TKTV: CotLoc<KtvTonKhoSummaryRow>[] = [
+  { k: "ma_ktv", l: "Mã KTV", v: (r) => r.ma_ktv },
+  { k: "ten", l: "Tên hiển thị", v: (r) => r.ten_hien_thi ?? "" },
+  { k: "ma_misa", l: "Mã MISA", v: (r) => r.ma_misa ?? "" },
+  { k: "tran", l: "Trần công nợ", v: (r) => r.cong_no ?? 0, so: true },
+  { k: "thuc_te", l: "Công nợ thực tế", v: (r) => r.cong_no_thuc_te, so: true },
+  { k: "phat_sinh", l: "Công nợ phát sinh", v: (r) => r.cong_no_phat_sinh, so: true },
+  { k: "da_tru", l: "Đã trừ công nợ", v: (r) => r.cong_no_da_tru, so: true },
+  { k: "chot", l: "Công nợ chốt", v: (r) => r.cong_no_chot, so: true },
+  { k: "danh_gia", l: "Đánh giá công nợ", v: (r) => r.danh_gia_cong_no ?? "", nhan: (v) => DANH_GIA_NHAN[v] ?? (v || "—") },
+  { k: "so_ma", l: "Số mã hàng tồn", v: (r) => r.so_ma_hang, so: true },
+  { k: "tong_sl", l: "Tổng SL tồn", v: (r) => r.tong_cuoi_ky ?? 0, so: true },
+  { k: "ho_tro", l: "SL hỗ trợ 0 đồng", v: (r) => r.sl_ho_tro_0d ?? 0, so: true },
+];
+
 function TonKhoKtvContent() {
   const auth = useAuth();
   const isAdmin = auth.status === "authenticated" && auth.user.vai_tro === "Admin";
@@ -180,8 +199,9 @@ function TonKhoKtvContent() {
   const PAGE_SIZE = 10;
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [search]);
-  const allRows = data?.rows ?? [];
-  const pageRows = allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const allRows = useMemo(() => data?.rows ?? [], [data]);
+  const loc = useLocClient(allRows, COT_TKTV, () => setPage(1));
+  const pageRows = loc.dong.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const { data: meta } = useQuery({
     queryKey: ["ktv-ton-kho-meta"],
     queryFn: () => api.get<KtvTonKhoImportMeta | null>("/settings/ktv-ton-kho/import-meta"),
@@ -278,9 +298,11 @@ function TonKhoKtvContent() {
       )}
       <div className="flex flex-wrap gap-2 items-center">
         {canManage && (
+          <LenDay chinh>
           <Btn size="sm" onClick={() => { setImportOpen(true); setImportSummary(null); setImportTotal(0); setImportProcessed(0); }}>
             📥 Import tồn kho MISA
           </Btn>
+          </LenDay>
         )}
       </div>
       {canSeeChuaKhop && (
@@ -298,6 +320,7 @@ function TonKhoKtvContent() {
       ) : (
         <>
       {allRows.length > 1 && <CongNoOverview rows={allRows} onOpen={setDetailKtv} />}
+      <LenTren>
       <div className="flex flex-wrap gap-2 items-center">
         <input
           value={search}
@@ -306,6 +329,8 @@ function TonKhoKtvContent() {
           className="o-tim focus-ring border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm w-full sm:w-64"
         />
       </div>
+      </LenTren>
+      {loc.thanh}
       {/* The mobile (ra soat mobile 2026-09-27): bang 10 cot cuon ngang tren dien thoai chi thay "Mã KTV/Tên",
           so lieu can doc (cong no chot / tran / danh gia) nam khuat ben phai. The: ten + danh gia (goc phai)
           / ma KTV · MISA / Cong no chot noi bat + Tran + SL ton. Bam the mo chi tiet nhu bam dong bang. */}
@@ -359,18 +384,18 @@ function TonKhoKtvContent() {
           <table className="tbl w-full">
             <thead>
               <tr className="tbl-head">
-                <th className="px-3 py-2">Mã KTV</th>
-                <th className="px-3 py-2">Tên hiển thị</th>
-                <th className="px-3 py-2">Mã MISA</th>
-                <th className="px-3 py-2">Trần công nợ</th>
-                <th className="px-3 py-2">Công nợ thực tế</th>
-                <th className="px-3 py-2">Công nợ phát sinh</th>
-                <th className="px-3 py-2" title="Đơn TRỪ CÔNG NỢ đã thanh toán (Kế toán duyệt chuyển tiền) — trừ ngay, không chờ lần import tồn kho MISA sau">Đã trừ công nợ</th>
-                <th className="px-3 py-2">Công nợ chốt</th>
-                <th className="px-3 py-2">Đánh giá công nợ</th>
-                <th className="px-3 py-2">Số mã hàng tồn</th>
-                <th className="px-3 py-2">Tổng SL tồn</th>
-                <th className="px-3 py-2" title="SL tồn đang được tính công nợ = 0đ theo chương trình &quot;Công nợ 0 đồng&quot; (đã trừ khỏi Công nợ thực tế)">SL hỗ trợ 0 đồng</th>
+                <th className="px-3 py-2">Mã KTV{loc.nut("ma_ktv")}</th>
+                <th className="px-3 py-2">Tên hiển thị{loc.nut("ten")}</th>
+                <th className="px-3 py-2">Mã MISA{loc.nut("ma_misa")}</th>
+                <th className="px-3 py-2">Trần công nợ{loc.nut("tran")}</th>
+                <th className="px-3 py-2">Công nợ thực tế{loc.nut("thuc_te")}</th>
+                <th className="px-3 py-2">Công nợ phát sinh{loc.nut("phat_sinh")}</th>
+                <th className="px-3 py-2" title="Đơn TRỪ CÔNG NỢ đã thanh toán (Kế toán duyệt chuyển tiền) — trừ ngay, không chờ lần import tồn kho MISA sau">Đã trừ công nợ{loc.nut("da_tru")}</th>
+                <th className="px-3 py-2">Công nợ chốt{loc.nut("chot")}</th>
+                <th className="px-3 py-2">Đánh giá công nợ{loc.nut("danh_gia")}</th>
+                <th className="px-3 py-2">Số mã hàng tồn{loc.nut("so_ma")}</th>
+                <th className="px-3 py-2">Tổng SL tồn{loc.nut("tong_sl")}</th>
+                <th className="px-3 py-2" title="SL tồn đang được tính công nợ = 0đ theo chương trình &quot;Công nợ 0 đồng&quot; (đã trừ khỏi Công nợ thực tế)">SL hỗ trợ 0 đồng{loc.nut("ho_tro")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -425,11 +450,11 @@ function TonKhoKtvContent() {
       </div>
       {allRows.length > 0 && (
         <div className="flex items-center justify-between px-1 py-1 text-xs text-[var(--ink-400)]">
-          <span>{allRows.length} KTV</span>
+          <span>{loc.dangLoc ? `${loc.dong.length} / ${allRows.length}` : allRows.length} KTV</span>
           <div className="flex gap-1">
             <Btn variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>‹</Btn>
-            <span className="px-2 py-1.5">{page}/{Math.max(1, Math.ceil(allRows.length / PAGE_SIZE))}</span>
-            <Btn variant="ghost" size="sm" disabled={page * PAGE_SIZE >= allRows.length} onClick={() => setPage((p) => p + 1)}>›</Btn>
+            <span className="px-2 py-1.5">{page}/{Math.max(1, Math.ceil(loc.dong.length / PAGE_SIZE))}</span>
+            <Btn variant="ghost" size="sm" disabled={page * PAGE_SIZE >= loc.dong.length} onClick={() => setPage((p) => p + 1)}>›</Btn>
           </div>
         </div>
       )}
@@ -501,6 +526,12 @@ function TonKhoKtvContent() {
 // NULL) nhung khong khop "Mã MISA" cua KTV nao, xem GET /ma-kho-chua-khop o backend/src/routes/ktvTonKho.ts.
 // Tim kiem/phan trang lam CLIENT-SIDE (giong TonKhoKtvContent) vi backend khong phan trang endpoint nay
 // va so dong thuc te chi vai tram.
+const COT_CHUA_KHOP: CotLoc<MaKhoChuaKhopRow>[] = [
+  { k: "ma", l: "Mã kho", v: (r) => r.ma_kho },
+  { k: "ten", l: "Tên kho", v: (r) => r.ten_kho ?? "" },
+  { k: "so", l: "Số mã hàng tồn", v: (r) => r.so_ma_hang, so: true },
+];
+
 function ChuaKhopPanel({ rows }: { rows: MaKhoChuaKhopRow[] }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -513,12 +544,14 @@ function ChuaKhopPanel({ rows }: { rows: MaKhoChuaKhopRow[] }) {
       })
     : rows;
   useEffect(() => setPage(1), [search]);
-  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const loc = useLocClient(filtered, COT_CHUA_KHOP, () => setPage(1));
+  const pageRows = loc.dong.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   return (
     <div className="space-y-3">
       <div className="text-xs text-[var(--ink-500)]">
         Các "Mã kho" đã import nhưng chưa khớp "Mã MISA" của KTV nào - dữ liệu tồn kho vẫn được lưu nhưng chưa hiện trong danh sách "Đã khớp mã kho". Vào thẻ "KTV hiện trường" (Quản lý User) mở Sửa 1 KTV, chọn bổ sung "Mã tài khoản MISA" từ danh sách gợi ý để khớp lại.
       </div>
+      <LenTren>
       <div className="flex flex-wrap gap-2 items-center">
         <input
           value={search}
@@ -527,14 +560,16 @@ function ChuaKhopPanel({ rows }: { rows: MaKhoChuaKhopRow[] }) {
           className="o-tim focus-ring border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm w-64"
         />
       </div>
+      </LenTren>
+      {loc.thanh}
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
           <table className="tbl w-full">
             <thead>
               <tr className="tbl-head">
-                <th className="px-3 py-2">Mã kho</th>
-                <th className="px-3 py-2">Tên kho</th>
-                <th className="px-3 py-2">Số mã hàng tồn</th>
+                <th className="px-3 py-2">Mã kho{loc.nut("ma")}</th>
+                <th className="px-3 py-2">Tên kho{loc.nut("ten")}</th>
+                <th className="px-3 py-2">Số mã hàng tồn{loc.nut("so")}</th>
               </tr>
             </thead>
             <tbody>
@@ -846,7 +881,21 @@ function KhoCongTyContent() {
   const khuVucOptions = khuVucData?.rows ?? [];
   const khuVucTenByMa = new Map(khuVucOptions.map((k) => [k.ma, k.ten]));
   const tonByMa = new Map((tonData?.rows ?? []).map((r) => [r.ma, r]));
-  const rows = khoData?.rows ?? [];
+  // Loc / sap xep kieu Excel tren tieu de (v1.604)
+  const cotKho = useMemo<CotLoc<KhoCongTyRow>[]>(
+    () => [
+      { k: "ma", l: "Mã kho", v: (r) => r.ma },
+      { k: "ten", l: "Tên kho", v: (r) => r.ten },
+      { k: "kv", l: "Khu vực phục vụ", v: (r) => r.khu_vuc_ma.map((m) => khuVucTenByMa.get(m) ?? m).join(", ") },
+      { k: "tt", l: "Trạng thái", v: (r) => (r.bat_tat ? "Đang dùng" : "Đã tắt") },
+      { k: "so_ma", l: "Số mã hàng", v: (r) => tonByMa.get(r.ma)?.so_ma_hang ?? 0, so: true },
+      { k: "tong", l: "Tổng SL tồn", v: (r) => tonByMa.get(r.ma)?.tong_cuoi_ky ?? 0, so: true },
+    ],
+    [khuVucData, tonData], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const rowsGoc = useMemo(() => khoData?.rows ?? [], [khoData]);
+  const locKho = useLocClient(rowsGoc, cotKho);
+  const rows = locKho.dong;
 
   const [formTarget, setFormTarget] = useState<KhoCongTyRow | "new" | null>(null);
   const [detailRow, setDetailRow] = useState<{ ma: string; ten: string } | null>(null);
@@ -858,10 +907,13 @@ function KhoCongTyContent() {
         <Tooltip text={`Tồn chốt = Tồn gốc (lần import gần nhất) trừ Tồn phát sinh (tổng SL các đơn cùng mã hàng, cùng khu vực, tạo sau lần import đó, chưa bị huỷ/từ chối) - cộng gộp mọi kho đang bật cùng phục vụ 1 khu vực.`} />
       </div>
       {canManage && (
+        <LenDay chinh>
         <Btn size="sm" onClick={() => setFormTarget("new")}>
           + Thêm kho
         </Btn>
+        </LenDay>
       )}
+      {locKho.thanh}
       {/* The mobile (ra soat mobile 2026-09-27) - cung du lieu voi bang 7 cot ben duoi. */}
       <div className="sm:hidden divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
         {isLoading && <div className="px-3 py-6 text-center text-sm text-[var(--ink-400)]">Đang tải…</div>}
@@ -906,12 +958,12 @@ function KhoCongTyContent() {
           <table className="tbl w-full">
             <thead>
               <tr className="tbl-head">
-                <th className="px-3 py-2">Mã kho</th>
-                <th className="px-3 py-2">Tên kho</th>
-                <th className="px-3 py-2">Khu vực phục vụ</th>
-                <th className="px-3 py-2">Trạng thái</th>
-                <th className="px-3 py-2">Số mã hàng</th>
-                <th className="px-3 py-2">Tổng SL tồn</th>
+                <th className="px-3 py-2">Mã kho{locKho.nut("ma")}</th>
+                <th className="px-3 py-2">Tên kho{locKho.nut("ten")}</th>
+                <th className="px-3 py-2">Khu vực phục vụ{locKho.nut("kv")}</th>
+                <th className="px-3 py-2">Trạng thái{locKho.nut("tt")}</th>
+                <th className="px-3 py-2">Số mã hàng{locKho.nut("so_ma")}</th>
+                <th className="px-3 py-2">Tổng SL tồn{locKho.nut("tong")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>

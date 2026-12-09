@@ -9,6 +9,7 @@ import { formatPersonDisplay, usePersonDirectory } from "../../lib/personDisplay
 import { trangThaiLabel, describeApiError, useNenAnhTraHangEnabled, LOAI_DON_TONE, loaiDonLabel } from "./helpers";
 import { t } from "../../i18n";
 import { linkAnToan } from "../../lib/linhAnToan";
+import { khopTim } from "../../lib/boDau";
 import { baoLoiTaiAnh, canhBaoHanMucAnh, type HanMucAnh } from "../../lib/hanMucAnh";
 import type { TimelineItem } from "../../components/ui/Timeline";
 import { fmtDateTime } from "../../types";
@@ -454,11 +455,13 @@ export function KhuVucChipFilter({
 }: {
   value: Set<string>;
   onChange: (next: Set<string>) => void;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; n?: number }[];
   // v1.565: dung lai cho bo loc chon nhieu khac (vd "Nguồn tiếp nhận" o Thieu hang) - mac dinh "Khu vực".
   tieuDe?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // v1.604 (luat "bo loc mac dinh chon nhieu"): o tim khong dau khi > 6 lua chon, Chon tat ca / Bo chon, nut × xoa nhanh, so dong canh gia tri.
+  const [tim, setTim] = useState("");
   const anchorRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -486,16 +489,21 @@ export function KhuVucChipFilter({
   // lech thang dung. Gop nhan "Khu vực: " VAO THANG nut trigger (giong cach "Còn tồn (2)" tu mo ta
   // trong chinh no) - bo nhan rieng ben ngoai o CA 4 noi goi (DonCuaToiTab/PhieuXuatKhoTab/ThieuLkTab/
   // TraHangTab), gio chi con 1 dong cao bang cac o loc khac.
+  // v1.604: >= 2 gia tri -> "Giá trị A +n" (luat bo loc chon nhieu).
+  const tomTat = value.size <= 1 ? selectedLabels.join(", ") : `${selectedLabels[0]} +${value.size - 1}`;
   const triggerLabel = tieuDe
-    ? value.size === 0 ? `${tieuDe}: ${t("Tất cả")}` : value.size <= 2 ? `${tieuDe}: ${selectedLabels.join(", ")}` : `${tieuDe} (${value.size})`
-    : value.size === 0 ? t("Khu vực: Tất cả") : value.size <= 2 ? t("Khu vực: {a}", { a: selectedLabels.join(", ") }) : t("Khu vực ({a})", { a: value.size });
+    ? value.size === 0 ? `${tieuDe}: ${t("Tất cả")}` : `${tieuDe}: ${tomTat}`
+    : value.size === 0 ? t("Khu vực: Tất cả") : t("Khu vực: {a}", { a: tomTat });
+  const hien = tim.trim() ? options.filter((o) => khopTim(o.label, tim)) : options;
 
   return (
-    <div className="relative inline-block">
+    <div className="relative inline-flex items-center chon-nhieu">
       <button
         type="button"
         ref={anchorRef}
         onClick={() => setOpen((v) => !v)}
+        title={value.size > 0 ? `${tieuDe ?? t("Khu vực")}: ${selectedLabels.join(", ")}` : undefined}
+        data-dang-loc={value.size > 0 ? "1" : undefined}
         className={`focus-ring inline-flex items-center gap-1.5 max-w-[240px] rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors ${
           value.size > 0
             ? "bg-[var(--color-primary)] border-[var(--color-primary)] text-white font-semibold"
@@ -503,23 +511,51 @@ export function KhuVucChipFilter({
         }`}
       >
         <span className="truncate">{triggerLabel}</span>
-        <span className="shrink-0 text-[10px] opacity-70">▾</span>
+        {value.size > 0 ? (
+          <span
+            role="button"
+            aria-label={t("Bỏ lọc")}
+            title={t("Bỏ lọc")}
+            className="shrink-0 grid h-4 w-4 place-items-center rounded-full bg-white/25 text-[11px] leading-none chon-nhieu-x"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange(new Set());
+            }}
+          >
+            ×
+          </span>
+        ) : (
+          <span className="shrink-0 text-[10px] opacity-70">▾</span>
+        )}
       </button>
-      <DropdownPortal anchorRef={anchorRef} contentRef={contentRef} open={open} matchWidth={false} minWidth={200} maxHeight={320} className="rounded-xl py-1.5">
-        <label className="flex items-center gap-2 px-3 py-1.5 mb-1 border-b border-[var(--line)] text-xs font-semibold text-[var(--ink-700)] hover:bg-slate-50 cursor-pointer">
-          <input type="checkbox" checked={value.size === 0} onChange={() => onChange(new Set())} className="w-3.5 h-3.5" />
-          {t("Tất cả")}
-        </label>
-        {options.map((o) => (
+      <DropdownPortal anchorRef={anchorRef} contentRef={contentRef} open={open} matchWidth={false} minWidth={220} maxHeight={360} className="rounded-xl py-1.5">
+        {options.length > 6 && (
+          <div className="px-2 pb-1.5">
+            <input autoFocus value={tim} onChange={(e) => setTim(e.target.value)} placeholder={t("Tìm…")} className="o-tim focus-ring w-full rounded-lg border border-[var(--line)] px-2 py-1 text-xs" />
+          </div>
+        )}
+        <div className="flex items-center gap-3 px-3 pb-1.5 mb-1 border-b border-[var(--line)] text-xs">
+          <button type="button" className="font-semibold text-[var(--color-primary)] hover:underline" onClick={() => onChange(new Set([...value, ...hien.map((o) => o.value)]))}>
+            {t("Chọn tất cả")}
+          </button>
+          <button type="button" className="font-semibold text-[var(--ink-500)] hover:underline" onClick={() => onChange(new Set())}>
+            {t("Bỏ chọn")}
+          </button>
+        </div>
+        {hien.map((o) => (
           <label key={o.value} className="flex items-center gap-2 px-3 py-1.5 text-xs text-[var(--ink-700)] hover:bg-slate-50 cursor-pointer">
             <input type="checkbox" checked={value.has(o.value)} onChange={() => toggle(o.value)} className="w-3.5 h-3.5" />
-            {o.label}
+            <span className="flex-1">{o.label}</span>
+            {o.n != null && <span className="tabular text-[var(--ink-400)]">{o.n}</span>}
           </label>
         ))}
+        {hien.length === 0 && <div className="px-3 py-2 text-xs text-[var(--ink-400)]">{t("Không có giá trị khớp")}</div>}
       </DropdownPortal>
     </div>
   );
 }
+/** Ten chung cho o chon nhieu dung chung (v1.604) - cung component voi KhuVucChipFilter. */
+export const ChonNhieu = KhuVucChipFilter;
 
 // UI redesign (phan hoi Codex 2026-08-19, muc P2 "Preview truoc bulk action"): bam LAN 2 moi thuc su
 // chay (giong pattern "Bam lan nua de xac nhan huy" da co san o DonHangDetailModal - confirmCancelPending)
