@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Btn } from "../../components/ui/Btn";
+import { LenDay, LenTren } from "../../gd/oDich";
 import { Modal } from "../../components/ui/Modal";
 import { Badge } from "../../components/x/Badge";
 import { Money } from "../../components/ui/Money";
@@ -82,20 +83,25 @@ export function ThayTheTab() {
 
   return (
     <div>
+      {/* Giao dien moi (v1.604): tim + so nhom -> thanh tren, Them nhom -> thanh day. */}
       <div className="flex items-center gap-2 flex-wrap mb-3">
+        <LenTren>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Nhập mã/tên linh kiện, hoặc tên nhóm..."
-          className="focus-ring w-full max-w-lg bg-white border border-[var(--color-border)] rounded-lg px-2.5 py-1.5 text-sm"
+          className="o-tim focus-ring w-full max-w-lg bg-white border border-[var(--color-border)] rounded-lg px-2.5 py-1.5 text-sm"
         />
         <span className="text-xs text-[var(--color-text-secondary)]">
           {rows.length}/{data?.rows.length ?? 0} nhóm
         </span>
+        </LenTren>
         {canWrite && (
+          <LenDay chinh>
           <Btn variant="primary" size="sm" className="ml-auto" onClick={() => setSua("moi")}>
             ＋ Thêm nhóm
           </Btn>
+          </LenDay>
         )}
       </div>
       <div className="text-[12px] text-[var(--color-text-secondary)] mb-3">

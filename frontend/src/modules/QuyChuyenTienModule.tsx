@@ -14,6 +14,8 @@ import { StatCard } from "../components/x/StatCard";
 import { Icon } from "../components/ui/Icon";
 import { fmtDateTime, fmtVND } from "../types";
 import { exportRowsToExcel } from "../lib/exportExcel";
+import { LenDay, LenTren } from "../gd/oDich";
+import { ChonNhieu } from "./datMuaLinhKien/SharedUi";
 import { formatPersonDisplay, usePersonDirectory } from "../lib/personDisplay";
 import { khopTim } from "../lib/boDau";
 import { describeApiError } from "./datMuaLinhKien/helpers";
@@ -438,7 +440,7 @@ export function QuyChuyenTienModule({ moPhieuHoanTien = null, moNopTien = null }
       </div>
 
       {coTheNopTien && (
-        <Btn className="w-full sm:w-auto" onClick={() => { setTab("nop-tien"); setMoFormNop(Date.now()); }}>{t("＋ Nộp tiền vào quỹ")}</Btn>
+        <LenDay chinh><Btn className="w-full sm:w-auto" onClick={() => { setTab("nop-tien"); setMoFormNop(Date.now()); }}>{t("＋ Nộp tiền vào quỹ")}</Btn></LenDay>
       )}
       <Tabs tabs={tabs} active={tab} onChange={(k) => setTab(k as typeof tab)} />
       {tab === "nop-tien" && <NopTienTab xemNhieuNguoi={xemNhieuNguoi} nguoiOptions={nguoiOptions} ten={ten} moId={moNopTien} moForm={moFormNop} />}
@@ -527,6 +529,18 @@ export function QuyChuyenTienModule({ moPhieuHoanTien = null, moNopTien = null }
   );
 }
 
+/** O chon NGUOI (chon nhieu, v1.604) - emailLoc van la chuoi chung giua cac tab, nhieu email noi "|" (backend locEmail nhan nhieu). */
+function ChonNguoi({ emailLoc, setEmailLoc, options }: { emailLoc: string; setEmailLoc: (v: string) => void; options: { value: string; label: string }[] }) {
+  return (
+    <ChonNhieu
+      tieuDe={t("Người")}
+      value={new Set(emailLoc.split("|").filter(Boolean))}
+      onChange={(v) => setEmailLoc([...v].join("|"))}
+      options={options.filter((o) => o.value)}
+    />
+  );
+}
+
 function KhoanChuyenTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten, coTheDieuChinh, soDuCua, onChanged }: {
   quy: "kh" | "ktv"; // quy KTV (tab Khoản chuyển tiền) / quy KH chuyen (tab Quỹ KH chuyển)
   xemTatCa: boolean;
@@ -542,15 +556,15 @@ function KhoanChuyenTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, te
   const [suaKhoan, setSuaKhoan] = useState<KhoanRow | null>(null);
   const [huyKhoan, setHuyKhoan] = useState<KhoanRow | null>(null);
   const [page, setPage] = useState(1);
-  const [loc, setLoc] = useState("");
+  // v1.604: ket qua CHON NHIEU -> ?ket_qua=a|b (backend HOAC).
+  const [locChon, setLocChon] = useState<Set<string>>(new Set());
   const [q, setQ] = useState("");
   const [tu, setTu] = useState("");
   const [den, setDen] = useState("");
   const params = new URLSearchParams();
   params.set("quy", quy);
   if (emailLoc) params.set("email", emailLoc);
-  if (loc === "Da duyet" || loc === "Tu choi" || loc === "Da huy") params.set("trang_thai", loc);
-  if (loc === "du" || loc === "thieu") params.set("loai", loc);
+  if (locChon.size) params.set("ket_qua", [...locChon].join("|"));
   if (q.trim()) params.set("q", q.trim());
   if (tu) params.set("tu", tu);
   if (den) params.set("den", den);
@@ -710,20 +724,20 @@ function KhoanChuyenTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, te
 
   return (
     <div className="space-y-3">
+      <LenTren>
       <div className="flex flex-wrap items-center gap-2">
-        {xemTatCa && <Select value={emailLoc} onChange={(v) => { setEmailLoc(v); setPage(1); }} options={nguoiOptions} className="w-full sm:w-60" />}
-        <Select
-          value={loc}
-          onChange={(v) => { setLoc(v); setPage(1); }}
+        {xemTatCa && <ChonNguoi emailLoc={emailLoc} setEmailLoc={(v) => { setEmailLoc(v); setPage(1); }} options={nguoiOptions} />}
+        <ChonNhieu
+          tieuDe={t("Kết quả")}
+          value={locChon}
+          onChange={(v) => { setLocChon(v); setPage(1); }}
           options={[
-            { value: "", label: t("Tất cả kết quả") },
             { value: "Da duyet", label: t("Đã duyệt") },
             { value: "du", label: t("Đã duyệt — dư vào quỹ") },
             { value: "thieu", label: t("Đã duyệt — thiếu") },
             { value: "Tu choi", label: t("Từ chối") },
             { value: "Da huy", label: t("Đã hủy (duyệt nhầm)") },
           ]}
-          className="w-full sm:w-52"
         />
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t("Tìm mã HĐ / PXK")} className="o-tim focus-ring w-44 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-base sm:text-sm" />
         <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">{t("Từ||ngày")}
@@ -734,6 +748,7 @@ function KhoanChuyenTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, te
         </label>
         <Btn variant="ghost" size="sm" onClick={() => void taiExcel()} disabled={dangTai}>{dangTai ? t("Đang tải...") : t("⬇ Tải Excel")}</Btn>
       </div>
+      </LenTren>
       {data && (
         <div className="text-xs text-[var(--color-text-secondary)]">
           {t("{a} khoản · Thực nhận", { a: data.total })} <b className="text-[var(--color-text)]"><Money>{fmtVND(data.tongThucNhan)}</Money></b>
@@ -984,6 +999,7 @@ function SoDuTab({ rows, isLoading, isError, ten, coTheDieuChinh, onXemSoQuy, on
   ];
   return (
     <div className="space-y-3">
+      <LenTren>
       <div className="flex flex-wrap items-center gap-2">
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t("Tìm theo tên / email")} className="o-tim focus-ring w-56 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-base sm:text-sm" />
         <label className="flex items-center gap-1.5 text-sm text-[var(--color-text-body)]">
@@ -998,6 +1014,7 @@ function SoDuTab({ rows, isLoading, isError, ten, coTheDieuChinh, onXemSoQuy, on
         {coKy && <Btn variant="ghost" size="sm" onClick={() => { setTu(""); setDen(""); setPage(1); }}>{t("× Bỏ lọc ngày")}</Btn>}
         <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => void taiExcel()} disabled={loc.length === 0 || kySai || (coKy && !kyQ.data)}>{t("⬇ Tải Excel")}</Btn>
       </div>
+      </LenTren>
       {kySai && <div className="text-xs text-[var(--color-danger-strong)]">{t("Ngày bắt đầu phải trước ngày kết thúc")}</div>}
       {coKy && !kySai && (
         <div className="text-xs text-[var(--color-text-secondary)]">
@@ -1029,7 +1046,9 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
   ten: (e: string | null | undefined) => string;
 }) {
   const [page, setPage] = useState(1);
-  const [loai, setLoai] = useState("");
+  // v1.604: loai so quy CHON NHIEU (noi "|").
+  const [loaiChon, setLoaiChon] = useState<Set<string>>(new Set());
+  const loai = [...loaiChon].join("|");
   // Loc ngay + tim ma phieu / don (2026-12-05): ap cho ca bang, file tai ve va the tong theo ky.
   const [tu, setTu] = useState("");
   const [den, setDen] = useState("");
@@ -1116,13 +1135,14 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
   const oNgay = (v: string) => `focus-ring rounded-lg border px-2 py-1 text-base sm:text-sm ${v ? "border-[var(--color-primary)]" : "border-[var(--color-border)]"}`;
   return (
     <div className="space-y-3">
+      <LenTren>
       <div className="flex flex-wrap items-center gap-2">
-        {xemTatCa && <Select value={emailLoc} onChange={(v) => { setEmailLoc(v); setPage(1); }} options={nguoiOptions} className="w-full sm:w-60" />}
-        <Select
-          value={loai}
-          onChange={(v) => { setLoai(v); setPage(1); }}
-          options={[{ value: "", label: t("Tất cả loại") }, ...Object.entries(LOAI_GIAO_DICH).map(([value, v]) => ({ value, label: t(v.label) }))]}
-          className="w-full sm:w-52"
+        {xemTatCa && <ChonNguoi emailLoc={emailLoc} setEmailLoc={(v) => { setEmailLoc(v); setPage(1); }} options={nguoiOptions} />}
+        <ChonNhieu
+          tieuDe={t("Loại")}
+          value={loaiChon}
+          onChange={(v) => { setLoaiChon(v); setPage(1); }}
+          options={Object.entries(LOAI_GIAO_DICH).map(([value, v]) => ({ value, label: t(v.label) }))}
         />
         <input value={tim} onChange={(e) => { setTim(e.target.value); setPage(1); }} placeholder={t("Tìm mã phiếu / mã đơn")} className="o-tim focus-ring w-48 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-base sm:text-sm" />
         <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">{t("Từ||ngày")}
@@ -1134,6 +1154,7 @@ function SoQuyTab({ quy, xemTatCa, nguoiOptions, emailLoc, setEmailLoc, ten }: {
         {(tu || den) && <Btn variant="ghost" size="sm" onClick={() => { setTu(""); setDen(""); setPage(1); }}>{t("× Bỏ lọc ngày")}</Btn>}
         <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => void taiExcel()} disabled={dangTai || !data?.total}>{dangTai ? t("Đang tải...") : t("⬇ Tải Excel")}</Btn>
       </div>
+      </LenTren>
       {kySai && <div className="text-xs text-[var(--color-danger-strong)]">{t("Ngày bắt đầu phải trước ngày kết thúc")}</div>}
       <TongKetQuyStrip
         qs={qsTong}
@@ -1234,7 +1255,8 @@ function KhachLeTab({ coTheDieuChinh, onXemSoQuy, onDieuChinh }: {
   onDieuChinh: (k: KhachLeRow) => void;
 }) {
   const [q, setQ] = useState("");
-  const [nhom, setNhom] = useState("");
+  const [nhomChon, setNhomChon] = useState<Set<string>>(new Set());
+  const nhom = [...nhomChon].join("|");
   const [tatCa, setTatCa] = useState(false);
   const [page, setPage] = useState(1);
   const { data: nhomData } = useNhomKhLe();
@@ -1270,18 +1292,20 @@ function KhachLeTab({ coTheDieuChinh, onXemSoQuy, onDieuChinh }: {
   ];
   return (
     <div className="space-y-3">
+      <LenTren>
       <div className="flex flex-wrap items-center gap-2">
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t("Tìm theo SĐT / mã KH")} className="o-tim focus-ring w-56 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-base sm:text-sm" />
-        <Select
-          value={nhom}
-          onChange={(v) => { setNhom(v); setPage(1); }}
-          options={[{ value: "", label: t("Tất cả nhóm") }, ...(nhomData?.rows ?? []).map((r) => ({ value: r.ma_ktv, label: r.ma_ktv }))]}
-          className="w-full sm:w-44"
+        <ChonNhieu
+          tieuDe={t("Nhóm")}
+          value={nhomChon}
+          onChange={(v) => { setNhomChon(v); setPage(1); }}
+          options={(nhomData?.rows ?? []).map((r) => ({ value: r.ma_ktv, label: r.ma_ktv }))}
         />
         <label className="flex items-center gap-1.5 text-sm text-[var(--color-text-body)]">
           <input type="checkbox" checked={tatCa} onChange={(e) => { setTatCa(e.target.checked); setPage(1); }} /> {t("Hiện tất cả (cả KH đã xong)")}
         </label>
       </div>
+      </LenTren>
       <div className="text-xs text-[var(--color-text-secondary)]">
         {t("Mỗi KH lẻ được theo dõi riêng như 1 KTV: tiền KH chuyển cho phiếu, quỹ dư, đơn chờ hàng. Tìm đơn của KH: gõ SĐT / mã KH vào ô tìm ở Đơn hàng.")}
       </div>
@@ -1347,11 +1371,7 @@ function QuyKhTab({ rows, isLoading, isError, xemNhieuNguoi, ten, coTheDieuChinh
             sub={t("{a} khoản", { a: rows.reduce((s, r) => s + r.so_khoan_duyet, 0) })} />
         </div>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {cacMuc.map(([k, nhan]) => (
-          <button key={k} type="button" className={`filter-tab ${muc === k ? "active" : ""}`} onClick={() => setMuc(k)}>{nhan}</button>
-        ))}
-      </div>
+      <Tabs tabs={cacMuc.map(([k, nhan]) => ({ key: k, label: nhan }))} active={muc} onChange={(k) => setMuc(k as typeof muc)} />
       {muc === "so-du" && xemNhieuNguoi && (
         <SoDuTab
           rows={rows}

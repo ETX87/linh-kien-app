@@ -69,10 +69,11 @@ khachLe.get("/", async (c) => {
     if (so.length >= 3) binds.push(`%${so}%`);
     binds.push(`%${q}%`);
   }
-  const nhom = c.req.query("nhom")?.trim();
-  if (nhom) {
-    where.push("kl.nhom_ma = ?");
-    binds.push(nhom);
+  // v1.604: nhom nhan NHIEU ma noi "|" (luat bo loc chon nhieu).
+  const dsNhom = (c.req.query("nhom") ?? "").split("|").map((x) => x.trim()).filter(Boolean);
+  if (dsNhom.length) {
+    where.push("kl.nhom_ma IN (SELECT value FROM json_each(?))");
+    binds.push(JSON.stringify(dsNhom));
   }
   // Mac dinh an KH khong con gi theo doi (khong don mo, khong tien) - ?tat_ca=1 de xem het.
   if (c.req.query("tat_ca") !== "1") {

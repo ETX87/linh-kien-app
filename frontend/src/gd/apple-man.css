@@ -416,3 +416,94 @@ html.gd-moi .chon-nhieu button[data-dang-loc] .chon-nhieu-x {
   background: var(--ocean-600);
   color: #fff;
 }
+
+/* Nut "≡ Bộ lọc (n)" + tam loc (BoLocTren) */
+.gdm-boloc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 980px;
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ink-900);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+}
+.gdm-boloc:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+.gdm-boloc.on {
+  background: #fff;
+  color: var(--ocean-600);
+  box-shadow: 0 0 0 2px var(--ocean-600);
+}
+.gdm-boloc .n {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--ocean-600);
+  color: #fff;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+}
+.gdm-boloc-x {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--ink-500);
+  cursor: pointer;
+  flex: none;
+}
+.gdm-boloc-tam {
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 18px 44px rgba(0, 0, 0, 0.18) !important;
+  padding: 12px 14px 14px;
+  width: min(440px, calc(100vw - 16px)) !important;
+}
+.gdm-boloc-dau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.gdm-boloc-dau b {
+  font-size: 15px;
+  font-weight: 650;
+}
+.gdm-boloc-than,
+.gdm-boloc-than > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.gdm-boloc-than * {
+  white-space: nowrap;
+}
+
+/* The loc da chuyen het len thanh tren -> an khung the rong con lai (giao dien moi) */
+html.gd-moi .gdm-scroll .gdm-an-khi-trong:not(:has(*:not(.gdm-neo):not(:empty))) {
+  display: none;
+}
+html.gd-moi .gdm-boloc-tam .gdm-an-moi {
+  display: none;
+}
+/* C9 chip / nhan dang chon: KHONG khoi xanh dac chu trang -> nen xanh nhat + chu xanh dam (badge kieu Apple) */
+html.gd-moi :is(.gdm-scroll, .gdm-mmain, .fixed) :is(span, label, button)[class*="rounded-full"][class*="py-1"].text-white:is([class*="bg-[var(--ocean-800)]"], [class*="bg-[var(--ocean-600)]"], [class*="bg-[var(--color-primary)]"]) {
+  background: var(--ocean-100) !important;
+  color: var(--ocean-700) !important;
+  border-color: transparent !important;
+}

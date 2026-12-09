@@ -11,6 +11,9 @@ import { useToast } from "../../components/ui/Toast";
 import { fmtDateTime, fmtVND } from "../../types";
 import { describeApiError } from "../datMuaLinhKien/helpers";
 import { t, dichSau } from "../../i18n";
+import { Tabs } from "../../components/ui/Tabs";
+import { LenDay, LenTren } from "../../gd/oDich";
+import { ChonNhieu } from "../datMuaLinhKien/SharedUi";
 
 // PHIẾU HOÀN TIỀN QUỸ (chot 2026-10-19, backend lib/phieuHoanTien.ts, migration 0090) - "KT tạo phiếu hoàn tiền => tiền tạm giữ khỏi
 // quỹ => KTV xác nhận => tiền bị trừ khỏi quỹ. KTV từ chối => đẩy về KT xác nhận. KT xác nhận thì hủy luồng ... các xác nhận, từ chối,
@@ -143,16 +146,20 @@ export function HoanTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, onTao }: {
       <div className="text-[13px] text-[var(--color-text-secondary)]">
         {t("Kế toán tạo phiếu hoàn tiền từ quỹ dư → tiền tạm giữ khỏi quỹ → KTV xác nhận đã nhận thì trừ hẳn; KTV từ chối thì Kế toán xác nhận hủy (tiền về lại quỹ) hoặc đẩy lại cho KTV.")}
       </div>
+      {/* Giao dien moi (v1.604): nhom trang thai = Tabs (tab chu thanh tren), loc nguoi (chon nhieu) -> thanh tren, nut tao -> thanh day. */}
+      <Tabs tabs={LOC.map((l) => ({ key: l.v, label: `${t(l.label)} (${data?.dem?.[l.v] ?? 0})` }))} active={loc} onChange={(k) => { setLoc(k as typeof loc); setPage(1); }} />
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {LOC.map((l) => (
-            <button key={l.v} type="button" onClick={() => { setLoc(l.v); setPage(1); }} className={`filter-tab ${loc === l.v ? "active" : ""}`}>
-              {t(l.label)} <span className="tabular opacity-70">({data?.dem?.[l.v] ?? 0})</span>
-            </button>
-          ))}
-        </div>
-        {xemNhieuNguoi && <Select value={emailLoc} onChange={(v) => { setEmailLoc(v); setPage(1); }} options={nguoiOptions} className="w-full sm:w-60" />}
-        {onTao && <Btn className="sm:ml-auto" onClick={onTao}>{t("+ Tạo phiếu hoàn tiền")}</Btn>}
+        {xemNhieuNguoi && (
+          <LenTren>
+            <ChonNhieu
+              tieuDe={t("Người")}
+              value={new Set(emailLoc.split("|").filter(Boolean))}
+              onChange={(v) => { setEmailLoc([...v].join("|")); setPage(1); }}
+              options={nguoiOptions.filter((o) => o.value)}
+            />
+          </LenTren>
+        )}
+        {onTao && <LenDay chinh><Btn className="sm:ml-auto" onClick={onTao}>{t("+ Tạo phiếu hoàn tiền")}</Btn></LenDay>}
       </div>
       <PaginatedTable
         columns={columns}

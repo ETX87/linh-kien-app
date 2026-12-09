@@ -1,4 +1,7 @@
 import { useMemo, useRef, useState } from "react";
+import { Tabs } from "../components/ui/Tabs";
+import { LenDay, LenTren } from "../gd/oDich";
+import { useLocClient, type CotLoc } from "../lib/useLocClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Btn } from "../components/ui/Btn";
@@ -32,6 +35,16 @@ type KetQuaGhi = { ghi: number; loi: { ma_misa: string; loi: string }[]; chua_kh
 const QK = ["han-muc-du-tru"];
 const LO = 200;
 
+const COT_HM: CotLoc<Dong>[] = [
+  { k: "ma", l: "ID Misa", v: (r) => r.ma_misa },
+  { k: "ktv", l: "KTV", v: (r) => (r.ktv.length ? r.ktv.map((x) => x.ten).join(", ") : "Chưa khớp KTV") },
+  { k: "hien_tai", l: "Hạn mức dự phòng hiện tại", v: (r) => r.han_muc_du_phong_hien_tai ?? 0, so: true },
+  { k: "han_muc", l: "Hạn mức dự phòng", v: (r) => r.han_muc_du_phong ?? 0, so: true },
+  { k: "tt", l: "Trạng thái", v: (r) => (r.bat_tat === 1 ? "Bật" : "Tắt") },
+  { k: "gc", l: "Ghi chú", v: (r) => r.ghi_chu ?? "" },
+  { k: "cn", l: "Cập nhật", v: (r) => (r.cap_nhat_luc ? fmtDateTime(r.cap_nhat_luc) : "") },
+];
+
 export function HanMucDuTruTab() {
   const qc = useQueryClient();
   const addToast = useToast();
@@ -60,13 +73,16 @@ export function HanMucDuTruTab() {
     }),
     [rows],
   );
-  const hien = rows.filter((r) => {
+  const hienTim = rows.filter((r) => {
     if (loc === "bat" && r.bat_tat !== 1) return false;
     if (loc === "tat" && r.bat_tat === 1) return false;
     if (loc === "chua_khop" && r.ktv.length > 0) return false;
     if (!q.trim()) return true;
     return khopTim(`${r.ma_misa} ${r.ktv.map((k) => `${k.ma_ktv} ${k.ten}`).join(" ")} ${r.ghi_chu ?? ""}`, q);
   });
+  // Loc / sap xep kieu Excel tren tieu de (v1.604)
+  const locBang = useLocClient(hienTim, COT_HM);
+  const hien = locBang.dong;
 
   const batTat = useMutation({
     mutationFn: (r: Dong) => api.patch(`/settings/ktv-lien-he/han-muc-du-tru/${encodeURIComponent(r.ma_misa)}/bat-tat`, { bat_tat: r.bat_tat !== 1 }),
@@ -118,11 +134,6 @@ export function HanMucDuTruTab() {
     }
   };
 
-  const loc1 = (k: typeof loc, nhan: string) => (
-    <button key={k} onClick={() => setLoc(k)} className={`focus-ring filter-tab ${loc === k ? "active" : ""}`}>
-      {nhan} ({dem[k]})
-    </button>
-  );
 
   return (
     <div className="space-y-3">
@@ -130,42 +141,50 @@ export function HanMucDuTruTab() {
         {t("Hạn mức theo ID Misa — tự áp vào cột \"Hạn mức dự phòng\" / \"Hạn mức dự phòng hiện tại\" của mọi KTV có cùng Mã MISA. Dòng tắt = KTV không có hạn mức dự phòng.")}
         {data?.moc_tinh_du_phong && <> {t("Mốc tính dự phòng phát sinh: {a}", { a: fmtDateTime(data.moc_tinh_du_phong) })}.</>}
       </div>
+      {/* Giao dien moi (v1.604): nhom loc trang thai = Tabs (cap 2 -> tab chu thanh tren), tim + tai -> thanh tren, Import / Them -> thanh day. */}
+      <Tabs
+        tabs={[
+          { key: "tat_ca", label: t("Tất cả") + ` (${dem.tat_ca})` },
+          { key: "bat", label: t("Đang bật") + ` (${dem.bat})` },
+          { key: "tat", label: t("Đang tắt") + ` (${dem.tat})` },
+          { key: "chua_khop", label: t("Chưa khớp KTV") + ` (${dem.chua_khop})` },
+        ]}
+        active={loc}
+        onChange={(k) => setLoc(k as typeof loc)}
+      />
       <div className="flex flex-wrap items-center gap-2">
+        <LenTren>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("Tìm ID Misa, mã / tên KTV…")}
           className="o-tim focus-ring w-64 rounded-lg border border-[var(--line)] px-2.5 py-1.5 text-sm"
         />
-        <div className="flex flex-wrap gap-1.5">
-          {loc1("tat_ca", t("Tất cả"))}
-          {loc1("bat", t("Đang bật"))}
-          {loc1("tat", t("Đang tắt"))}
-          {loc1("chua_khop", t("Chưa khớp KTV"))}
-        </div>
+        <Btn variant="ghost" size="sm" onClick={taiDanhSach} disabled={hien.length === 0}>{t("⬇ Tải danh sách")}</Btn>
+        </LenTren>
         <div className="ml-auto flex flex-wrap gap-2">
-          <Btn variant="ghost" size="sm" onClick={taiDanhSach} disabled={hien.length === 0}>{t("⬇ Tải danh sách")}</Btn>
           {duocSua && (
-            <>
+            <LenDay chinh>
               <Btn variant="ghost" size="sm" onClick={taiMau}>{t("Tải file mẫu")}</Btn>
               <Btn variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>{t("⬆ Import")}</Btn>
               <Btn size="sm" onClick={() => setSua("moi")}>{t("+ Thêm")}</Btn>
               <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void docFile(f); }} />
-            </>
+            </LenDay>
           )}
         </div>
       </div>
+      {locBang.thanh}
       <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-white">
         <table className="tbl w-full whitespace-nowrap [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
           <thead className="tbl-head">
             <tr>
-              <th>{t("ID Misa")}</th>
-              <th>{t("KTV")}</th>
-              <th className="text-right">{t("Hạn mức dự phòng hiện tại")}</th>
-              <th className="text-right">{t("Hạn mức dự phòng")}</th>
-              <th>{t("Trạng thái")}</th>
-              <th>{t("Ghi chú")}</th>
-              <th>{t("Cập nhật")}</th>
+              <th>{t("ID Misa")}{locBang.nut("ma")}</th>
+              <th>{t("KTV")}{locBang.nut("ktv")}</th>
+              <th className="text-right">{t("Hạn mức dự phòng hiện tại")}{locBang.nut("hien_tai")}</th>
+              <th className="text-right">{t("Hạn mức dự phòng")}{locBang.nut("han_muc")}</th>
+              <th>{t("Trạng thái")}{locBang.nut("tt")}</th>
+              <th>{t("Ghi chú")}{locBang.nut("gc")}</th>
+              <th>{t("Cập nhật")}{locBang.nut("cn")}</th>
               {duocSua && <th></th>}
             </tr>
           </thead>

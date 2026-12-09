@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LenDay } from "../gd/oDich";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api/client";
 import { Btn } from "../components/ui/Btn";
@@ -104,7 +105,7 @@ function LyDoChamTab() {
   return (
     <div className="space-y-3">
       <div className="text-xs text-[var(--ink-500)]">Danh sách lý do dùng ở nút "Chờ hàng"/"Từ chối" khi TN xử lý đơn hàng.</div>
-      <Btn size="sm" onClick={() => openEdit("new")}>+ Thêm lý do</Btn>
+      <LenDay chinh><Btn size="sm" onClick={() => openEdit("new")}>+ Thêm lý do</Btn></LenDay>
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
           <table className="tbl w-full">
@@ -218,7 +219,7 @@ function LoaiChietKhauTab() {
         tự tính lại khi thêm/bớt đơn trong phiếu; TN chọn lại được nếu sai. Chỉ là nhãn phân loại — không đổi số tiền cần chuyển.
       </div>
       <div className="flex flex-wrap gap-2">
-        <Btn size="sm" onClick={() => openEdit("new")}>+ Thêm loại chiết khấu</Btn>
+        <LenDay chinh><Btn size="sm" onClick={() => openEdit("new")}>+ Thêm loại chiết khấu</Btn></LenDay>
         <Btn size="sm" variant="ghost" loading={ganLai.isPending} disabled={ganLai.isPending} onClick={() => ganLai.mutate()}>
           Gán cho các phiếu xuất kho cũ
         </Btn>
@@ -404,7 +405,7 @@ function LoaiDeXuatTab() {
           </div>
         </div>
       ) : (
-        <Btn size="sm" onClick={() => setNewNhom({ ten_nhom: "", roles: new Set(["la_ktv_dvbh", "la_ve_tinh"]) })}>+ Thêm nhóm</Btn>
+        <LenDay chinh><Btn size="sm" onClick={() => setNewNhom({ ten_nhom: "", roles: new Set(["la_ktv_dvbh", "la_ve_tinh"]) })}>+ Thêm nhóm</Btn></LenDay>
       )}
       {nhoms.map((n) => (
         <div key={n.id} className="border border-[var(--line)] rounded-xl bg-[var(--surface)] p-3">
@@ -727,7 +728,7 @@ function KhuVucTab() {
           ⚠ {data.rows.filter((r) => r.bat_tat && !r.gs_email).length} khu vực đang bật nhưng chưa gán Giám sát phụ trách — KTV thuộc các khu vực này sẽ không có GS nào theo dõi đơn của họ.
         </div>
       )}
-      <Btn size="sm" onClick={() => openEdit("new")}>+ Thêm khu vực</Btn>
+      <LenDay chinh><Btn size="sm" onClick={() => openEdit("new")}>+ Thêm khu vực</Btn></LenDay>
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
           <table className="tbl w-full">
@@ -972,9 +973,11 @@ function DongBoDvbhTab() {
             <KvRow label="Lần đồng bộ linh kiện gần nhất">{data?.lastSyncLinhKien ? fmtDateTime(data.lastSyncLinhKien) : "— (chưa từng)"}</KvRow>
             <KvRow label="Lần đồng bộ Khu vực gần nhất">{data?.lastSyncKhuVuc ? fmtDateTime(data.lastSyncKhuVuc) : "— (chưa từng)"}</KvRow>
             <div className="mt-3">
+              <LenDay chinh>
               <Btn size="sm" onClick={() => run.mutate()} loading={run.isPending} disabled={tongDangCho === 0 && !run.isPending}>
                 🔄 Đồng bộ ngay
               </Btn>
+              </LenDay>
             </div>
           </>
         )}
@@ -1037,9 +1040,11 @@ function DongBoGia88Tab() {
               <KvRow label="Chi tiết lỗi"><span className="text-[var(--coral-600)]">{data.last_error}</span></KvRow>
             )}
             <div className="mt-3">
+              <LenDay chinh>
               <Btn size="sm" onClick={() => run.mutate()} loading={run.isPending}>
                 🔄 Đồng bộ ngay
               </Btn>
+              </LenDay>
             </div>
           </>
         )}
@@ -1116,7 +1121,7 @@ function PartnerApiTab() {
         Key cho các hệ thống đối tác bên ngoài gọi API <span className="font-mono">/api/partner/v1/…</span> (tra cứu đơn hàng, tồn kho, linh kiện; đặt linh kiện khi key được gán "Tài khoản đặt hàng").
         <Tooltip text={`Xác thực qua header "X-API-Key" (không liên quan tài khoản Google/đăng nhập). Mỗi key đại diện 1 hệ thống đối tác - khoá 1 key không ảnh hưởng các key khác, dùng khi 1 hệ thống ngừng hợp tác hoặc nghi lộ key.`} />
       </div>
-      <Btn size="sm" onClick={() => setCreating(true)}>+ Tạo key mới</Btn>
+      <LenDay chinh><Btn size="sm" onClick={() => setCreating(true)}>+ Tạo key mới</Btn></LenDay>
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
           <table className="tbl w-full">

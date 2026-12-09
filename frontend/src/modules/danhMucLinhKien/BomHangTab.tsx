@@ -1,3 +1,4 @@
+import { LenDay, LenTren } from "../../gd/oDich";
 import { useMemo, useState } from "react";
 import { usePublicSheetCache, type SheetRow } from "../../lib/publicSheetCache";
 import { SheetSyncBar } from "./SheetSyncBar";
@@ -54,12 +55,14 @@ export function BomHangTab() {
   return (
     <div>
       <SheetSyncBar syncedAt={syncedAt} syncing={syncing} error={error} onSync={sync} />
+      <LenTren>
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Nhập mã/tên Model để xem BOM, hoặc mã/tên linh kiện để xem Model nào dùng..."
-        className="focus-ring w-full max-w-lg bg-white border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm mb-3"
+        className="o-tim focus-ring w-full max-w-lg bg-white border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm mb-3"
       />
+      </LenTren>
 
       {!q && <div className="text-sm text-[var(--ink-400)] py-6 text-center">Nhập từ khoá để tra cứu Bảng kê vật tư (BOM).</div>}
       {q && modelMatches.length === 0 && partMatches.length === 0 && (

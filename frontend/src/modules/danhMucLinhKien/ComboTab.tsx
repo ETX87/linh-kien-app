@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Btn } from "../../components/ui/Btn";
+import { LenDay, LenTren } from "../../gd/oDich";
 import { Modal } from "../../components/ui/Modal";
 import { ToggleSwitch } from "../../components/ui/ToggleSwitch";
 import { Badge } from "../../components/x/Badge";
@@ -63,17 +64,22 @@ export function ComboTab() {
 
   return (
     <div>
+      {/* Giao dien moi (v1.604): tim -> thanh tren, Them combo -> thanh day. */}
       <div className="flex items-center gap-2 flex-wrap mb-3">
+        <LenTren>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Tìm mã/tên combo hoặc linh kiện thành phần…"
           className="o-tim focus-ring w-full max-w-lg bg-white border border-[var(--color-border)] rounded-lg px-2.5 py-1.5 text-sm"
         />
+        </LenTren>
         {canWrite && (
+          <LenDay chinh>
           <Btn variant="primary" size="sm" className="ml-auto" onClick={() => setSua("moi")}>
             ＋ Thêm combo
           </Btn>
+          </LenDay>
         )}
       </div>
       <div className="text-[12px] text-[var(--color-text-secondary)] mb-2">

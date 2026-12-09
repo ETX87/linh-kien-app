@@ -90,7 +90,9 @@ async function resolveScopeEmails(
 async function resolveLoaiDeXuatOptions(db: D1Database, loaiDeXuat: string | undefined, nhomId: string | undefined): Promise<Set<string> | null> {
   if (!loaiDeXuat && !nhomId) return null;
   if (loaiDeXuat) return new Set([loaiDeXuat]);
-  const rows = await db.prepare("SELECT ten_option FROM settings_loai_de_xuat WHERE nhom_id = ?").bind(Number(nhomId)).all<{ ten_option: string }>();
+  // v1.604: nhom_id CHON NHIEU (noi "|").
+  const dsNhom = (nhomId ?? "").split("|").map((x) => Number(x)).filter((x) => Number.isFinite(x) && x > 0);
+  const rows = await db.prepare("SELECT ten_option FROM settings_loai_de_xuat WHERE nhom_id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(dsNhom)).all<{ ten_option: string }>();
   return new Set((rows.results ?? []).map((r) => r.ten_option));
 }
 

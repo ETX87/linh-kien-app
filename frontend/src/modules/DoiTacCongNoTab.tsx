@@ -15,6 +15,9 @@ import { describeApiError } from "./datMuaLinhKien/helpers";
 import { StatusBadge } from "./datMuaLinhKien/SharedUi";
 import { DON_HANG_TRANG_THAI_TONE_ALL, DON_CUA_TOI_TRANG_THAI_OPTIONS_ALL } from "./datMuaLinhKien/constants";
 import { t } from "../i18n";
+import { Tabs } from "../components/ui/Tabs";
+import { LenDay, LenTren } from "../gd/oDich";
+import { useLocClient, type CotLoc } from "../lib/useLocClient";
 
 const DonHangDetailModal = lazy(() => import("./datMuaLinhKien/DonCuaToiTab").then((m) => ({ default: m.DonHangDetailModal })));
 
@@ -41,6 +44,19 @@ type Dong = {
   ktv: KtvGan[];
 };
 const QK = ["doi-tac-cong-no"];
+const COT_DT: CotLoc<Dong>[] = [
+  { k: "ma", l: "Mã MISA đối tác", v: (r) => r.ma_misa },
+  { k: "ten", l: "Tên MISA đối tác", v: (r) => r.ten_misa },
+  { k: "bd", l: "Ban đầu", v: (r) => r.cong_no_ban_dau, so: true },
+  { k: "gn", l: "Đã ghi nợ", v: (r) => r.da_ghi_no, so: true },
+  { k: "dc", l: "Đơn đang chờ", v: (r) => r.dang_cho, so: true },
+  { k: "tt_tien", l: "Đã thanh toán", v: (r) => r.da_thanh_toan, so: true },
+  { k: "ht", l: "Công nợ hiện tại", v: (r) => r.hien_tai, so: true },
+  { k: "td", l: "Mốc tối đa", v: (r) => r.cong_no_toi_da, so: true },
+  { k: "kd", l: "Khả dụng", v: (r) => r.kha_dung, so: true },
+  { k: "ktv", l: "KTV tự đặt được", v: (r) => r.ktv.map((x) => x.ma_ktv).join(", ") },
+  { k: "tt", l: "Trạng thái", v: (r) => (r.bat_tat === 1 ? "Bật" : "Tắt") },
+];
 
 export function DoiTacCongNoTab() {
   const qc = useQueryClient();
@@ -68,12 +84,15 @@ export function DoiTacCongNoTab() {
     }),
     [rows],
   );
-  const hien = rows.filter((r) => {
+  const hienTim = rows.filter((r) => {
     if (loc === "bat" && r.bat_tat !== 1) return false;
     if (loc === "tat" && r.bat_tat === 1) return false;
     if (loc === "vuot" && r.kha_dung >= 0) return false;
     return !q.trim() || khopTim(`${r.ma_misa} ${r.ten_misa} ${r.ktv.map((k) => `${k.ma_ktv} ${k.ten}`).join(" ")} ${r.ghi_chu ?? ""}`, q);
   });
+  // Loc / sap xep kieu Excel tren tieu de (v1.604)
+  const locBang = useLocClient(hienTim, COT_DT);
+  const hien = locBang.dong;
   const batTat = useMutation({
     mutationFn: (r: Dong) => api.patch(`/doi-tac-cong-no/${encodeURIComponent(r.ma_misa)}`, { bat_tat: r.bat_tat !== 1 }),
     onSuccess: lamMoi,
@@ -94,11 +113,6 @@ export function DoiTacCongNoTab() {
         ktv: "KTV tự đặt được", ghi_chu: "Ghi chú",
       },
     );
-  const loc1 = (k: typeof loc, nhan: string) => (
-    <button key={k} onClick={() => setLoc(k)} className={`focus-ring filter-tab ${loc === k ? "active" : ""}`}>
-      {nhan} ({dem[k]})
-    </button>
-  );
   const tien = (n: number, canhBao = false) => (
     <span className={canhBao && n < 0 ? "text-[var(--color-danger)] font-semibold" : ""}><Money>{fmtVND(n)}</Money></span>
   );
@@ -108,39 +122,47 @@ export function DoiTacCongNoTab() {
       <div className="text-[12px] text-[var(--color-text-secondary)]">
         {t("Đối tác cho đơn \"MUA HÀNG CÔNG NỢ ĐỐI TÁC\" — giá niêm yết, không cần chuyển khoản. Công nợ hiện tại = Ban đầu + Đã ghi nợ (phiếu Kế toán đã chốt) + Đơn đang chờ − Đã thanh toán; vượt mốc tối đa thì đơn chờ Giám sát duyệt. KTV có Mã MISA trùng đối tác được tự đặt cho chính mình.")}
       </div>
+      {/* Giao dien moi (v1.604): nhom trang thai = Tabs (tab chu thanh tren), tim + tai -> thanh tren, Them -> thanh day. */}
+      <Tabs
+        tabs={[
+          { key: "tat_ca", label: t("Tất cả") + ` (${dem.tat_ca})` },
+          { key: "bat", label: t("Đang bật") + ` (${dem.bat})` },
+          { key: "tat", label: t("Đang tắt") + ` (${dem.tat})` },
+          { key: "vuot", label: t("Vượt mốc") + ` (${dem.vuot})` },
+        ]}
+        active={loc}
+        onChange={(k) => setLoc(k as typeof loc)}
+      />
       <div className="flex flex-wrap items-center gap-2">
+        <LenTren>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("Tìm Mã / Tên MISA, KTV…")}
           className="o-tim focus-ring w-64 rounded-lg border border-[var(--line)] px-2.5 py-1.5 text-sm"
         />
-        <div className="flex flex-wrap gap-1.5">
-          {loc1("tat_ca", t("Tất cả"))}
-          {loc1("bat", t("Đang bật"))}
-          {loc1("tat", t("Đang tắt"))}
-          {loc1("vuot", t("Vượt mốc"))}
-        </div>
+        <Btn variant="ghost" size="sm" onClick={taiDanhSach} disabled={hien.length === 0}>{t("⬇ Tải danh sách")}</Btn>
+        </LenTren>
         <div className="ml-auto flex flex-wrap gap-2">
-          <Btn variant="ghost" size="sm" onClick={taiDanhSach} disabled={hien.length === 0}>{t("⬇ Tải danh sách")}</Btn>
-          {duocSua && <Btn size="sm" onClick={() => setSua("moi")}>{t("+ Thêm đối tác")}</Btn>}
+          {duocSua && <LenDay chinh><Btn size="sm" onClick={() => setSua("moi")}>{t("+ Thêm đối tác")}</Btn></LenDay>}
         </div>
       </div>
+      {locBang.thanh}
       <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-white">
         <table className="tbl w-full whitespace-nowrap [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
           <thead className="tbl-head">
             <tr>
-              <th>{t("Mã MISA đối tác")}</th>
-              <th>{t("Tên MISA đối tác")}</th>
-              <th className="text-right">{t("Ban đầu")}</th>
-              <th className="text-right">{t("Đã ghi nợ")}</th>
-              <th className="text-right">{t("Đơn đang chờ")}</th>
-              <th className="text-right">{t("Đã thanh toán")}</th>
-              <th className="text-right">{t("Công nợ hiện tại")}</th>
-              <th className="text-right">{t("Mốc tối đa")}</th>
-              <th className="text-right">{t("Khả dụng")}</th>
-              <th>{t("KTV tự đặt được")}</th>
-              <th>{t("Trạng thái")}</th>
+              <th>{t("Mã MISA đối tác")}{locBang.nut("ma")}</th>
+              <th>{t("Tên MISA đối tác")}{locBang.nut("ten")}</th>
+              <th className="text-right">{t("Ban đầu")}{locBang.nut("bd")}</th>
+              <th className="text-right">{t("Đã ghi nợ")}{locBang.nut("gn")}</th>
+              <th className="text-right">{t("Đơn đang chờ")}{locBang.nut("dc")}</th>
+              <th className="text-right">{t("Đã thanh toán")}{locBang.nut("tt_tien")}</th>
+              <th className="text-right">{t("Công nợ hiện tại")}{locBang.nut("ht")}</th>
+              <th className="text-right">{t("Mốc tối đa")}{locBang.nut("td")}</th>
+              <th className="text-right">{t("Khả dụng")}{locBang.nut("kd")}</th>
+              <th>{t("KTV tự đặt được")}{locBang.nut("ktv")}</th>
+              <th>{t("Trạng thái")}{locBang.nut("tt")}</th>
               <th></th>
             </tr>
           </thead>

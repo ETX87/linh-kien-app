@@ -11,6 +11,7 @@ import { boDau, khopTim } from "../../lib/boDau";
 import { usePersonDirectory, formatPersonDisplay } from "../../lib/personDisplay";
 import { describeApiError } from "../datMuaLinhKien/helpers";
 import { t, dichSau } from "../../i18n";
+import { LenDay } from "../../gd/oDich";
 
 // Tab "Công nợ đối tác" o Quỹ & chuyển tiền (chot 2026-10-26, v1.404 - "mục thanh toán 'Công nợ đối tác' hiện chung trong menu Quỹ và chuyển
 // tiền ... kế toán chỉ cần vào, add hoặc import số tiền đối tác đã thanh toán"). Man CHI cho viec ghi tien doi tac tra: tom tat cong no tung doi
@@ -174,12 +175,12 @@ export function ThanhToanDoiTacTab() {
         <div className="ml-auto flex flex-wrap gap-2">
           <Btn variant="ghost" size="sm" onClick={taiDanhSach} disabled={hien.length === 0}>{t("⬇ Tải danh sách")}</Btn>
           {duocGhi && (
-            <>
+            <LenDay chinh>
               <Btn variant="ghost" size="sm" onClick={taiMau}>{t("Tải file mẫu")}</Btn>
               <Btn variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>{t("⬆ Import")}</Btn>
               <Btn size="sm" onClick={() => setGhi(locDt || "")}>{t("+ Ghi thanh toán")}</Btn>
               <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void docFile(f); }} />
-            </>
+            </LenDay>
           )}
         </div>
       </div>

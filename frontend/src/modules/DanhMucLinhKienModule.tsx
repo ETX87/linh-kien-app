@@ -1,4 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { BoLocTren, LenDay, LenTren } from "../gd/oDich";
+import { ChonNhieu } from "./datMuaLinhKien/SharedUi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Btn } from "../components/ui/Btn";
 import { FileButton } from "../components/ui/FileButton";
@@ -684,7 +686,7 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
   const [filterTrangThaiMa, setFilterTrangThaiMa] = useState("");
   // Loc Phan loai (2026-09-30): "" tat ca, CHUA_PHAN_LOAI = LK chua co phan loai (ma moi dong bo gia88), con lai = dung gia tri.
   const [filterPhanLoai, setFilterPhanLoai] = useState("");
-  const [filterNhomLk, setFilterNhomLk] = useState<"" | NhomLk>(""); // Nhom LK Karofi / B2B (2026-10-16)
+  const [filterNhomLk, setFilterNhomLk] = useState<string>(""); // v1.604: chon nhieu, noi "|" // Nhom LK Karofi / B2B (2026-10-16)
   // SUA (phan hoi 2026-08-20: "giao diện tạo mới đang khác giao diện chỉnh sửa, chuyển về chung 1
   // giao diện chuẩn (có thêm ảnh)") - gop addOpen/editOpen thanh 1 formMode duy nhat, dung chung 1
   // Modal ben duoi cho ca 2 che do (khac KtvTab.editing van dung union type row|"new"|null vi can
@@ -770,7 +772,7 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
   // Ma da doi (A -> B, dong "Da doi ma" bi an khi khong loc trang thai ma): go ma cu A -> hien ma chuan B (2026-10-29).
   const diemTim = useMemo(() => {
     const d = kqTim.diem;
-    if (!d || filterTrangThaiMa === "Da doi ma") return d;
+    if (!d || filterTrangThaiMa.split("|").includes("Da doi ma")) return d;
     const out = new Map(d);
     for (const p of parts?.rows ?? []) {
       if (p.trang_thai_ma !== "Da doi ma" || !p.ma_chuan) continue;
@@ -802,9 +804,13 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
     if (filterBatTat) rows = rows.filter((p) => (filterBatTat === "true" ? !!p.bat_tat : !p.bat_tat));
     if (filterCamBan) rows = rows.filter((p) => (filterCamBan === "true" ? !!p.cam_ban : !p.cam_ban));
     if (filterBoMa) rows = rows.filter((p) => (filterBoMa === "true" ? !!p.bo_ma : !p.bo_ma));
-    if (filterPhanLoai) rows = rows.filter((p) => (filterPhanLoai === CHUA_PHAN_LOAI ? !p.don_vi?.trim() : p.don_vi === filterPhanLoai));
-    if (filterNhomLk) rows = rows.filter((p) => p.nhom_lk === filterNhomLk);
-    rows = filterTrangThaiMa ? rows.filter((p) => (p.trang_thai_ma ?? "Da xac nhan") === filterTrangThaiMa) : rows.filter((p) => p.trang_thai_ma !== "Da doi ma");
+    // v1.604: Phan loai / Nhom LK / Trang thai ma CHON NHIEU (gia tri noi "|", HOAC trong 1 bo loc) - 1 gia tri = nhu cu.
+    const dsPhanLoai = filterPhanLoai ? filterPhanLoai.split("|") : [];
+    const dsNhomLk = filterNhomLk ? filterNhomLk.split("|") : [];
+    const dsTtMa = filterTrangThaiMa ? filterTrangThaiMa.split("|") : [];
+    if (dsPhanLoai.length) rows = rows.filter((p) => dsPhanLoai.some((v) => (v === CHUA_PHAN_LOAI ? !p.don_vi?.trim() : p.don_vi === v)));
+    if (dsNhomLk.length) rows = rows.filter((p) => dsNhomLk.includes(p.nhom_lk ?? ""));
+    rows = dsTtMa.length ? rows.filter((p) => dsTtMa.includes(p.trang_thai_ma ?? "Da xac nhan")) : rows.filter((p) => p.trang_thai_ma !== "Da doi ma");
     // Loc "Chờ xét duyệt": ma tao LAU NHAT len dau (2026-10-15 - kiem tra nhanh ma tao lau chua xac nhan).
     if (filterTrangThaiMa === "Cho xet duyet" && !diemTim) rows = [...rows].sort((x, y) => (x.ngay_tao ?? "").localeCompare(y.ngay_tao ?? ""));
     if (ktvXem) rows = rows.filter((p) => !!p.bat_tat && (p.trang_thai_ma ?? "Da xac nhan") === "Da xac nhan");
@@ -1336,6 +1342,7 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
               nen chan luon (phan hoi 2026-08-26). Cac vai tro khac (Kho/Ke toan/TN/GS/Admin) khong bi
               anh huong vi khong mang co la_ktv_dvbh/la_ve_tinh. */}
           {!((authUser?.la_ktv_dvbh || authUser?.la_ve_tinh) && !canWrite) && (
+          <LenTren>
           <Btn
             variant="ghost"
             size="sm"
@@ -1369,7 +1376,9 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
           >
             ⬇ Xuất Excel
           </Btn>
+          </LenTren>
           )}
+          <LenDay>
           {canWrite && (
             <>
               <Btn
@@ -1411,6 +1420,7 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
               🔄 Đồng bộ Gia88
             </Btn>
           )}
+          </LenDay>
           </div>
           {(!((authUser?.la_ktv_dvbh || authUser?.la_ve_tinh) && !canWrite) || canWrite || isAdmin) && (
             <Btn variant="ghost" size="sm" className="sm:hidden" aria-label="Công cụ khác" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
@@ -1418,9 +1428,11 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
             </Btn>
           )}
           {canWrite && (
+            <LenDay chinh>
             <Btn size="sm" onClick={openAdd}>
               + Thêm linh kiện
             </Btn>
+            </LenDay>
           )}
         </div>
       </div>
@@ -1438,7 +1450,9 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
           )}
         </div>
       )}
+      {/* Giao dien moi (v1.604): o tim -> thanh tren; 8 o loc -> nut "≡ Bộ lọc" thanh tren (BoLocTren). Giao dien cu ve tai cho. */}
       <div className="flex items-center gap-2 flex-wrap mb-3">
+        <LenTren>
         <TimLkBox
           value={search}
           onChange={(v) => {
@@ -1473,6 +1487,11 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
             )}
           </span>
         )}
+        </LenTren>
+        <BoLocTren
+          soDangLoc={[filterDacThu, filterChiSuaChua, filterBatTat, filterCamBan, filterBoMa, filterPhanLoai, filterNhomLk, filterTrangThaiMa].filter(Boolean).length}
+          onXoa={boHetLoc}
+        >
         {!ktvXem && <>
         <div className="flex items-center gap-1 text-xs text-[var(--ink-500)]">
           <span>Đặc thù:</span>
@@ -1496,32 +1515,30 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
         </div>
         </>}
         <div className="flex items-center gap-1 text-xs text-[var(--ink-500)]">
-          <span>Phân loại:</span>
-          <Select
-            value={filterPhanLoai}
-            onChange={(v) => { setFilterPhanLoai(v); setPage(1); }}
+          <ChonNhieu
+            tieuDe="Phân loại"
+            value={new Set(filterPhanLoai ? filterPhanLoai.split("|") : [])}
+            onChange={(v) => { setFilterPhanLoai([...v].join("|")); setPage(1); }}
             options={[
-              { value: "", label: "Tất cả" },
               ...(ktvXem ? [] : [{ value: CHUA_PHAN_LOAI, label: `Chưa phân loại${soChuaPhanLoai ? ` (${soChuaPhanLoai})` : ""}` }]),
               ...phanLoaiOptions.map((v) => ({ value: v, label: v })),
             ]}
           />
         </div>
         {!ktvXem && <div className="flex items-center gap-1 text-xs text-[var(--ink-500)]">
-          <span>Nhóm LK:</span>
-          <Select
-            value={filterNhomLk}
-            onChange={(v) => { setFilterNhomLk(v as "" | NhomLk); setPage(1); }}
-            options={[{ value: "", label: "Tất cả" }, ...NHOM_LK_LIST.map((v) => ({ value: v, label: NHOM_LK_LABEL[v] }))]}
+          <ChonNhieu
+            tieuDe="Nhóm LK"
+            value={new Set(filterNhomLk ? filterNhomLk.split("|") : [])}
+            onChange={(v) => { setFilterNhomLk([...v].join("|")); setPage(1); }}
+            options={NHOM_LK_LIST.map((v) => ({ value: v, label: NHOM_LK_LABEL[v] }))}
           />
         </div>}
         {!ktvXem && <div className="flex items-center gap-1 text-xs text-[var(--ink-500)]">
-          <span>Trạng thái mã:</span>
-          <Select
-            value={filterTrangThaiMa}
-            onChange={(v) => { setFilterTrangThaiMa(v); locTuDong.current = false; setPage(1); }}
+          <ChonNhieu
+            tieuDe="Trạng thái mã"
+            value={new Set(filterTrangThaiMa ? filterTrangThaiMa.split("|") : [])}
+            onChange={(v) => { setFilterTrangThaiMa([...v].join("|")); locTuDong.current = false; setPage(1); }}
             options={[
-              { value: "", label: "Tất cả" },
               ...Object.entries(TRANG_THAI_MA).map(([value, m]) => ({
                 value,
                 label: value === "Cho xet duyet" && soChoXetDuyet ? `${m.label} (${soChoXetDuyet})` : m.label,
@@ -1529,6 +1546,7 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
             ]}
           />
         </div>}
+        </BoLocTren>
       </div>
 
       {/* Card mobile rieng cho module nay (hang muc #7, 2026-08-25) - thay cho fallback the chung cua

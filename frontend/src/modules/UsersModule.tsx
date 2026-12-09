@@ -278,6 +278,7 @@ function UserListTab({ tabValue }: { tabValue: "cho-duyet" | "da-duyet" }) {
           ? 'Tài khoản Gmail đăng nhập lần đầu, chưa xác định thuộc nhóm nào - Admin tự quyết định: tick cờ KTV DVBH/Vệ tinh (đẩy sang thẻ "KTV hiện trường") hoặc tick cờ/vai trò nhân viên văn phòng (đẩy sang thẻ "Nhân viên văn phòng") rồi bấm Duyệt.'
           : 'Toàn bộ tài khoản đã được xử lý duyệt (gồm cả tài khoản bị từ chối/khoá). Tài khoản "Chưa thuộc thẻ nào" có cờ KTV DVBH/Vệ tinh nhưng chưa có trong danh bạ KTV nên không hiện ở thẻ "KTV hiện trường".'}
       </div>
+      <LenTren>
       <div className="flex flex-wrap items-center gap-3">
         <input
           value={search}
@@ -292,6 +293,7 @@ function UserListTab({ tabValue }: { tabValue: "cho-duyet" | "da-duyet" }) {
           </label>
         )}
       </div>
+      </LenTren>
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}
@@ -2275,12 +2277,14 @@ function LoginLogTab() {
         Nhật ký mỗi lần đăng nhập Google thành công (bảo mật nội bộ - tra cứu ai đăng nhập lúc nào từ đâu).
         <Tooltip text={`Để trống ô tìm kiếm sẽ hiện đăng nhập của MỌI người trong 90 ngày gần nhất. Gõ đúng email để xem toàn bộ lịch sử của riêng người đó (không giới hạn 90 ngày).`} />
       </div>
+      <LenTren>
       <input
         value={search}
         onChange={(e) => { setSearch(e.target.value); setPage(1); }}
         placeholder="Lọc theo đúng email…"
         className="focus-ring w-full max-w-xs border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
       />
+      </LenTren>
       <PaginatedTable
         columns={columns}
         rows={data?.rows ?? []}
@@ -2308,7 +2312,8 @@ function EtxNhanSuTab() {
   const addToast = useToast();
   const [search, setSearch] = useState("");
   const [trangThai, setTrangThai] = useState("");
-  const [taiKhoan, setTaiKhoan] = useState("");
+  const [taiKhoanChon, setTaiKhoanChon] = useState<Set<string>>(new Set());
+  const taiKhoan = [...taiKhoanChon].join("|");
   const [page, setPage] = useState(1);
   const pageSize = 50;
   const query = buildQuery({ search: search || undefined, trang_thai: trangThai || undefined, tai_khoan: taiKhoan || undefined, page, pageSize });
@@ -2496,15 +2501,18 @@ function EtxNhanSuTab() {
                 <KvRow label="Chi tiết lỗi"><span className="text-[var(--coral-600)]">{syncStatus.last_error}</span></KvRow>
               )}
               <div className="mt-3">
+                <LenDay chinh>
                 <Btn size="sm" onClick={() => runSync.mutate()} loading={runSync.isPending}>
                   🔄 Đồng bộ ngay
                 </Btn>
+                </LenDay>
               </div>
             </>
           )}
         </div>
       </div>
 
+      <LenTren>
       <div className="flex flex-wrap items-center gap-2">
         <input
           value={search}
@@ -2517,15 +2525,17 @@ function EtxNhanSuTab() {
           onChange={(v) => { setTrangThai(v); setPage(1); }}
           options={[{ value: "", label: "Tất cả trạng thái" }, { value: "on", label: "Đang làm" }, { value: "off", label: "Đã nghỉ" }]}
         />
-        <Select
-          value={taiKhoan}
-          onChange={(v) => { setTaiKhoan(v); setPage(1); }}
-          options={[{ value: "", label: "Tài khoản: Tất cả" }, ...Object.entries(TK_TRANG_THAI).map(([value, t]) => ({ value, label: t.label }))]}
+        <ChonNhieu
+          tieuDe="Tài khoản"
+          value={taiKhoanChon}
+          onChange={(v) => { setTaiKhoanChon(v); setPage(1); }}
+          options={Object.entries(TK_TRANG_THAI).map(([value, t]) => ({ value, label: t.label }))}
         />
         <Btn variant="ghost" className="sm:ml-auto" onClick={() => void taiDanhSach()} loading={dangTai} disabled={!data?.total}>
           ⬇ Tải danh sách{data?.total ? ` (${data.total})` : ""}
         </Btn>
       </div>
+      </LenTren>
 
       <PaginatedTable
         columns={columns}

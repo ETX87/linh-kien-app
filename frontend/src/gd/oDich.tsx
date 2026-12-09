@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { DropdownPortal } from "../components/ui/DropdownPortal";
+import { t } from "../i18n";
 import { createPortal } from "react-dom";
 import { GD_MOI } from "./cheDo";
 import { useIsMobile } from "../hooks/useMediaQuery";
@@ -108,4 +110,61 @@ export function useCoNoiDung(el: HTMLElement | null): boolean {
     return () => mo.disconnect();
   }, [el]);
   return co;
+}
+
+/** Nut "≡ Bộ lọc (n)" tren thanh tren (mau khung 3T) - bam mo tam chua cac o loc cua trang. Dung khi trang co NHIEU o loc
+ *  (dat het len 1 dong thanh tren se tran). Giao dien cu / dien thoai: ve cac o loc TAI CHO nhu truoc. */
+export function BoLocTren({ children, soDangLoc = 0, onXoa }: { children: ReactNode; soDangLoc?: number; onXoa?: () => void }) {
+  const el = useDichDung("tren");
+  if (!el) return <>{children}</>;
+  return createPortal(
+    <div className="gdm-cc">
+      <NutBoLoc soDangLoc={soDangLoc} onXoa={onXoa}>
+        {children}
+      </NutBoLoc>
+    </div>,
+    el,
+  );
+}
+function NutBoLoc({ children, soDangLoc, onXoa }: { children: ReactNode; soDangLoc: number; onXoa?: () => void }) {
+  const [mo, setMo] = useState(false);
+  const neo = useRef<HTMLButtonElement>(null);
+  const tam = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!mo) return;
+    const dong = (e: MouseEvent) => {
+      const d = e.target as Node;
+      if (neo.current?.contains(d) || tam.current?.contains(d)) return;
+      setMo(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMo(false);
+    document.addEventListener("mousedown", dong);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", dong);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [mo]);
+  return (
+    <>
+      <button ref={neo} type="button" className={`gdm-boloc${soDangLoc > 0 ? " on" : ""}`} aria-expanded={mo} onClick={() => setMo((v) => !v)}>
+        ≡ {t("Bộ lọc")}
+        {soDangLoc > 0 && <span className="n">{soDangLoc}</span>}
+      </button>
+      {soDangLoc > 0 && onXoa && (
+        <button type="button" className="gdm-boloc-x" title={t("Xóa bộ lọc")} aria-label={t("Xóa bộ lọc")} onClick={onXoa}>
+          ×
+        </button>
+      )}
+      <DropdownPortal anchorRef={neo} contentRef={tam} open={mo} matchWidth={false} minWidth={440} maxHeight={560} className="gdm-boloc-tam">
+        <div className="gdm-boloc-dau">
+          <b>{t("Bộ lọc")}</b>
+          <button type="button" className="gdm-icb" onClick={() => setMo(false)} aria-label={t("Đóng")}>
+            ×
+          </button>
+        </div>
+        <div className="gdm-boloc-than">{children}</div>
+      </DropdownPortal>
+    </>
+  );
 }

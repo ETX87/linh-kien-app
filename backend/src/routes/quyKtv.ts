@@ -74,9 +74,14 @@ function locEmail(cot: string, emails: string[] | null, emailChon?: string): { s
     parts.push(`${cot} IN (SELECT value FROM json_each(?))`);
     binds.push(JSON.stringify(emails));
   }
-  if (emailChon) {
+  // v1.604 (luat bo loc chon nhieu): ?email= nhan NHIEU khoa noi "|" (1 khoa = nhu cu).
+  const dsChon = (emailChon ?? "").split("|").map((x) => x.trim()).filter(Boolean);
+  if (dsChon.length === 1) {
     parts.push(`${cot} = ?`);
-    binds.push(emailChon);
+    binds.push(dsChon[0]);
+  } else if (dsChon.length > 1) {
+    parts.push(`${cot} IN (SELECT value FROM json_each(?))`);
+    binds.push(JSON.stringify(dsChon));
   }
   return { sql: parts.length ? ` AND ${parts.join(" AND ")}` : "", binds };
 }
@@ -211,8 +216,9 @@ quyKtv.get("/khoan-chuyen", async (c) => {
   if (pv === undefined) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
   // ?email= co the la KHOA quy (khhd:<email>) -> loc theo nguoi + quy KH.
   const emailQ = c.req.query("email")?.trim() || undefined;
-  const loaiQuy = emailQ && laKhoaQuyKh(emailQ) ? "kh" : loaiQuyLoc(c);
-  const loc = locEmail("k.email_nguoi_chuyen", pv, emailQ ? giaiKhoaQuy(emailQ).email : undefined);
+  const dsEmailQ = (emailQ ?? "").split("|").map((x) => x.trim()).filter(Boolean);
+  const loaiQuy = dsEmailQ.length === 1 && laKhoaQuyKh(dsEmailQ[0]) ? "kh" : loaiQuyLoc(c);
+  const loc = locEmail("k.email_nguoi_chuyen", pv, dsEmailQ.length ? dsEmailQ.map((e) => giaiKhoaQuy(e).email).join("|") : undefined);
   let where = `1 = 1${loc.sql}`;
   const binds = [...loc.binds];
   if (loaiQuy) where += ` AND COALESCE(p.quy_kh, 0) = ${loaiQuy === "kh" ? 1 : 0}`;
@@ -224,6 +230,16 @@ quyKtv.get("/khoan-chuyen", async (c) => {
   const loai = c.req.query("loai");
   if (loai === "du") where += " AND k.trang_thai = 'Da duyet' AND k.so_tien_thuc_nhan > k.so_tien_can_chuyen";
   if (loai === "thieu") where += " AND k.trang_thai = 'Da duyet' AND k.so_tien_thuc_nhan < k.so_tien_can_chuyen";
+  // v1.604: ?ket_qua=a|b (chon nhieu: Da duyet | du | thieu | Tu choi | Da huy) - HOAC giua cac gia tri.
+  const KQ_SQL: Record<string, string> = {
+    "Da duyet": "k.trang_thai = 'Da duyet'",
+    du: "(k.trang_thai = 'Da duyet' AND k.so_tien_thuc_nhan > k.so_tien_can_chuyen)",
+    thieu: "(k.trang_thai = 'Da duyet' AND k.so_tien_thuc_nhan < k.so_tien_can_chuyen)",
+    "Tu choi": "k.trang_thai = 'Tu choi'",
+    "Da huy": "k.trang_thai = 'Da huy'",
+  };
+  const dsKq = (c.req.query("ket_qua") ?? "").split("|").map((x) => KQ_SQL[x.trim()]).filter(Boolean);
+  if (dsKq.length) where += ` AND (${dsKq.join(" OR ")})`;
   const tu = c.req.query("tu");
   const den = c.req.query("den");
   if (tu && /^\d{4}-\d{2}-\d{2}$/.test(tu)) { where += " AND k.duyet_luc >= ?"; binds.push(tu); }
@@ -304,9 +320,11 @@ quyKtv.get("/giao-dich", async (c) => {
   const binds = [...loc.binds];
   const loaiQuy = loaiQuyLoc(c);
   if (loaiQuy) where += loaiQuy === "kh" ? " AND g.email LIKE 'khhd:%'" : " AND g.email NOT LIKE 'khhd:%'";
-  if (loai && (LOAI_SO_QUY.includes(loai) || loai === "theo_don")) {
-    where += " AND g.loai = ?";
-    binds.push(loai);
+  // v1.604: loai nhan NHIEU gia tri noi "|" ("theo_don" = mọi dong tien theo don, giu nhu cu).
+  const dsLoai = (loai ?? "").split("|").map((x) => x.trim()).filter((x) => LOAI_SO_QUY.includes(x) || x === "theo_don");
+  if (dsLoai.length) {
+    where += " AND g.loai IN (SELECT value FROM json_each(?))";
+    binds.push(JSON.stringify(dsLoai));
   }
   const tu = ngayHopLe(c.req.query("tu"));
   const den = ngayHopLe(c.req.query("den"));
@@ -687,7 +705,9 @@ quyKtv.get("/tien-ngoai", async (c) => {
   const tt = c.req.query("trang_thai");
   if (tt === "Da ghi" || tt === "Da huy") { where += " AND n.trang_thai = ?"; binds.push(tt); }
   const nguon = c.req.query("nguon");
-  if (nguon === "thu_cong" || nguon === "import" || nguon === "ktv") { where += " AND n.nguon = ?"; binds.push(nguon); }
+  // v1.604: nguon CHON NHIEU (noi "|").
+  const dsNguon = (nguon ?? "").split("|").map((x) => x.trim()).filter((x) => x === "thu_cong" || x === "import" || x === "ktv");
+  if (dsNguon.length) { where += " AND n.nguon IN (SELECT value FROM json_each(?))"; binds.push(JSON.stringify(dsNguon)); }
   const q = c.req.query("q")?.trim();
   if (q) {
     // Ma / noi dung / ten file / email; ten KTV so tren danh ba (ten hien thi, ten MISA) - LIKE chi bo hoa/thuong ASCII, du cho ma.

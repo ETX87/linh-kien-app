@@ -59,9 +59,11 @@ etxNhanSuSync.get("/", async (c) => {
     binds.push(trangThai);
   }
   const taiKhoan = c.req.query("tai_khoan")?.trim();
-  if (taiKhoan && (TK_TRANG_THAI as readonly string[]).includes(taiKhoan)) {
-    conditions.push(`${TK_TRANG_THAI_SQL} = ?`);
-    binds.push(taiKhoan);
+  // v1.604 (luat bo loc chon nhieu): nhieu trang thai tai khoan noi "|" (1 gia tri = nhu cu).
+  const dsTk = (taiKhoan ?? "").split("|").map((x) => x.trim()).filter((x) => (TK_TRANG_THAI as readonly string[]).includes(x));
+  if (dsTk.length) {
+    conditions.push(`${TK_TRANG_THAI_SQL} IN (SELECT value FROM json_each(?))`);
+    binds.push(JSON.stringify(dsTk));
   }
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 

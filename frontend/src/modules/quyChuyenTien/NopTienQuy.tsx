@@ -19,6 +19,9 @@ import { AnhThumb, BangChungAnhList } from "../datMuaLinhKien/BangChungChuyenTie
 import { TienDocTuAnh, docDsAnh, docTienDocMap, useDocTienAnh, type TienDocMap } from "../datMuaLinhKien/DocTienAnh";
 import { XemAnhNhanh, type AnhXem } from "../datMuaLinhKien/XemAnhNhanh";
 import { t, dichSau } from "../../i18n";
+import { Tabs } from "../../components/ui/Tabs";
+import { LenDay, LenTren } from "../../gd/oDich";
+import { ChonNhieu } from "../datMuaLinhKien/SharedUi";
 import { DanhSachDoiSoat, useDoiSoatNopTien } from "./NopTienDoiSoat";
 
 // KTV TỰ NỘP TIỀN VÀO QUỸ (chot 2026-10-30, phuong an A - backend lib/nopTienQuy.ts, migration 0104). KTV (chu yeu tren dien thoai)
@@ -187,16 +190,20 @@ export function NopTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, moForm }: {
           ? t("KTV tự nộp tiền vào quỹ kèm ảnh chuyển khoản. Kế toán đối chiếu sao kê rồi xác nhận số thực nhận — tiền vào quỹ và tự trừ cho phiếu đang chờ chuyển tiền.")
           : t("Chuyển khoản cho công ty rồi gửi ảnh ở đây — Kế toán xác nhận xong, tiền vào quỹ của bạn và tự trừ cho phiếu cần chuyển tiền.")}
       </div>
+      {/* Giao dien moi (v1.604): nhom trang thai = Tabs (tab chu thanh tren), loc nguoi (chon nhieu) -> thanh tren, nut tao -> thanh day. */}
+      <Tabs tabs={LOC.map((l) => ({ key: l.v, label: `${t(l.label)} (${data?.dem?.[l.v] ?? 0})` }))} active={loc} onChange={(k) => { setLoc(k as typeof loc); setPage(1); }} />
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {LOC.map((l) => (
-            <button key={l.v} type="button" onClick={() => { setLoc(l.v); setPage(1); }} className={`filter-tab ${loc === l.v ? "active" : ""}`}>
-              {t(l.label)} <span className="tabular opacity-70">({data?.dem?.[l.v] ?? 0})</span>
-            </button>
-          ))}
-        </div>
-        {xemNhieuNguoi && <Select value={emailLoc} onChange={(v) => { setEmailLoc(v); setPage(1); }} options={nguoiOptions} className="w-full sm:w-60" />}
-        {data?.coTheGui && <Btn className="sm:ml-auto" onClick={() => setForm(true)}>{t("＋ Nộp tiền vào quỹ")}</Btn>}
+        {xemNhieuNguoi && (
+          <LenTren>
+            <ChonNhieu
+              tieuDe={t("Người")}
+              value={new Set(emailLoc.split("|").filter(Boolean))}
+              onChange={(v) => { setEmailLoc([...v].join("|")); setPage(1); }}
+              options={nguoiOptions.filter((o) => o.value)}
+            />
+          </LenTren>
+        )}
+        {data?.coTheGui && <LenDay chinh><Btn className="sm:ml-auto" onClick={() => setForm(true)}>{t("＋ Nộp tiền vào quỹ")}</Btn></LenDay>}
       </div>
       <PaginatedTable
         columns={columns}

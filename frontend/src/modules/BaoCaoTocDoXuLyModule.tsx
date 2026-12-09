@@ -6,6 +6,7 @@ import { Tabs } from "../components/ui/Tabs";
 import { Btn } from "../components/ui/Btn";
 import { useToast } from "../components/ui/Toast";
 import { KhuVucChipFilter } from "./datMuaLinhKien/SharedUi";
+import { BoLocTren, LenDay, LenTren } from "../gd/oDich";
 import { ChartCard } from "../components/charts/ChartCard";
 import { HBarList } from "../components/charts/BarCharts";
 
@@ -423,8 +424,10 @@ function FilterBar({ filters, setFilters }: { filters: Filters; setFilters: (f: 
   const khuVucOptions = (khuVucData?.rows ?? []).map((k) => ({ value: k.ma, label: k.ten }));
 
   return (
-    <Card className="p-3 space-y-3">
+    <Card className="p-3 space-y-3 gdm-an-khi-trong">
+      {/* Giao dien moi (v1.604): ky bao cao -> thanh tren; loai de xuat (CHON NHIEU) + khu vuc -> "≡ Bộ lọc" thanh tren. */}
       <div className="flex flex-wrap items-center gap-2">
+        <LenTren>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -456,23 +459,22 @@ function FilterBar({ filters, setFilters }: { filters: Filters; setFilters: (f: 
             className="focus-ring border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
           />
         )}
-        <select
-          value={filters.nhomId}
-          onChange={(e) => setFilters({ ...filters, nhomId: e.target.value })}
-          className="focus-ring border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
-        >
-          <option value="">Tất cả loại đề xuất</option>
-          {nhomRows.map((n) => (
-            <option key={n.id} value={n.id}>{n.ten_nhom}</option>
-          ))}
-        </select>
-      </div>
+        </LenTren>
+        <BoLocTren soDangLoc={(filters.nhomId ? 1 : 0) + (filters.khuVuc.size ? 1 : 0)} onXoa={() => setFilters({ ...filters, nhomId: "", khuVuc: new Set() })}>
+        <KhuVucChipFilter
+          tieuDe="Loại đề xuất"
+          value={new Set(filters.nhomId ? filters.nhomId.split("|") : [])}
+          onChange={(next) => setFilters({ ...filters, nhomId: [...next].join("|") })}
+          options={nhomRows.map((n) => ({ value: String(n.id), label: n.ten_nhom }))}
+        />
       {khuVucOptions.length > 0 && (
         <div>
-          <div className="text-xs font-semibold text-[var(--ink-400)] uppercase tracking-wide mb-1">Khu vực</div>
+          <div className="text-xs font-semibold text-[var(--ink-400)] uppercase tracking-wide mb-1 gdm-an-moi">Khu vực</div>
           <KhuVucChipFilter value={filters.khuVuc} onChange={(next) => setFilters({ ...filters, khuVuc: next })} options={khuVucOptions} />
         </div>
       )}
+        </BoLocTren>
+      </div>
     </Card>
   );
 }
@@ -543,12 +545,16 @@ export function BaoCaoTocDoXuLyModule() {
               Dữ liệu lúc {tongHop.cap_nhat_luc.slice(11, 16)} {tongHop.cap_nhat_luc.slice(8, 10)}/{tongHop.cap_nhat_luc.slice(5, 7)}
             </span>
           )}
+          <LenDay chinh>
           <Btn size="sm" variant="ghost" onClick={() => dongBo.mutate()} loading={dongBo.isPending} title="Tính lại báo cáo theo dữ liệu mới nhất (thay bản đã lưu hôm nay)">
             ⟳ Đồng bộ
           </Btn>
+          </LenDay>
+          <LenTren>
           <Btn size="sm" variant="ghost" onClick={() => void handleDownload()} loading={downloading} disabled={stages.length === 0}>
             ⬇ Tải báo cáo
           </Btn>
+          </LenTren>
         </div>
       </div>
       <FilterBar filters={filters} setFilters={setFilters} />

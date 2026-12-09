@@ -16,6 +16,7 @@ import {
   PHAN_LOAI_LOI,
 } from "./viPham/ViPhamUi";
 import { t } from "../i18n";
+import { LenDay, LenTren } from "../gd/oDich";
 
 // "Quá hạn & vi phạm" (v1.517; v1.518 nguoi phu trach cu the, ly do, bao khong dung, tong hop). Backend lib/viPham.ts + routes/viPham.ts.
 // Doi tac ngoai doc cung du lieu qua GET /api/partner/v1/vi-pham.
@@ -205,12 +206,14 @@ ${m.dienBien}`}>{m.viec}</span>;
         <TongHop tenBp={buoc.data?.bo_phan ?? {}} onMo={(bp, nguoi) => { setTab("tat_ca"); setPage(1); setLocBoPhan(bp); setLocNguoi(nguoi); }} />
       ) : (
         <>
+          {/* Giao dien moi (v1.604): loai = Tabs (tab chu thanh tren), tim + chip loc + so dong -> thanh tren. */}
+          <Tabs
+            tabs={(["", "dat_hang", "tra_hang"] as const).map((k) => ({ key: k || "all", label: k ? t(NHAN_LOAI[k]) : t("Tất cả") }))}
+            active={loai || "all"}
+            onChange={(k) => { setLoai((k === "all" ? "" : k) as typeof loai); setPage(1); }}
+          />
+          <LenTren>
           <div className="flex flex-wrap items-center gap-2">
-            {(["", "dat_hang", "tra_hang"] as const).map((k) => (
-              <button key={k || "all"} className={`filter-tab ${loai === k ? "active" : ""}`} onClick={() => { setLoai(k); setPage(1); }}>
-                {k ? t(NHAN_LOAI[k]) : t("Tất cả")}
-              </button>
-            ))}
             <input className="o-tim min-w-[240px]" placeholder={t("Tìm mã đơn, phiếu, mã YCSC, Lada…")} value={q} onChange={(e) => setQ(e.target.value)} />
             {(locBoPhan || locNguoi) && (
               <Btn size="sm" variant="ghost" onClick={() => { setLocBoPhan(undefined); setLocNguoi(undefined); }}>
@@ -220,6 +223,7 @@ ${m.dienBien}`}>{m.viec}</span>;
             {Object.keys(locCot.loc).length > 0 && <Btn size="sm" variant="ghost" onClick={locCot.xoaHet}>✕ {t("Xoá lọc cột")}</Btn>}
             <span className="ml-auto text-sm text-[var(--color-text-secondary)]">{t("{n} dòng", { n: ds.data?.total ?? 0 })}</span>
           </div>
+          </LenTren>
           <PaginatedTable
             columns={cot}
             rows={ds.data?.rows ?? []}
@@ -344,7 +348,7 @@ function AppNhiemVu() {
               : t("Lần đẩy cuối {a} lỗi: {b}", { a: ngayGio(l.luc), b: l.loi ?? "" })}
         </div>
       </div>
-      <Btn variant="ghost" disabled={!tt.data?.bat} loading={day.isPending} onClick={() => day.mutate()}>{t("Đẩy lên App Nhiệm vụ")}</Btn>
+      <LenDay><Btn variant="ghost" disabled={!tt.data?.bat} loading={day.isPending} onClick={() => day.mutate()}>{t("Đẩy lên App Nhiệm vụ")}</Btn></LenDay>
     </div>
   );
 }
@@ -370,7 +374,7 @@ function CauHinhSla({ ds, onDoi }: { ds: BuocCfg[]; onDoi: () => void }) {
         <p className="text-sm text-[var(--color-text-secondary)] flex-1">
           {t("Hạn tính theo GIỜ LÀM VIỆC từ lúc đơn / phiếu vào bước (T2–T6 08:00–12:00, 13:00–17:00; T7 08:00–12:00; CN nghỉ). Bật “Giờ lịch 24/7” để tính liên tục cả ngoài giờ. Đổi cấu hình chỉ áp cho ca ghi nhận sau đó. Hệ thống tự quét mỗi giờ.")}
         </p>
-        <Btn variant="ghost" loading={quet.isPending} onClick={() => quet.mutate()}>{t("Quét ngay")}</Btn>
+        <LenDay chinh><Btn loading={quet.isPending} onClick={() => quet.mutate()}>{t("Quét ngay")}</Btn></LenDay>
       </div>
       <div className="overflow-x-auto">
         <table className="tbl w-full [&_th]:px-3 [&_th]:py-2 [&_td]:px-3 [&_td]:py-2 [&_tbody_tr]:border-t [&_tbody_tr:hover]:bg-[var(--color-surface-hover)]">

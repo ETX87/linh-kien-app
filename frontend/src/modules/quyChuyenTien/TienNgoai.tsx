@@ -13,6 +13,8 @@ import { exportRowsToExcel } from "../../lib/exportExcel";
 import { boDau, khopTim } from "../../lib/boDau";
 import { describeApiError } from "../datMuaLinhKien/helpers";
 import { t } from "../../i18n";
+import { LenDay, LenTren } from "../../gd/oDich";
+import { ChonNhieu } from "../datMuaLinhKien/SharedUi";
 
 // KHOẢN TIỀN NGOÀI VÀO QUỸ (chot 2026-10-22, backend routes/quyKtv.ts "/tien-ngoai", migration 0095) - "cho phép kế toán tự thêm khoản
 // tiền chuyển ngoài cho KTV (tạo thủ công hoặc import hàng loạt - import sẽ theo mã misa hoặc ID KTV làm chuẩn - khi import sẽ ra 1 danh
@@ -90,7 +92,8 @@ export function TienNgoaiTab({ ten }: { ten: (e: string | null | undefined) => s
   const [tu, setTu] = useState("");
   const [den, setDen] = useState("");
   const [tt, setTt] = useState("");
-  const [nguon, setNguon] = useState("");
+  const [nguonChon, setNguonChon] = useState<Set<string>>(new Set());
+  const nguon = [...nguonChon].join("|");
   const [page, setPage] = useState(1);
   const [moThuCong, setMoThuCong] = useState(false);
   const [importRows, setImportRows] = useState<{ ten: string; rows: DongFile[] } | null>(null);
@@ -174,6 +177,7 @@ export function TienNgoaiTab({ ten }: { ten: (e: string | null | undefined) => s
         {t("Kế toán ghi khoản tiền ngoài (vd trừ lương) vào quỹ dư của KTV — tiền tự trừ cho các phiếu đang chờ chuyển tiền và dùng cho đơn sau. Import đối chiếu theo Mã MISA hoặc Mã KTV, kiểm tra từng dòng trước khi ghi.")}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <LenTren>
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t("Tìm mã KTV / MISA / tên / nội dung / tên file…")}
           className="o-tim focus-ring h-9 w-full rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[13px] sm:w-72" />
         <label className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">{t("Từ||ngày")}
@@ -183,13 +187,16 @@ export function TienNgoaiTab({ ten }: { ten: (e: string | null | undefined) => s
           <input type="date" value={den} onChange={(e) => { setDen(e.target.value); setPage(1); }} className="focus-ring h-9 rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-[13px]" />
         </label>
         <Select value={tt} onChange={(v) => { setTt(v); setPage(1); }} options={[{ value: "", label: t("Mọi trạng thái") }, { value: "Da ghi", label: t("Đã ghi vào quỹ") }, { value: "Da huy", label: t("Đã hủy") }]} />
-        <Select value={nguon} onChange={(v) => { setNguon(v); setPage(1); }} options={[{ value: "", label: t("Mọi nguồn") }, { value: "import", label: t("Import") }, { value: "thu_cong", label: t("Thủ công") }, { value: "ktv", label: t("KTV tự nộp") }]} />
+        <ChonNhieu tieuDe={t("Nguồn")} value={nguonChon} onChange={(v) => { setNguonChon(v); setPage(1); }} options={[{ value: "import", label: t("Import") }, { value: "thu_cong", label: t("Thủ công") }, { value: "ktv", label: t("KTV tự nộp") }]} />
+        <Btn variant="ghost" onClick={() => void taiFileMau()}>{t("⬇ File mẫu")}</Btn>
+        <Btn variant="ghost" onClick={() => void taiDanhSach()}>{t("⬇ Tải danh sách")}</Btn>
+        </LenTren>
         <div className="flex flex-wrap gap-2 sm:ml-auto">
-          <Btn variant="ghost" onClick={() => void taiFileMau()}>{t("⬇ File mẫu")}</Btn>
-          <Btn variant="ghost" onClick={() => void taiDanhSach()}>{t("⬇ Tải danh sách")}</Btn>
+          <LenDay chinh>
           <Btn variant="subtle" onClick={() => setMoThuCong(true)}>{t("+ Thêm thủ công")}</Btn>
           <Btn onClick={() => fileRef.current?.click()}>{t("⬆ Import Excel")}</Btn>
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void docFile(f); }} />
+          </LenDay>
         </div>
       </div>
       <div className="text-[13px] text-[var(--color-text-body)]">
