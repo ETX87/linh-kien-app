@@ -1158,3 +1158,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   bảng tổng quan Báo cáo tốc độ (14 dòng cố định), bảng con trong thẻ nhóm Linh kiện thay thế, bảng phụ trong khối "Đơn tồn theo KTV" của Trang chủ.
 - Kiểm thử: typecheck frontend + backend; local: lọc "Vai trò" bảng KTV (27 → 13 dòng đúng KTV), lọc "Kết quả" Khoản chuyển tiền (giá trị server cộng đúng 10 dòng, chọn "Đã hủy" → 4 dòng);
   đo lại mọi màn: bấm thử 1 nút lọc mỗi bảng.
+- **Đã lên bản thật** 09/12/2026 13:35 · v1.605 · commit `f1e27bb`; `npm run deploy` (Version ID 1d4c9168). Không có migration.
