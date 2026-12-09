@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { xacNhan } from "../../components/ui/XacNhan";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Btn } from "../../components/ui/Btn";
 import { Modal } from "../../components/ui/Modal";
@@ -580,7 +581,7 @@ export function PxkDongDonHangTable({
         className="text-[var(--coral-500)] hover:underline disabled:opacity-50"
         title={t("Bỏ đơn khỏi phiếu")}
         disabled={boDonMutation.isPending}
-        onClick={() => {
+        onClick={async () => {
           if (coChuyenDon) {
             setChuyenDonCho(d);
             return;
@@ -595,7 +596,7 @@ export function PxkDongDonHangTable({
               ? t("\n\nĐây là đơn cuối cùng — phiếu trống sẽ tự hủy khi bạn đóng màn phiếu.")
               : t("\n\nĐây là đơn cuối cùng — phiếu sẽ bị hủy luôn.")
             : "";
-          if (window.confirm(t("Bỏ đơn \"{a}\" khỏi phiếu này?\n\nĐơn sẽ quay lại danh sách \"khả dụng\" để gán vào 1 phiếu khác.{b}", { a: d.ma_lk, b: canhBaoCuoi }))) {
+          if (await xacNhan(t("Bỏ đơn \"{a}\" khỏi phiếu này?\n\nĐơn sẽ quay lại danh sách \"khả dụng\" để gán vào 1 phiếu khác.{b}", { a: d.ma_lk, b: canhBaoCuoi }))) {
             boDonMutation.mutate({ donHangId: d.id, laDonCuoi });
           }
         }}

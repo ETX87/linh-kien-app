@@ -1,4 +1,5 @@
 import { ViPhamBanner } from "../viPham/ViPhamUi";
+import { xacNhan } from "../../components/ui/XacNhan";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { HoaDonPhieuBadge, HoaDonPhieuGhiChu, nenHoaDon, coChonHoaDon } from "./KhChuyenKhoan";
 import { ChoHangBadge, PhieuChoHangCanhBao } from "./TachChoHang";
@@ -2041,8 +2042,8 @@ export function PxkDetailModal({
           {canKeToan && trangThai === "Cho ke toan" && pxk.loai_don !== "tra_hang" && (
             <Btn
               variant="ghost"
-              onClick={() => {
-                if (window.confirm(t("Chốt xong đơn xuất và xác nhận HÀNG TRỪ KHO để kết thúc phiếu {a}? Phiếu không chuyển sang Kho gửi hàng.", { a: id }))) logMutation.mutate("Hang tru kho");
+              onClick={async () => {
+                if (await xacNhan(t("Chốt xong đơn xuất và xác nhận HÀNG TRỪ KHO để kết thúc phiếu {a}? Phiếu không chuyển sang Kho gửi hàng.", { a: id }))) logMutation.mutate("Hang tru kho");
               }}
               disabled={logMutation.isPending || !pxk.ma_misa}
               title={!pxk.ma_misa ? t("Cần nhập Mã MISA trước") : t("Chốt xong và kết thúc phiếu bằng Hàng trừ kho (không qua Kho)")}

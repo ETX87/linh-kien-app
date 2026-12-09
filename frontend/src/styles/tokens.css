@@ -783,3 +783,128 @@ textarea::placeholder {
   border-top-color: var(--color-border-soft);
   border-bottom-color: var(--color-border-soft);
 }
+
+/* Hop xac nhan dung chung kieu Apple (components/ui/XacNhan.tsx, v1.612) - thay window.confirm; ca giao dien cu lan moi. */
+.hxn-phu {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: hxn-vao 0.16s ease-out;
+}
+.hxn-hop {
+  width: min(420px, 100%);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05), 0 18px 44px rgba(0, 0, 0, 0.18);
+  padding: 20px 20px 16px;
+  animation: hxn-phong 0.18s ease-out;
+}
+.hxn-tieu {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #1d1d1f;
+}
+.hxn-than {
+  margin-top: 8px;
+  max-height: 50vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.47;
+  color: #3a3a3c;
+}
+.hxn-nhap {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(118, 118, 128, 0.12);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+.hxn-nhap:focus {
+  outline: none;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.3);
+}
+@media (max-width: 767px) {
+  .hxn-nhap { font-size: 16px; }
+}
+.hxn-nut {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.hxn-nut button {
+  height: 36px;
+  min-width: 88px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 980px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+}
+.hxn-nut button:active {
+  transform: scale(0.97);
+}
+.hxn-huy {
+  background: rgba(0, 0, 0, 0.05);
+  color: #1d1d1f;
+}
+.hxn-huy:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+.hxn-ok {
+  background: #0071e3;
+  color: #fff;
+}
+.hxn-ok:hover {
+  background: #0077ed;
+}
+.hxn-ok.do {
+  background: #ff3b30;
+}
+.hxn-ok.do:hover {
+  background: #d70015;
+}
+.hxn-nut button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.3);
+}
+@media (max-width: 767px) {
+  .hxn-phu {
+    place-items: end center;
+    padding: 0;
+  }
+  .hxn-hop {
+    width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .hxn-nut button {
+    flex: 1;
+    height: 46px;
+  }
+}
+@keyframes hxn-vao {
+  from { opacity: 0; }
+}
+@keyframes hxn-phong {
+  from { opacity: 0; transform: scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hxn-phu, .hxn-hop { animation: none; }
+}

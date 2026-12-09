@@ -1,4 +1,5 @@
 import { ViPhamBanner } from "../viPham/ViPhamUi";
+import { nhapChu, xacNhan } from "../../components/ui/XacNhan";
 import { KhungHangLoat, LenCot2, LenDay, useGdMoi } from "../../gd/oDich";
 import { canhBaoNgayDuKien, homNayVN, ngayDuKienToiDa } from "../../lib/ngayDuKien";
 import { Fragment, useState, useEffect, useRef } from "react";
@@ -195,9 +196,9 @@ function KhoMotPhanBadge({ co, sl }: { co: number | null | undefined; sl: number
 
 // Hoi xac nhan truoc "Đã có hàng" (2026-10-16) - 1 lan bam la tiep nhan + hang ve + don goc tu duyet, vao phieu.
 // (Xu ly hang loat da co BulkConfirmButton hoi xac nhan rieng.)
-function xacNhanDaCoHang(trangThai: string): boolean {
+async function xacNhanDaCoHang(trangThai: string): Promise<boolean> {
   if (trangThai !== "Da co hang") return true;
-  return window.confirm(t("Xác nhận Kho đã có hàng? Hệ thống sẽ ghi Kho tiếp nhận + hàng đã về, đơn gốc tự duyệt và vào phiếu xuất kho."));
+  return xacNhan(t("Xác nhận Kho đã có hàng? Hệ thống sẽ ghi Kho tiếp nhận + hàng đã về, đơn gốc tự duyệt và vào phiếu xuất kho."));
 }
 
 // Ngay "YYYY-MM-DD" -> "dd/mm" (nam hien tai) hoac "dd/mm/yy" - gon cho the mobile.
@@ -719,8 +720,8 @@ export function ThieuLkTab({
                   loading={raSoatHangVe.isPending}
                   disabled={raSoatHangVe.isPending}
                   title={t("Tự xác nhận hàng về cho đơn chờ hàng theo tồn kho công ty hiện tại — ưu tiên ca khiếu nại > đơn tồn lâu > đơn ưu tiên")}
-                  onClick={() => {
-                    if (window.confirm(t("Rà soát tồn kho công ty và tự xác nhận hàng về cho các đơn chờ hàng đủ hàng (ưu tiên ca khiếu nại > đơn tồn lâu > đơn ưu tiên)?"))) raSoatHangVe.mutate();
+                  onClick={async () => {
+                    if (await xacNhan(t("Rà soát tồn kho công ty và tự xác nhận hàng về cho các đơn chờ hàng đủ hàng (ưu tiên ca khiếu nại > đơn tồn lâu > đơn ưu tiên)?"))) raSoatHangVe.mutate();
                   }}
                 >
                   {t("📦 Rà soát hàng về")}
@@ -849,16 +850,16 @@ export function ThieuLkTab({
                 label={actionLabel(s)}
                 confirmLabel={t("Xác nhận chuyển {a} dòng sang \"{b}\"?", { a: selected.size, b: actionLabel(s) })}
                 count={selected.size}
-                onConfirm={() => {
+                onConfirm={async () => {
                   // Kho tu choi (sai TT) bat buoc ly do (2026-10-20) - hang loat dung chung 1 ly do cho moi dong da chon.
                   // + Huy bo hang loat (2026-10-30): Kho / Mua hang huy = huy don goc, bat buoc ly do.
                   if (s === "Kho tu choi sai TT" || s === "Da huy bo") {
                     const huy = s === "Da huy bo";
-                    const lyDo = window.prompt(
+                    const lyDo = (await nhapChu(
                       huy
                         ? t("Lý do hủy (bắt buộc, áp dụng cho {a} dòng đã chọn — đơn gốc bị hủy, KTV nhận được lý do này):", { a: selected.size })
                         : t("Lý do từ chối (bắt buộc, áp dụng cho {a} dòng đã chọn — KTV nhận được lý do này):", { a: selected.size }),
-                    )?.trim();
+                    ))?.trim();
                     if (!lyDo) {
                       if (lyDo !== undefined) addToast(huy ? t("Hủy bỏ bắt buộc nhập lý do") : t("Kho từ chối bắt buộc nhập lý do"));
                       return;
@@ -889,7 +890,7 @@ export function ThieuLkTab({
         ktvDisplayMap={ktvDisplayMap}
         nextStates={NEXT_STATES}
         onGiaiTrinh={(r, tt) => { setDetailIdRaw(r.id); setDetailAction(tt); }}
-        onQuickAction={(r, trangThai) => { if (xacNhanDaCoHang(trangThai)) logMutation.mutate({ id: r.id, trangThai }); }}
+        onQuickAction={async (r, trangThai) => { if (await xacNhanDaCoHang(trangThai)) logMutation.mutate({ id: r.id, trangThai }); }}
         quickActionPending={logMutation.isPending}
         selected={selected}
         toggleSelectOne={toggleSelectOne}
@@ -1471,7 +1472,7 @@ export function ThieuLkDetailModal({
       setActionTrangThai(trangThai);
       setGhiChu("");
       setNgayDuKien(trangThai === "Kho da cap nhat" ? tk?.ngay_du_kien_co_hang ?? "" : "");
-    } else if (xacNhanDaCoHang(trangThai)) logMutation.mutate({ trangThai });
+    } else void xacNhanDaCoHang(trangThai).then((ok) => ok && logMutation.mutate({ trangThai }));
   }
 
   // Chan Drawer (thiet ke lai 2026-09-29): truoc day moi nut deu ghost 30px cung 1 hang, nhan dai ("Kho đã tiếp

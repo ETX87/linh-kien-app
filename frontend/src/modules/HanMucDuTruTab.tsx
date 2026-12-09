@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { xacNhan } from "../components/ui/XacNhan";
 import { Tabs } from "../components/ui/Tabs";
 import { LenDay, LenTren, MoTa } from "../gd/oDich";
 import { useLocClient, type CotLoc } from "../lib/useLocClient";
@@ -222,7 +223,7 @@ export function HanMucDuTruTab() {
                         variant="ghost"
                         size="sm"
                         disabled={xoa.isPending}
-                        onClick={() => window.confirm(t("Xoá hạn mức của ID Misa {a}? KTV cùng Mã MISA sẽ không còn hạn mức dự phòng.", { a: r.ma_misa })) && xoa.mutate(r)}
+                        onClick={async () => (await xacNhan(t("Xoá hạn mức của ID Misa {a}? KTV cùng Mã MISA sẽ không còn hạn mức dự phòng.", { a: r.ma_misa }))) && xoa.mutate(r)}
                       >
                         {t("Xoá")}
                       </Btn>

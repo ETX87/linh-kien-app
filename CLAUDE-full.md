@@ -2035,3 +2035,11 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   NopTienQuy, PhieuHoanTien, TienNgoai, ThanhToanDoiTac, BaoCaoTocDoXuLyModule, ViPhamModule, SettingsModule (6 tab), UsersModule (3), BcKpisThangModule.
   Giữ tại chỗ: phần giới thiệu trang Luồng (là nội dung chính), dòng số liệu ("10 khoản · Thực nhận…", "Cập nhật lần cuối…").
 
+## Phương án rà soát — đợt 5 (09/12/2026) — v1.612
+
+- `components/ui/XacNhan.tsx`: `xacNhan(noiDung, {nguyHiem?, nutDongY?})`, `nhapChu(noiDung, macDinh)`, `<HopXacNhanGoc/>` gắn 1 lần ở `main.tsx`; CSS `.hxn-*` cuối `styles/tokens.css`.
+  **Luật mới:** không dùng `window.confirm / prompt / alert` — dùng 2 hàm này (`if (!(await xacNhan(…))) return;`). Đã đổi 31 confirm (14 file module + `layout/TopBarActions`) và 5 prompt
+  (DonCuaToiTab thanh toán sau, ThieuLkTab lý do huỷ / từ chối hàng loạt, DoiTacCongNoTab + ThanhToanDoiTac lý do huỷ, TienNgoai lý do huỷ); hàm bao quanh được gắn `async`
+  (`xacNhanDaCoHang` trong ThieuLkTab giờ trả Promise). Nhận diện câu nguy hiểm không dùng `` (JS không coi chữ có dấu là chữ).
+- `<select>` giao diện mới: CSS `html.gd-moi select:not([multiple])` cuối `gd/apple-man.css`.
+

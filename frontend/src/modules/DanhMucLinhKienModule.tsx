@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { xacNhan } from "../components/ui/XacNhan";
 import { BoLocTren, LenDay, LenTren } from "../gd/oDich";
 import { ChonNhieu } from "./datMuaLinhKien/SharedUi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1729,9 +1730,9 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
                     type="button"
                     title="Xóa ảnh"
                     disabled={uploadingAnh || suaDsAnh.isPending}
-                    onClick={() => {
+                    onClick={async () => {
                       if (formMode === "add") boStagedImage(i);
-                      else if (window.confirm("Xóa ảnh này khỏi linh kiện?")) suaDsAnh.mutate(anhSua.filter((_, k) => k !== i));
+                      else if (await xacNhan("Xóa ảnh này khỏi linh kiện?")) suaDsAnh.mutate(anhSua.filter((_, k) => k !== i));
                     }}
                     className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[var(--color-danger)] text-white text-[11px] leading-5 shadow"
                   >

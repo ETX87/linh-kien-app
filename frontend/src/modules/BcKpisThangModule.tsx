@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { xacNhan } from "../components/ui/XacNhan";
 import { LenDay, LenTren, MoTa } from "../gd/oDich";
 import { useLocClient } from "../lib/useLocClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -587,9 +588,9 @@ export function BcKpisThangModule() {
           loading={tinhLai.isPending}
           disabled={!daCo || dangChay}
           title="Tính lại theo mốc chốt mới và ghi đè bản chụp đang lưu"
-          onClick={() => {
+          onClick={async () => {
             const moc = thang === thangHienTai ? "00:00 hôm nay" : "24:00 ngày cuối tháng";
-            if (window.confirm(`Tính lại BC KPIs tháng ${nhanThang(thang)}?\nSố liệu sẽ chốt đến ${moc} và ghi đè bản chụp đang lưu (tạo lúc ${daCo ? gioNgay(daCo.tao_luc) : ""}).`)) tinhLai.mutate(thang);
+            if (await xacNhan(`Tính lại BC KPIs tháng ${nhanThang(thang)}?\nSố liệu sẽ chốt đến ${moc} và ghi đè bản chụp đang lưu (tạo lúc ${daCo ? gioNgay(daCo.tao_luc) : ""}).`)) tinhLai.mutate(thang);
           }}
         >
           ↻ Tính lại

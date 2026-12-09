@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { xacNhan } from "../../components/ui/XacNhan";
 import { Btn } from "../../components/ui/Btn";
 import { Badge } from "../../components/x/Badge";
 import { api } from "../../api/client";
@@ -72,9 +73,9 @@ export function NutTachChoHang({ pxkId, soDon, addToast, size = "sm" }: {
       loading={m.isPending}
       disabled={m.isPending}
       title={t("Đơn kho thiếu hàng sang 1 phiếu chờ hàng riêng — phiếu này còn đơn có hàng để Kế toán xuất trước")}
-      onClick={(e) => {
+      onClick={async (e) => {
         e.stopPropagation();
-        if (window.confirm(t("Tách {n} đơn kho thiếu hàng ra 1 phiếu chờ hàng riêng?\n\nPhiếu này chỉ còn đơn có hàng để Kế toán xuất trước. Tiền cần chuyển được tính lại cho từng phiếu (phần đã chuyển thừa về quỹ và tự trừ cho phiếu kia).", { n: soDon }))) m.mutate();
+        if (await xacNhan(t("Tách {n} đơn kho thiếu hàng ra 1 phiếu chờ hàng riêng?\n\nPhiếu này chỉ còn đơn có hàng để Kế toán xuất trước. Tiền cần chuyển được tính lại cho từng phiếu (phần đã chuyển thừa về quỹ và tự trừ cho phiếu kia).", { n: soDon }))) m.mutate();
       }}
     >
       {t("✂ Tách {n} đơn thiếu hàng ra phiếu riêng", { n: soDon })}

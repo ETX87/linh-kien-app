@@ -3394,5 +3394,7 @@ const tuDien: Record<string, string> = {
   "EO báo đã về": "EO reports arrived",
   "Lọc nhanh": "Quick filters",
   "Giải thích màn này": "About this screen",
+  "Nhập thông tin": "Enter details",
+  "Đồng ý": "OK",
 };
 export default tuDien;

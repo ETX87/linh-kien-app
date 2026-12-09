@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { xacNhan } from "../../components/ui/XacNhan";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DropdownPortal } from "../../components/ui/DropdownPortal";
 import { Btn } from "../../components/ui/Btn";
@@ -343,8 +344,8 @@ export function DongNghiaTab({ canSua }: { canSua: boolean }) {
                     </button>
                     <button
                       className="text-xs text-[var(--color-danger)] hover:underline"
-                      onClick={() => {
-                        if (window.confirm(`Xóa nhóm “${r.nhom}”?`)) xoa.mutate(r.id);
+                      onClick={async () => {
+                        if (await xacNhan(`Xóa nhóm “${r.nhom}”?`)) xoa.mutate(r.id);
                       }}
                     >
                       Xóa

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { xacNhan } from "../../components/ui/XacNhan";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { fmtDateTime } from "../../types";
@@ -118,8 +119,8 @@ export function HuyDonKhoi({
                   size="sm"
                   variant="danger"
                   loading={xuLy.isPending}
-                  onClick={() => {
-                    if (window.confirm(t("Đồng ý hủy đơn này? Đơn sẽ bị hủy ngay, tiền đã thanh toán (nếu có) trả về quỹ dư của KTV."))) xuLy.mutate({ hanh_dong: "dong_y" });
+                  onClick={async () => {
+                    if (await xacNhan(t("Đồng ý hủy đơn này? Đơn sẽ bị hủy ngay, tiền đã thanh toán (nếu có) trả về quỹ dư của KTV."))) xuLy.mutate({ hanh_dong: "dong_y" });
                   }}
                 >
                   {t("✓ Đồng ý hủy")}

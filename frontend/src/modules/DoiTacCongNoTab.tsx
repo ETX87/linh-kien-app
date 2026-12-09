@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from "react";
+import { nhapChu } from "../components/ui/XacNhan";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -380,8 +381,8 @@ function ChiTietDoiTacModal({ dong, duocGhi, onClose, onDoi }: { dong: Dong; duo
                             variant="ghost"
                             size="sm"
                             disabled={huy.isPending}
-                            onClick={() => {
-                              const lyDo = window.prompt(t("Lý do hủy khoản thanh toán này?"));
+                            onClick={async () => {
+                              const lyDo = (await nhapChu(t("Lý do hủy khoản thanh toán này?")));
                               if (lyDo?.trim()) huy.mutate({ id: r.id, lyDo: lyDo.trim() });
                             }}
                           >

@@ -13,6 +13,7 @@ import "./styles/tokens.css";
 import "./gd/cheDo";
 import "./gd/apple.css";
 import "./gd/apple-man.css";
+import { HopXacNhanGoc } from "./components/ui/XacNhan";
 import { NgonNguGate } from "./i18n";
 
 // Ghi nho link truy cap truc tiep PXK (vd "/PMH-000001/") CANG SOM CANG TOT, truoc ca khi React mount -
@@ -42,6 +43,7 @@ createRoot(document.getElementById("root")!).render(
               <App />
               <BanMoiBanner />
               <CuaSoThongTin />
+              <HopXacNhanGoc />
             </NgonNguGate>
           </ErrorBoundary>
         </ToastProvider>

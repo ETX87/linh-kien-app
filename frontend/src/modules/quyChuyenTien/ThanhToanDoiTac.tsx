@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { nhapChu } from "../../components/ui/XacNhan";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../../api/client";
 import { Btn } from "../../components/ui/Btn";
@@ -248,8 +249,8 @@ export function ThanhToanDoiTacTab() {
                           variant="ghost"
                           size="sm"
                           disabled={huy.isPending}
-                          onClick={() => {
-                            const lyDo = window.prompt(t("Lý do hủy khoản thanh toán này?"));
+                          onClick={async () => {
+                            const lyDo = (await nhapChu(t("Lý do hủy khoản thanh toán này?")));
                             if (lyDo?.trim()) huy.mutate({ id: r.id, lyDo: lyDo.trim() });
                           }}
                         >

@@ -1217,3 +1217,11 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   25 dòng mô tả xám đầu trang thành nút "i" cạnh tiêu đề (bấm xem).
 - Kiểm thử: typecheck + build; local 1440px: Trang chủ 2 hàng thẻ 7 ô, nhãn ≤ 2 dòng; Quỹ 3 thẻ trắng; Vi phạm nút "i" mở đúng nội dung, bảng lên sát đầu trang.
 
+- **Đã lên bản thật** 09/12/2026 23:46 · v1.611 · commit `387db88`; `npm run deploy` (Version ID ec4eae81). Không có migration.
+
+## 09/12/2026 — v1.612: Phương án rà soát giao diện — đợt 5 (hộp xác nhận + ô chọn kiểu Apple)
+
+- Yêu cầu (nguyên văn): "Làm cả 6 đợt" (tiếp).
+- Đã làm: thay 31 hộp xác nhận + 5 hộp hỏi lý do của trình duyệt bằng hộp dùng chung kiểu Apple (cả giao diện cũ); ô chọn `<select>` giao diện mới một kiểu iOS.
+- Kiểm thử: typecheck + build; local: Cài đặt › Loại đề xuất bấm ✕ → hộp "Xác nhận" kiểu Apple, nút Đồng ý đỏ, bấm Huỷ đóng, không xoá; ô chọn nền xám mũi tên mảnh.
+

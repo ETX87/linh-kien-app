@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { nhapChu, xacNhan } from "../../components/ui/XacNhan";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Btn } from "../../components/ui/Btn";
@@ -167,8 +168,8 @@ export function TienNgoaiTab({ ten }: { ten: (e: string | null | undefined) => s
     {
       key: "huy", header: "", mobileHint: "actions",
       render: (r) => r.trang_thai === "Da ghi" ? (
-        <Btn size="sm" variant="ghost" disabled={huy.isPending} onClick={() => {
-          const lyDo = window.prompt(t("Hủy khoản {a} của {b}? Số tiền bị trừ lại khỏi quỹ (quỹ phải còn đủ). Lý do hủy (bắt buộc):", { a: fmtVND(r.so_tien), b: ten(r.email) }))?.trim();
+        <Btn size="sm" variant="ghost" disabled={huy.isPending} onClick={async () => {
+          const lyDo = (await nhapChu(t("Hủy khoản {a} của {b}? Số tiền bị trừ lại khỏi quỹ (quỹ phải còn đủ). Lý do hủy (bắt buộc):", { a: fmtVND(r.so_tien), b: ten(r.email) })))?.trim();
           if (lyDo) huy.mutate({ id: r.id, lyDo });
         }}>{t("Hủy")}</Btn>
       ) : null,
@@ -264,8 +265,8 @@ function ThemThuCongModal({ danhBa, onClose, onDone }: { danhBa: KtvDanhBa[]; on
       footer={
         <div className="flex justify-end gap-2">
           <Btn variant="ghost" onClick={onClose}>{t("Đóng")}</Btn>
-          <Btn disabled={!duoc} loading={ghi.isPending} onClick={() => {
-            if (window.confirm(t("Ghi {a} vào quỹ của {b}?", { a: fmtVND(so ?? 0), b: ktv ? tenKtv(ktv) : "" }))) ghi.mutate();
+          <Btn disabled={!duoc} loading={ghi.isPending} onClick={async () => {
+            if (await xacNhan(t("Ghi {a} vào quỹ của {b}?", { a: fmtVND(so ?? 0), b: ktv ? tenKtv(ktv) : "" }))) ghi.mutate();
           }}>{t("Ghi vào quỹ")}</Btn>
         </div>
       }>
@@ -480,7 +481,7 @@ function DuyetImportModal({ tenFile, dongFile, danhBa, dangTaiDanhBa, onClose, o
 
   async function gui() {
     if (coLoi || !sapGui.length) return;
-    if (!window.confirm(t("Ghi {a} dòng · {b} KTV · tổng {c} vào quỹ? Kiểm tra kỹ — tiền vào quỹ sẽ tự trừ cho phiếu đang chờ chuyển tiền.", { a: sapGui.length, b: soKtv, c: fmtVND(tongTien) }))) return;
+    if (!await xacNhan(t("Ghi {a} dòng · {b} KTV · tổng {c} vào quỹ? Kiểm tra kỹ — tiền vào quỹ sẽ tự trừ cho phiếu đang chờ chuyển tiền.", { a: sapGui.length, b: soKtv, c: fmtVND(tongTien) }))) return;
     setDangGui(true);
     const goc = loId();
     let xong = 0;

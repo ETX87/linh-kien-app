@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { xacNhan } from "../components/ui/XacNhan";
 import { nhanVaiTroVanPhong } from "../lib/vaiTroVanPhong";
 import { NHOM_LK_LABEL, NHOM_LK_LIST, type NhomLk } from "../lib/nhomLk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -171,8 +172,8 @@ function GanMaKtvModal({ user, onClose, onDone, vanPhong = false }: { user: User
                         variant="ghost"
                         loading={gan.isPending && gan.variables === r.ma_ktv}
                         disabled={gan.isPending || r.email_dang_nhap === user.email}
-                        onClick={() => {
-                          if (r.email_dang_nhap && !window.confirm(`Mã ${r.ma_ktv} đang gắn với ${r.email_dang_nhap}. Đổi sang ${user.email}?\n\nTài khoản cũ sẽ không còn thuộc mã này.`)) return;
+                        onClick={async () => {
+                          if (r.email_dang_nhap && !await xacNhan(`Mã ${r.ma_ktv} đang gắn với ${r.email_dang_nhap}. Đổi sang ${user.email}?\n\nTài khoản cũ sẽ không còn thuộc mã này.`)) return;
                           gan.mutate(r.ma_ktv);
                         }}
                       >
@@ -648,8 +649,8 @@ function EditUserModal({ user, onClose, onSaved }: { user: UserRow; onClose: () 
               variant="ghost"
               size="sm"
               loading={dangXuatMoiThietBi.isPending}
-              onClick={() => {
-                if (window.confirm(`Đăng xuất ${user.email} trên MỌI thiết bị?`)) dangXuatMoiThietBi.mutate();
+              onClick={async () => {
+                if (await xacNhan(`Đăng xuất ${user.email} trên MỌI thiết bị?`)) dangXuatMoiThietBi.mutate();
               }}
             >
               Đăng xuất mọi thiết bị
@@ -742,8 +743,8 @@ function MaNhanHangVanPhongModal({ user, khuVucRows, onClose, onDone }: { user: 
                   variant="ghost"
                   loading={go.isPending && go.variables === ma}
                   disabled={go.isPending}
-                  onClick={() => {
-                    if (window.confirm(`Gỡ mã ${ma} khỏi ${user.email}?\n\nSau khi gỡ, TN/GS không đặt hộ cho người này được nữa. Mã vẫn còn trong danh bạ KTV.`)) go.mutate(ma);
+                  onClick={async () => {
+                    if (await xacNhan(`Gỡ mã ${ma} khỏi ${user.email}?\n\nSau khi gỡ, TN/GS không đặt hộ cho người này được nữa. Mã vẫn còn trong danh bạ KTV.`)) go.mutate(ma);
                   }}
                 >
                   Gỡ mã
@@ -911,9 +912,9 @@ function VanPhongTab() {
           </button>
           <button
             className="text-[var(--violet-600)] hover:underline text-xs"
-            onClick={() => {
+            onClick={async () => {
               if (
-                window.confirm(
+                await xacNhan(
                   `Chuyển tài khoản "${u.email}" sang nhóm KTV hiện trường?\n\nSẽ tắt toàn bộ cờ văn phòng (Kho/Kế toán/TN/TP DVBH/View) và bật cờ KTV DVBH. Bước tiếp theo: chọn mã KTV của người này để gắn Gmail (chưa có mã thì tạo ở thẻ "KTV hiện trường").`,
                 )
               ) {
@@ -1196,8 +1197,8 @@ function GmailPhuSection({ row, onChanged }: { row: KtvLienHeRow; onChanged: () 
                 className="focus-ring text-[var(--ink-400)] hover:text-[var(--color-danger)]"
                 title="Gỡ Gmail phụ"
                 disabled={go.isPending}
-                onClick={() => {
-                  if (confirm(`Gỡ Gmail phụ ${e}?`)) go.mutate(e);
+                onClick={async () => {
+                  if (await xacNhan(`Gỡ Gmail phụ ${e}?`)) go.mutate(e);
                 }}
               >
                 ✕
@@ -1624,9 +1625,9 @@ export function KtvTab({ mode = "admin", initialSearch }: { mode?: KtvTabMode; i
               {mode === "admin" && (
                 <ToggleSwitch
                   checked={maBat}
-                  onChange={() => {
+                  onChange={async () => {
                     if (batTat.isPending) return;
-                    if (maBat && !window.confirm(`Tắt mã ${r.ma_ktv} (${r.ten_hien_thi ?? r.ma_ktv})?
+                    if (maBat && !await xacNhan(`Tắt mã ${r.ma_ktv} (${r.ten_hien_thi ?? r.ma_ktv})?
 
 Mã này chưa gắn tài khoản nào — chỉ đánh dấu ngừng dùng, dữ liệu cũ (tồn kho, đơn) giữ nguyên.`)) return;
                     batTat.mutate({ ma: r.ma_ktv, bat: !maBat });
@@ -1645,9 +1646,9 @@ Mã này chưa gắn tài khoản nào — chỉ đánh dấu ngừng dùng, d�
             {mode === "admin" && (
               <ToggleSwitch
                 checked={bat}
-                onChange={() => {
+                onChange={async () => {
                   if (batTat.isPending) return;
-                  if (bat && !window.confirm(`Tắt mã ${r.ma_ktv} (${r.ten_hien_thi ?? r.email_dang_nhap})?
+                  if (bat && !await xacNhan(`Tắt mã ${r.ma_ktv} (${r.ten_hien_thi ?? r.email_dang_nhap})?
 
 Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
                     r.ma_cung_gmail
@@ -1791,9 +1792,9 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
           {mode === "admin" && r.email_dang_nhap && (
             <button
               className="text-[var(--violet-600)] hover:underline text-xs"
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  window.confirm(
+                  await xacNhan(
                     `Chuyển tài khoản "${r.email_dang_nhap}" sang nhóm Nhân viên văn phòng?\n\nSẽ tắt cờ KTV DVBH/Vệ tinh . Mã KTV "${r.ma_ktv}": nếu có Mã MISA hoặc đã có đơn thì GIỮ liên kết (đơn không mất Mã MISA, mã hiện nhãn "VP: …" ở thẻ này); nếu chưa dùng thì huỷ liên kết và tự tắt mã (bật lại được ở cột Tài khoản). Bạn cần chọn vai trò văn phòng cụ thể (Kho/Kế toán/TN/...) ngay sau đó.`,
                   )
                 ) {
@@ -1807,8 +1808,8 @@ Mã này sẽ không hiện trong danh sách chọn người nhận hàng. ${
           {mode === "admin" && (
             <button
               className="text-[var(--coral-500)] hover:underline text-xs"
-              onClick={() => {
-                if (window.confirm(`Xoá KTV "${r.ma_ktv}" (${r.ten_hien_thi ?? "chưa đặt tên"})?\n\nĐơn hàng cũ của người này sẽ KHÔNG bị xoá, nhưng sẽ mất liên kết danh bạ (mã KTV/khu vực/tên hiển thị) - có thể gây khó tra cứu sau này.`)) {
+              onClick={async () => {
+                if (await xacNhan(`Xoá KTV "${r.ma_ktv}" (${r.ten_hien_thi ?? "chưa đặt tên"})?\n\nĐơn hàng cũ của người này sẽ KHÔNG bị xoá, nhưng sẽ mất liên kết danh bạ (mã KTV/khu vực/tên hiển thị) - có thể gây khó tra cứu sau này.`)) {
                   remove.mutate(r.ma_ktv);
                 }
               }}
@@ -2457,9 +2458,9 @@ function EtxNhanSuTab() {
     }
   }
 
-  const xacNhanTao = (r: EtxNhanSuRow) => {
+  const xacNhanTao = async (r: EtxNhanSuRow) => {
     if (
-      window.confirm(
+      await xacNhan(
         `Tạo tài khoản đặt hàng cho ${r.ho_ten} (${r.ma_nhan_su})?
 
 ` +

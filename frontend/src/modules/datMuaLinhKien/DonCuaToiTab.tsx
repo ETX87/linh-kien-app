@@ -1,4 +1,5 @@
 import { ViPhamBanner } from "../viPham/ViPhamUi";
+import { nhapChu, xacNhan } from "../../components/ui/XacNhan";
 import { KhungHangLoat, useGdMoi } from "../../gd/oDich";
 import { useState, useEffect, useMemo, useRef, Fragment, lazy, Suspense } from "react";
 // Lazy: PhieuXuatKhoTab da import DonHangDetailModal tu file nay - tranh vong import tinh (2026-10-02).
@@ -1259,8 +1260,8 @@ export function DonHangDetailModal({
                     variant="subtle"
                     loading={vaoPhieuMutation.isPending}
                     disabled={vaoPhieuMutation.isPending}
-                    onClick={() => {
-                      if (window.confirm(t("Đưa đơn {id} vào phiếu đang tạo của người nhận hàng (không có thì tạo phiếu mới) để KTV chuyển tiền?", { id: d.id }))) {
+                    onClick={async () => {
+                      if (await xacNhan(t("Đưa đơn {id} vào phiếu đang tạo của người nhận hàng (không có thì tạo phiếu mới) để KTV chuyển tiền?", { id: d.id }))) {
                         vaoPhieuMutation.mutate();
                       }
                     }}
@@ -1279,11 +1280,11 @@ export function DonHangDetailModal({
                     variant="ghost"
                     loading={thanhToanSauMutation.isPending}
                     disabled={thanhToanSauMutation.isPending}
-                    onClick={() => {
-                      const gc = window.prompt(
+                    onClick={async () => {
+                      const gc = (await nhapChu(
                         t("Cho phép đơn {id} thanh toán sau?\n\nKho đủ hàng → đơn được duyệt và vào phiếu xuất; thiếu hàng → đơn chuyển \"Chờ hàng\" cho Kho xử lý. Tiền vẫn chuyển ở phiếu xuất như đơn bình thường — phiếu không gửi Kế toán được khi chưa chuyển đủ tiền.\n\nGhi chú (không bắt buộc):", { id: d.id }),
                         "",
-                      );
+                      ));
                       if (gc !== null) thanhToanSauMutation.mutate(gc.trim());
                     }}
                   >
@@ -1311,8 +1312,8 @@ export function DonHangDetailModal({
                       variant="subtle"
                       loading={traBangQuyMutation.isPending}
                       disabled={traBangQuyMutation.isPending}
-                      onClick={() => {
-                        if (window.confirm(t("Xác nhận đơn {id} đã thanh toán bằng quỹ dư?\n\nQuỹ của KTV giảm {tien}.", { id: d.id, tien: fmtVND(d.tra_bang_quy!.can_tra) }))) {
+                      onClick={async () => {
+                        if (await xacNhan(t("Xác nhận đơn {id} đã thanh toán bằng quỹ dư?\n\nQuỹ của KTV giảm {tien}.", { id: d.id, tien: fmtVND(d.tra_bang_quy!.can_tra) }))) {
                           traBangQuyMutation.mutate();
                         }
                       }}
@@ -1709,7 +1710,7 @@ export function DonHangDetailModal({
                       {canTacNghiep && !["TN tu choi", "Tu choi", "Da huy"].includes(d.trang_thai ?? "") ? (
                         <ToggleSwitch
                           checked={!!d.dac_thu}
-                          onChange={() => {
+                          onChange={async () => {
                             if (dacThuMutation.isPending) return;
                             const bat = !d.dac_thu;
                             const canhBao = !bat
@@ -1719,7 +1720,7 @@ export function DonHangDetailModal({
                               : d.trang_thai === "Cho TN duyet" && !boQuaTbpDacThu(d.loai_de_xuat ?? "")
                                 ? t("Bật đặc thù: đơn chuyển về Chờ TBP xác nhận. Tiếp tục?")
                                 : t("Bật đặc thù cho đơn này?");
-                            if (window.confirm(canhBao)) dacThuMutation.mutate(bat);
+                            if (await xacNhan(canhBao)) dacThuMutation.mutate(bat);
                           }}
                         />
                       ) : null}

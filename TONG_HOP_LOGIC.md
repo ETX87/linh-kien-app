@@ -257,6 +257,9 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 - v1.611 (đợt 3 + 4): thẻ số (KPI) một kiểu ở giao diện mới — thẻ trắng phẳng, màu chỉ ở icon tròn nhỏ, số 21px, nhãn ≤ 2 dòng, lưới tự xuống hàng
   (CSS `.kpi-card` trong `gd/apple-man.css`, áp cho mọi StatCard); dòng mô tả / giải thích đầu trang (`MoTa` trong `gd/oDich.tsx`) thành nút "i" cạnh tiêu đề,
   bấm xem nội dung (25 màn). Giao diện cũ giữ nguyên (thẻ màu pastel + dòng mô tả tại chỗ).
+- v1.612 (đợt 5): không còn hộp của trình duyệt — mọi xác nhận dùng `xacNhan()` (Promise<boolean>), mọi hỏi lý do dùng `nhapChu()` (Promise<string|null>)
+  ở `components/ui/XacNhan.tsx`, hộp kiểu Apple (phủ mờ, hộp bo 20, Huỷ + Đồng ý; câu xoá / gỡ / huỷ / tắt / đăng xuất / rút lại / từ chối → nút đỏ; điện thoại = tấm đáy),
+  áp CẢ giao diện cũ lẫn mới. Ô chọn `<select>` ở giao diện mới: nền xám không viền, mũi tên mảnh, focus vòng xanh.
 
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { xacNhan } from "../../components/ui/XacNhan";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { anhVuaGioiHan } from "../../lib/imageCompress";
@@ -302,8 +303,8 @@ export function RutLaiBangChungButton({ pxkId, onDone, addToast }: { pxkId: stri
     <Btn
       size="sm"
       variant="ghost"
-      onClick={() => {
-        if (window.confirm(t("Rút lại xác nhận \"Đã chuyển\" để sửa / hủy ảnh bằng chứng? Phiếu về \"Chờ KTV chuyển\" cho tới khi bấm \"Đã chuyển\" lại."))) rutLai.mutate();
+      onClick={async () => {
+        if (await xacNhan(t("Rút lại xác nhận \"Đã chuyển\" để sửa / hủy ảnh bằng chứng? Phiếu về \"Chờ KTV chuyển\" cho tới khi bấm \"Đã chuyển\" lại."))) rutLai.mutate();
       }}
       loading={rutLai.isPending}
       title={t("Up nhầm ảnh — rút lại để sửa / hủy ảnh bằng chứng (trước khi Kế toán duyệt)")}

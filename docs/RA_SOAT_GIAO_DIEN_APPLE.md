@@ -199,3 +199,6 @@ A (số đếm) · B (tiêu đề) · K (nút vuông) · C (lọc nhanh vào c�
 ### 12.7 Đã làm v1.611 — đợt 3 + 4
 D (thẻ số một kiểu, lưới tự xuống hàng) · E (25 dòng mô tả → nút "i" cạnh tiêu đề).
 
+### 12.8 Đã làm v1.612 — đợt 5
+F (ô chọn một kiểu iOS) · G (31 confirm + 5 prompt → hộp dùng chung `xacNhan` / `nhapChu`).
+

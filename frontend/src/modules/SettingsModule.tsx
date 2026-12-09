@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { xacNhan } from "../components/ui/XacNhan";
 import { LenDay, MoTa } from "../gd/oDich";
 import { useLocClient } from "../lib/useLocClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -243,8 +244,8 @@ function LoaiChietKhauTab() {
           variant="ghost"
           loading={tinhLaiTien.isPending}
           disabled={tinhLaiTien.isPending}
-          onClick={() => {
-            if (window.confirm("Tính lại tiền cần chuyển cho MỌI phiếu xuất kho đang tạo? Phiếu nào lệch số sẽ bị đặt lại chuyển tiền về \"Chờ KTV chuyển\" (xoá bằng chứng đã nộp).")) tinhLaiTien.mutate();
+          onClick={async () => {
+            if (await xacNhan("Tính lại tiền cần chuyển cho MỌI phiếu xuất kho đang tạo? Phiếu nào lệch số sẽ bị đặt lại chuyển tiền về \"Chờ KTV chuyển\" (xoá bằng chứng đã nộp).")) tinhLaiTien.mutate();
           }}
         >
           Tính lại tiền phiếu đang tạo
@@ -495,8 +496,8 @@ function LoaiDeXuatTab() {
                   type="button"
                   title="Xoá lựa chọn này"
                   className={`w-4 h-4 rounded-full flex items-center justify-center leading-none shrink-0 ${o.bat_tat ? "hover:bg-white/20" : "hover:bg-[var(--coral-100)] hover:text-[var(--coral-600)]"}`}
-                  onClick={() => {
-                    if (window.confirm(`Xoá lựa chọn "${o.ten_option}"? Không thể hoàn tác.`)) deleteOption.mutate(o.id);
+                  onClick={async () => {
+                    if (await xacNhan(`Xoá lựa chọn "${o.ten_option}"? Không thể hoàn tác.`)) deleteOption.mutate(o.id);
                   }}
                 >
                   ✕

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { xacNhan } from "../../components/ui/XacNhan";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Btn } from "../../components/x/Btn";
@@ -118,7 +119,7 @@ export function NutKtDuyetNhanh({ pxk, addToast }: { pxk: PxkDuyetNhanh; addToas
       disabled={dang}
       title={t(MO_TA_DUYET_NHANH.duyet)}
       onClick={async () => {
-        if (!window.confirm(t("Kế toán duyệt nhanh phiếu {id}?\n\n{mt}", { id: pxk.id, mt: t(MO_TA_DUYET_NHANH.duyet) }))) return;
+        if (!await xacNhan(t("Kế toán duyệt nhanh phiếu {id}?\n\n{mt}", { id: pxk.id, mt: t(MO_TA_DUYET_NHANH.duyet) }))) return;
         setDang(true);
         try {
           await duyetNhanhPxk(pxk, "duyet");
@@ -152,7 +153,7 @@ export function ThanhDuyetNhanhPxk({
   const lamMoi = useLamMoi();
   if (chon.length === 0 && !ketQua) return null;
   async function chay(hd: HanhDongDuyetNhanh) {
-    if (!window.confirm(t("{a} cho {n} phiếu đã chọn?\n\n{mt}\n\nPhiếu nào lỗi sẽ bỏ qua và báo lý do.", { a: t(NHAN_DUYET_NHANH[hd]), n: chon.length, mt: t(MO_TA_DUYET_NHANH[hd]) }))) return;
+    if (!await xacNhan(t("{a} cho {n} phiếu đã chọn?\n\n{mt}\n\nPhiếu nào lỗi sẽ bỏ qua và báo lý do.", { a: t(NHAN_DUYET_NHANH[hd]), n: chon.length, mt: t(MO_TA_DUYET_NHANH[hd]) }))) return;
     setKetQua(null);
     setDang({ hd, da: 0 });
     try {

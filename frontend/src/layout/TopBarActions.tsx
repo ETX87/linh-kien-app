@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { xacNhan } from "../components/ui/XacNhan";
 import type { AppUser } from "../auth/AuthContext";
 import { VIEW_AS_ROLES, type ViewAsRole } from "../auth/viewAsRoles";
 import { api } from "../api/client";
@@ -67,7 +68,7 @@ export function TopBarActions({
   // Thu hoi MOI phien dang nhap cua tai khoan nay tren moi may (mat dien thoai, nghi lo tai khoan) - backend tang
   // users.phien_ban_phien (2026-10-08). May nay cung bi dang xuat.
   async function logoutMoiThietBi() {
-    if (!window.confirm(t("Đăng xuất tài khoản này trên MỌI thiết bị (kể cả máy này)?"))) return;
+    if (!(await xacNhan(t("Đăng xuất tài khoản này trên MỌI thiết bị (kể cả máy này)?")))) return;
     await api.post("/auth/dang-xuat-moi-thiet-bi");
     window.location.href = "/";
   }
