@@ -1,4 +1,4 @@
-import { LenDay } from "../../gd/oDich";
+import { LenDay, MoTa } from "../../gd/oDich";
 import { Btn } from "../../components/ui/Btn";
 import { fmtSyncedAt } from "../../lib/publicSheetCache";
 
@@ -18,9 +18,9 @@ export function SheetSyncBar({
 }) {
   return (
     <div className="flex items-center gap-2 flex-wrap mb-3 text-xs text-[var(--ink-500)]">
-      <span>
+      <MoTa>
         Dữ liệu tải trực tiếp từ Google Sheet (không qua máy chủ hệ thống) — cập nhật lần cuối: <b>{fmtSyncedAt(syncedAt)}</b>.
-      </span>
+      </MoTa>
       <LenDay chinh>
       <Btn variant="ghost" size="sm" onClick={onSync} disabled={syncing}>
         {syncing ? "Đang đồng bộ…" : "🔄 Đồng bộ lại"}

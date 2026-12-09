@@ -1208,3 +1208,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   khối "Người nhận hàng" vào cột 2; lọc nhanh Thiếu hàng thành nhóm "LỌC NHANH" cột 2; Vi phạm bỏ 3 ô đếm trùng, số lên mục cột 2.
 - Kiểm thử: typecheck + build; local 1440px: Đơn hàng / Phiếu xuất tiêu đề + nút Cần làm + khối Người nhận hàng ở cột 2; Thiếu hàng nhóm Lọc nhanh; Vi phạm số đỏ trên Chờ giải trình / Tồn CEO.
 
+- **Đã lên bản thật** 09/12/2026 23:39 · v1.610 · commit `28fcd2f`; `npm run deploy` (Version ID 0e58d453). Không có migration.
+
+## 09/12/2026 — v1.611: Phương án rà soát giao diện — đợt 3 (thẻ số một kiểu) + đợt 4 (dòng mô tả thành nút "i")
+
+- Yêu cầu (nguyên văn): "Làm cả 6 đợt" (tiếp).
+- Đã làm: thẻ số mọi màn (Trang chủ, Quỹ, Công nợ…) một kiểu thẻ trắng + icon màu nhỏ, lưới tự xuống hàng (Trang chủ hết cảnh chữ xuống dòng từng chữ);
+  25 dòng mô tả xám đầu trang thành nút "i" cạnh tiêu đề (bấm xem).
+- Kiểm thử: typecheck + build; local 1440px: Trang chủ 2 hàng thẻ 7 ô, nhãn ≤ 2 dòng; Quỹ 3 thẻ trắng; Vi phạm nút "i" mở đúng nội dung, bảng lên sát đầu trang.
+

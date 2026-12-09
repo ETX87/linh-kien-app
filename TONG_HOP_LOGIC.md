@@ -254,6 +254,9 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 - v1.610 (đợt 1 + 2 của phương án rà soát): số đếm dùng chung `components/ui/SoDem.tsx` (cả nút "Cần làm", chip loại đơn Phiếu xuất, tab Vi phạm);
   mọi màn tiêu đề = tên màn, "Cần làm n" là nút viên cạnh tiêu đề; lọc nhanh giữa trang chuyển vào cột 2: khối "Người nhận hàng" (Đơn hàng / Phiếu xuất / Hàng trả)
   và nhóm "LỌC NHANH" Mã LK / Kho đủ hàng / EO báo về (Thiếu hàng); Vi phạm bỏ 3 ô đếm trùng (số đã nằm trên mục cột 2).
+- v1.611 (đợt 3 + 4): thẻ số (KPI) một kiểu ở giao diện mới — thẻ trắng phẳng, màu chỉ ở icon tròn nhỏ, số 21px, nhãn ≤ 2 dòng, lưới tự xuống hàng
+  (CSS `.kpi-card` trong `gd/apple-man.css`, áp cho mọi StatCard); dòng mô tả / giải thích đầu trang (`MoTa` trong `gd/oDich.tsx`) thành nút "i" cạnh tiêu đề,
+  bấm xem nội dung (25 màn). Giao diện cũ giữ nguyên (thẻ màu pastel + dòng mô tả tại chỗ).
 
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 

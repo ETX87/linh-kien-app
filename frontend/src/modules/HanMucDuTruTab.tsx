@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Tabs } from "../components/ui/Tabs";
-import { LenDay, LenTren } from "../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../gd/oDich";
 import { useLocClient, type CotLoc } from "../lib/useLocClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
@@ -137,10 +137,10 @@ export function HanMucDuTruTab() {
 
   return (
     <div className="space-y-3">
-      <div className="text-[12px] text-[var(--color-text-secondary)]">
+      <MoTa className="text-[12px] text-[var(--color-text-secondary)]">
         {t("Hạn mức theo ID Misa — tự áp vào cột \"Hạn mức dự phòng\" / \"Hạn mức dự phòng hiện tại\" của mọi KTV có cùng Mã MISA. Dòng tắt = KTV không có hạn mức dự phòng.")}
         {data?.moc_tinh_du_phong && <> {t("Mốc tính dự phòng phát sinh: {a}", { a: fmtDateTime(data.moc_tinh_du_phong) })}.</>}
-      </div>
+      </MoTa>
       {/* Giao dien moi (v1.604): nhom loc trang thai = Tabs (cap 2 -> tab chu thanh tren), tim + tai -> thanh tren, Import / Them -> thanh day. */}
       <Tabs
         tabs={[

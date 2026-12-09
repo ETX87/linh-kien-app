@@ -16,7 +16,7 @@ import { StatusBadge } from "./datMuaLinhKien/SharedUi";
 import { DON_HANG_TRANG_THAI_TONE_ALL, DON_CUA_TOI_TRANG_THAI_OPTIONS_ALL } from "./datMuaLinhKien/constants";
 import { t } from "../i18n";
 import { Tabs } from "../components/ui/Tabs";
-import { LenDay, LenTren } from "../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../gd/oDich";
 import { useLocClient, type CotLoc } from "../lib/useLocClient";
 
 const DonHangDetailModal = lazy(() => import("./datMuaLinhKien/DonCuaToiTab").then((m) => ({ default: m.DonHangDetailModal })));
@@ -119,9 +119,9 @@ export function DoiTacCongNoTab() {
 
   return (
     <div className="space-y-3">
-      <div className="text-[12px] text-[var(--color-text-secondary)]">
+      <MoTa className="text-[12px] text-[var(--color-text-secondary)]">
         {t("Đối tác cho đơn \"MUA HÀNG CÔNG NỢ ĐỐI TÁC\" — giá niêm yết, không cần chuyển khoản. Công nợ hiện tại = Ban đầu + Đã ghi nợ (phiếu Kế toán đã chốt) + Đơn đang chờ − Đã thanh toán; vượt mốc tối đa thì đơn chờ Giám sát duyệt. KTV có Mã MISA trùng đối tác được tự đặt cho chính mình.")}
-      </div>
+      </MoTa>
       {/* Giao dien moi (v1.604): nhom trang thai = Tabs (tab chu thanh tren), tim + tai -> thanh tren, Them -> thanh day. */}
       <Tabs
         tabs={[

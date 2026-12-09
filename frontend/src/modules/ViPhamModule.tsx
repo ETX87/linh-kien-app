@@ -16,7 +16,7 @@ import {
   PHAN_LOAI_LOI,
 } from "./viPham/ViPhamUi";
 import { t } from "../i18n";
-import { LenDay, LenTren } from "../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../gd/oDich";
 import { useLocClient } from "../lib/useLocClient";
 
 // "Quá hạn & vi phạm" (v1.517; v1.518 nguoi phu trach cu the, ly do, bao khong dung, tong hop). Backend lib/viPham.ts + routes/viPham.ts.
@@ -187,10 +187,10 @@ ${m.dienBien}`}>{m.viec}</span>;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <p className="text-sm text-[var(--color-text-secondary)] max-w-3xl">
+        <MoTa className="text-sm text-[var(--color-text-secondary)] max-w-3xl">
           {t("Mỗi bước có hạn xử lý (SLA). Quá hạn → người phụ trách giải trình; hết hạn giải trình mà chưa giải trình → hệ thống chuyển sang Tồn CEO (gửi đối tác qua API).")}
           {buoc.data?.lan_quet && ` ${t("Lần quét gần nhất: {a}", { a: ngayGio(buoc.data.lan_quet) })}.`}
-        </p>
+        </MoTa>
       </div>
       <Tabs tabs={tabs} active={tab} onChange={doiTab} />
       {tab === "cau_hinh" ? (

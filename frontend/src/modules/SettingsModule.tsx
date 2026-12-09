@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LenDay } from "../gd/oDich";
+import { LenDay, MoTa } from "../gd/oDich";
 import { useLocClient } from "../lib/useLocClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api/client";
@@ -112,7 +112,7 @@ function LyDoChamTab() {
   ]);
   return (
     <div className="space-y-3">
-      <div className="text-xs text-[var(--ink-500)]">Danh sách lý do dùng ở nút "Chờ hàng"/"Từ chối" khi TN xử lý đơn hàng.</div>
+      <MoTa className="text-xs text-[var(--ink-500)]">Danh sách lý do dùng ở nút "Chờ hàng"/"Từ chối" khi TN xử lý đơn hàng.</MoTa>
       <LenDay chinh><Btn size="sm" onClick={() => openEdit("new")}>+ Thêm lý do</Btn></LenDay>
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
@@ -229,10 +229,10 @@ function LoaiChietKhauTab() {
   ]);
   return (
     <div className="space-y-3">
-      <div className="text-xs text-[var(--ink-500)]">
+      <MoTa className="text-xs text-[var(--ink-500)]">
         Loại chiết khấu được hưởng của từng đơn. Hệ thống tự gán khi tạo phiếu xuất kho (cả phiếu hưởng chung theo tổng các dòng) và
         tự tính lại khi thêm/bớt đơn trong phiếu; TN chọn lại được nếu sai. Chỉ là nhãn phân loại — không đổi số tiền cần chuyển.
-      </div>
+      </MoTa>
       <div className="flex flex-wrap gap-2">
         <LenDay chinh><Btn size="sm" onClick={() => openEdit("new")}>+ Thêm loại chiết khấu</Btn></LenDay>
         <Btn size="sm" variant="ghost" loading={ganLai.isPending} disabled={ganLai.isPending} onClick={() => ganLai.mutate()}>
@@ -387,7 +387,7 @@ function LoaiDeXuatTab() {
 
   return (
     <div className="space-y-4">
-      <div className="text-xs text-[var(--ink-500)]">Danh sách "Loại đề xuất" khi tạo đơn hàng (theo từng nhóm, lọc theo vai trò người tạo).</div>
+      <MoTa className="text-xs text-[var(--ink-500)]">Danh sách "Loại đề xuất" khi tạo đơn hàng (theo từng nhóm, lọc theo vai trò người tạo).</MoTa>
       <MisaKhoSettings />
       {newNhom ? (
         <div className="border border-[var(--line)] rounded-xl p-3 space-y-2">
@@ -840,9 +840,9 @@ function GoogleDriveTab() {
   return (
     <div className="max-w-md space-y-4">
       <div>
-        <div className="text-xs text-[var(--ink-500)] mb-3">
+        <MoTa className="text-xs text-[var(--ink-500)] mb-3">
           Uỷ quyền 1 tài khoản Google thật để upload ảnh trong hệ: "ảnh minh hoạ linh kiện" (Bảng giá), ảnh trả hàng (Đặt mua linh kiện › Trả hàng), và ảnh biên bản/bằng chứng chuyển tiền (Phiếu xuất kho). Chưa kết nối thì các thao tác upload ảnh này sẽ báo lỗi.
-        </div>
+        </MoTa>
         <div className="border border-[var(--line)] rounded-xl bg-[var(--surface)] p-4">
           {isLoading ? (
             <div className="text-sm text-[var(--ink-400)]">Đang tải…</div>
@@ -974,11 +974,11 @@ function DongBoDvbhTab() {
 
   return (
     <div className="max-w-md space-y-4">
-      <div className="text-xs text-[var(--ink-500)]">
+      <MoTa className="text-xs text-[var(--ink-500)]">
         Đẩy danh bạ KTV/danh mục linh kiện/Khu vực mới nhất sang hệ DVBH gốc và Worker "Sửa chữa bảo
         hành" (ghi đè - hệ này là nguồn dữ liệu chính từ sau khi tách hệ). Tự động chạy mỗi giờ, hoặc
         bấm "Đồng bộ ngay" để đẩy ngay lập tức khi cần gấp.
-      </div>
+      </MoTa>
       <div className="border border-[var(--line)] rounded-xl bg-[var(--surface)] p-4">
         {isLoading ? (
           <div className="text-sm text-[var(--ink-400)]">Đang tải…</div>
@@ -1045,11 +1045,11 @@ function DongBoGia88Tab() {
 
   return (
     <div className="max-w-md space-y-4">
-      <div className="text-xs text-[var(--ink-500)]">
+      <MoTa className="text-xs text-[var(--ink-500)]">
         Kéo bảng giá linh kiện mới nhất từ đối tác "gia88" về danh mục (Giá NY/KTV/dự phòng/EU, nhãn
         hàng, thiết bị, cấm bán...) — nguồn chính từ 2026-09-12, các trường đồng bộ chuyển "chỉ xem"
         trong Bảng giá. Tự động chạy 1 lần/đêm lúc 0h, hoặc bấm "Đồng bộ ngay" khi cần gấp.
-      </div>
+      </MoTa>
       <div className="border border-[var(--line)] rounded-xl bg-[var(--surface)] p-4">
         {isLoading ? (
           <div className="text-sm text-[var(--ink-400)]">Đang tải…</div>

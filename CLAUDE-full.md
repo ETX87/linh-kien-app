@@ -2026,3 +2026,12 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Đợt 2: `NguoiNhanSide` khi `useGdMoi()` → `LenCot2` khối `.gdm-nnh` (tìm + danh sách + SoDem, Ctrl + bấm chọn nhiều), `DonCuaToiTab` / `PhieuXuatKhoTab` cờ `gdMoiNnh`
   (luôn hiện ở cột 2, ẩn nút "» Người nhận"). `ThieuLkTab` cờ `gdMoiLoc`: nhóm "Lọc nhanh" (`.gdm-c2it` + SoDem) trong cột 2. Giao diện cũ / điện thoại giữ như trước.
 
+## Phương án rà soát — đợt 3 + 4 (09/12/2026) — v1.611
+
+- Đợt 3 (thẻ số): chỉ CSS `html.gd-moi .kpi-card` (cuối `gd/apple-man.css`) — nền trắng, bo 16, bóng mềm, `.kpi-icon` 28px, nhãn clamp 2 dòng 12.5px xám;
+  hàng chứa thẻ (`:has(> .kpi-card)`) thành grid `auto-fill minmax(168px,1fr)`. Lưu ý: quyết định 2026-10-15 "giữ nền pastel" là của giao diện CŨ — giao diện cũ không đổi.
+- Đợt 4 (dòng mô tả): `MoTa({children, className})` trong `gd/oDich.tsx` + ô đích `mota` (span `.gdm-mota-o` ngay sau `<h1 class="gdm-ttl">` ở `KhungApple`);
+  nút `.gdm-mota` "i" mở `DropdownPortal` `.gdm-mota-tam`. Áp ở: TrangChuTab, SheetSyncBar, ThayTheTab, ComboTab, CongNo0dTab, HanMucDuTruTab, DoiTacCongNoTab, QuyChuyenTienModule (KH lẻ, Quỹ KH),
+  NopTienQuy, PhieuHoanTien, TienNgoai, ThanhToanDoiTac, BaoCaoTocDoXuLyModule, ViPhamModule, SettingsModule (6 tab), UsersModule (3), BcKpisThangModule.
+  Giữ tại chỗ: phần giới thiệu trang Luồng (là nội dung chính), dòng số liệu ("10 khoản · Thực nhận…", "Cập nhật lần cuối…").
+

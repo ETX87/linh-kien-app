@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { LenDay, LenTren } from "../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../gd/oDich";
 import { useLocClient } from "../lib/useLocClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, buildQuery } from "../api/client";
@@ -635,9 +635,9 @@ export function BcKpisThangModule() {
       )}
 
       {!banDangXem && !dangChay && (
-        <div className="text-sm text-[var(--ink-500)] px-2">
+        <MoTa className="text-sm text-[var(--ink-500)] px-2">
           Chọn tháng rồi bấm <b>Mở báo cáo</b> / <b>Tạo báo cáo</b>. Lần đầu mở 1 tháng, hệ thống tính và lưu lại; các lần sau mở đúng bản đã lưu (không tự tính lại). Muốn cập nhật số thì bấm <b>Tính lại</b>.
-        </div>
+        </MoTa>
       )}
 
       {danhSach.data && danhSach.data.items.length > 0 && <DanhSachBanChup items={danhSach.data.items} thangHienTai={thangHienTai} onChon={xemThang} />}

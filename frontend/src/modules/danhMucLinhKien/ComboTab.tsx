@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Btn } from "../../components/ui/Btn";
-import { LenDay, LenTren } from "../../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../../gd/oDich";
 import { useLocClient } from "../../lib/useLocClient";
 import { Modal } from "../../components/ui/Modal";
 import { ToggleSwitch } from "../../components/ui/ToggleSwitch";
@@ -94,10 +94,10 @@ export function ComboTab() {
           </LenDay>
         )}
       </div>
-      <div className="text-[12px] text-[var(--color-text-secondary)] mb-2">
+      <MoTa className="text-[12px] text-[var(--color-text-secondary)] mb-2">
         Khi tạo đơn, chọn combo như 1 linh kiện — hệ thống tự tách thành từng đơn linh kiện thành phần (giá, chiết khấu, công nợ tính
         theo từng linh kiện). Combo chỉ hiện ở ô chọn khi đang bật và mọi linh kiện thành phần đang bật.
-      </div>
+      </MoTa>
       {locCb.thanh}
       <div className="overflow-x-auto rounded-[var(--radius-btn)] border border-[var(--color-border)]">
         <table className="tbl w-full border-collapse">

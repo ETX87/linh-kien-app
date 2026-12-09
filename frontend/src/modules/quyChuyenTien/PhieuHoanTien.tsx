@@ -13,7 +13,7 @@ import { describeApiError } from "../datMuaLinhKien/helpers";
 import { t, dichSau } from "../../i18n";
 import { useLocServer } from "../../lib/useLocServer";
 import { Tabs } from "../../components/ui/Tabs";
-import { LenDay, LenTren } from "../../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../../gd/oDich";
 import { ChonNhieu } from "../datMuaLinhKien/SharedUi";
 
 // PHIẾU HOÀN TIỀN QUỸ (chot 2026-10-19, backend lib/phieuHoanTien.ts, migration 0090) - "KT tạo phiếu hoàn tiền => tiền tạm giữ khỏi
@@ -147,9 +147,9 @@ export function HoanTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, onTao }: {
   ];
   return (
     <div className="space-y-3">
-      <div className="text-[13px] text-[var(--color-text-secondary)]">
+      <MoTa className="text-[13px] text-[var(--color-text-secondary)]">
         {t("Kế toán tạo phiếu hoàn tiền từ quỹ dư → tiền tạm giữ khỏi quỹ → KTV xác nhận đã nhận thì trừ hẳn; KTV từ chối thì Kế toán xác nhận hủy (tiền về lại quỹ) hoặc đẩy lại cho KTV.")}
-      </div>
+      </MoTa>
       {/* Giao dien moi (v1.604): nhom trang thai = Tabs (tab chu thanh tren), loc nguoi (chon nhieu) -> thanh tren, nut tao -> thanh day. */}
       <Tabs tabs={LOC.map((l) => ({ key: l.v, label: t(l.label), count: data?.dem?.[l.v] ?? 0 }))} active={loc} onChange={(k) => { setLoc(k as typeof loc); setPage(1); }} />
       <div className="flex flex-wrap items-center gap-2">

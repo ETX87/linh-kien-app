@@ -1,4 +1,5 @@
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { MoTa } from "../../gd/oDich";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatCard } from "../../components/x/StatCard";
 import { Pagination } from "../../components/x/Misc";
@@ -508,7 +509,7 @@ export function TrangChuTab({
     <div className="mt-4 space-y-4">
       <div>
         <h2 className="font-display text-base font-bold text-[var(--ink-900)]">{t("Đang chờ hôm nay")}</h2>
-        <div className="hidden sm:block text-xs text-[var(--ink-500)] mt-0.5">{t("Số liệu tồn đọng đúng theo vai trò của bạn — bấm vào ô số để nhảy thẳng tới danh sách xử lý.")}</div>
+        <MoTa className="hidden sm:block text-xs text-[var(--ink-500)] mt-0.5">{t("Số liệu tồn đọng đúng theo vai trò của bạn — bấm vào ô số để nhảy thẳng tới danh sách xử lý.")}</MoTa>
       </div>
 
       {/* Tong dat Mua + TRỪ CÔNG NỢ hom nay cua KTV + tien uoc tinh can chuyen + muc chiet khau (2026-09-28).

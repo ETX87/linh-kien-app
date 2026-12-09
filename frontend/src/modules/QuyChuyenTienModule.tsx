@@ -14,7 +14,7 @@ import { StatCard } from "../components/x/StatCard";
 import { Icon } from "../components/ui/Icon";
 import { fmtDateTime, fmtVND } from "../types";
 import { exportRowsToExcel } from "../lib/exportExcel";
-import { LenDay, LenTren } from "../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../gd/oDich";
 import { ChonNhieu } from "./datMuaLinhKien/SharedUi";
 import { useLocServer } from "../lib/useLocServer";
 import { useLocClient } from "../lib/useLocClient";
@@ -1334,9 +1334,9 @@ function KhachLeTab({ coTheDieuChinh, onXemSoQuy, onDieuChinh }: {
         </label>
       </div>
       </LenTren>
-      <div className="text-xs text-[var(--color-text-secondary)]">
+      <MoTa className="text-xs text-[var(--color-text-secondary)]">
         {t("Mỗi KH lẻ được theo dõi riêng như 1 KTV: tiền KH chuyển cho phiếu, quỹ dư, đơn chờ hàng. Tìm đơn của KH: gõ SĐT / mã KH vào ô tìm ở Đơn hàng.")}
-      </div>
+      </MoTa>
       {locKl.thanh}
       <PaginatedTable
         columns={columns}
@@ -1383,9 +1383,9 @@ function QuyKhTab({ rows, isLoading, isError, xemNhieuNguoi, ten, coTheDieuChinh
   ];
   return (
     <div className="space-y-3">
-      <div className="rounded-xl border border-[var(--color-purple)]/30 bg-[var(--color-hoa-don-bg)] px-3 py-2 text-[13px] text-[var(--color-purple-strong)]">
+      <MoTa className="rounded-xl border border-[var(--color-purple)]/30 bg-[var(--color-hoa-don-bg)] px-3 py-2 text-[13px] text-[var(--color-purple-strong)]">
         💳 {t("Tiền khách hàng tự chuyển khoản về công ty cho đơn tích \"Khách hàng đã chuyển khoản về công ty\" (có hay không xuất hóa đơn đều được). Quỹ gắn theo KTV nhận hàng nhưng TÁCH RIÊNG quỹ cá nhân của KTV: chỉ trả cho phiếu KH chuyển khoản; đơn hủy / từ chối thì tiền về lại quỹ này.")}
-      </div>
+      </MoTa>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-[14px]">
         <div className="flex min-w-0">
           <StatCard label={t("Tồn quỹ KH chuyển")} value={fmtVND(tong)} color="purple" iconType={Icon.wallet}

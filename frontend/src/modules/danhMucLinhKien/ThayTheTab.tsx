@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Btn } from "../../components/ui/Btn";
-import { LenDay, LenTren } from "../../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../../gd/oDich";
 import { Modal } from "../../components/ui/Modal";
 import { Badge } from "../../components/x/Badge";
 import { Money } from "../../components/ui/Money";
@@ -104,9 +104,9 @@ export function ThayTheTab() {
           </LenDay>
         )}
       </div>
-      <div className="text-[12px] text-[var(--color-text-secondary)] mb-3">
+      <MoTa className="text-[12px] text-[var(--color-text-secondary)] mb-3">
         Các mã trong cùng 1 nhóm dùng thay thế cho nhau được khi thiếu hàng — hiện thành gợi ý "Có thể thay thế bằng" lúc tạo đơn.
-      </div>
+      </MoTa>
 
       {isLoading && <div className="text-sm text-[var(--color-text-secondary)] py-6 text-center">Đang tải…</div>}
       {isError && (

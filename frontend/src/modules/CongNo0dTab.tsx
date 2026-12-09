@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Btn } from "../components/ui/Btn";
-import { LenDay, LenTren } from "../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../gd/oDich";
 import { useLocClient, type CotLoc } from "../lib/useLocClient";
 import { Modal } from "../components/ui/Modal";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch";
@@ -116,12 +116,12 @@ export function CongNo0dTab() {
 
   return (
     <div className="space-y-3">
-      <div className="text-xs text-[var(--color-text-secondary)]">
+      <MoTa className="text-xs text-[var(--color-text-secondary)]">
         Trong khoảng ngày áp dụng, KTV được chọn đang tồn linh kiện trong danh sách thì tối đa <b>số lượng hỗ trợ</b> chiếc được tính công
         nợ = 0đ, phần tồn vượt tính công nợ bình thường. Bật/tắt hoặc sửa là "Công nợ thực tế" tính lại ngay. Nhiều chương trình cùng mã
         LK cho cùng KTV thì cộng dồn số lượng hỗ trợ. Chương trình có <b>từ khóa</b> (🔎) tự thêm mọi linh kiện có mã chứa từ khóa, kể cả
         linh kiện mới thêm sau.
-      </div>
+      </MoTa>
       {/* Giao dien moi (v1.604): o tim -> thanh tren, Import / Them -> thanh day; giao dien cu ve tai cho. */}
       <div className="flex items-center gap-2 flex-wrap">
         <LenTren>

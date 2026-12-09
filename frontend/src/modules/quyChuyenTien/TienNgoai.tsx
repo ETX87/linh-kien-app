@@ -14,7 +14,7 @@ import { boDau, khopTim } from "../../lib/boDau";
 import { describeApiError } from "../datMuaLinhKien/helpers";
 import { t } from "../../i18n";
 import { useLocServer } from "../../lib/useLocServer";
-import { LenDay, LenTren } from "../../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../../gd/oDich";
 import { ChonNhieu } from "../datMuaLinhKien/SharedUi";
 
 // KHOẢN TIỀN NGOÀI VÀO QUỸ (chot 2026-10-22, backend routes/quyKtv.ts "/tien-ngoai", migration 0095) - "cho phép kế toán tự thêm khoản
@@ -177,9 +177,9 @@ export function TienNgoaiTab({ ten }: { ten: (e: string | null | undefined) => s
 
   return (
     <div className="space-y-3">
-      <div className="text-[13px] text-[var(--color-text-secondary)]">
+      <MoTa className="text-[13px] text-[var(--color-text-secondary)]">
         {t("Kế toán ghi khoản tiền ngoài (vd trừ lương) vào quỹ dư của KTV — tiền tự trừ cho các phiếu đang chờ chuyển tiền và dùng cho đơn sau. Import đối chiếu theo Mã MISA hoặc Mã KTV, kiểm tra từng dòng trước khi ghi.")}
-      </div>
+      </MoTa>
       <div className="flex flex-wrap items-center gap-2">
         <LenTren>
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t("Tìm mã KTV / MISA / tên / nội dung / tên file…")}

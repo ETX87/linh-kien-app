@@ -18,6 +18,7 @@ import { batMaCopy } from "./maCopy";
 // Ref o dich ON DINH (ham cap module) - ref inline doi moi lan render se goi null/el lien tuc.
 const refC2 = (el: HTMLDivElement | null) => datDich("c2", el);
 const refTab = (el: HTMLDivElement | null) => datDich("tab", el);
+const refMoTa = (el: HTMLSpanElement | null) => datDich("mota", el);
 const refTren = (el: HTMLDivElement | null) => datDich("tren", el);
 const refDay = (el: HTMLDivElement | null) => datDich("day", el);
 
@@ -354,6 +355,7 @@ export function KhungApple(p: KhungAppleProps) {
             </button>
           )}
           <h1 className="gdm-ttl">{tieuDe}</h1>
+          <span ref={refMoTa} className="gdm-mota-o" />
           {/* Tabs cap 2 (tab chu gach duoi) + headerExtra cua module Dat mua + o cong cu tim / loc (LenTren) - CUNG 1 dong */}
           {/* Moi vung co the tran (tab / o module / cong cu): nut cuon ‹ › o mep khi con phan khuat - khong bao gio giau ma nguoi dung khong biet */}
           <div className="gdm-cuonw gdm-cuonw-tab">

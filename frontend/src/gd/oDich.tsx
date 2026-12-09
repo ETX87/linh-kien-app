@@ -12,8 +12,8 @@ import { useIsMobile } from "../hooks/useMediaQuery";
 //  tren = thanh tren, o cong cu    <- <LenTren>: o tim, bo loc, so dong, Cot, Excel (luat "tim / loc o thanh tren")
 //  day  = thanh hanh dong day      <- <LenDay>: nut tac dong / xac nhan (luat "tac dong o thanh day")
 // Giao dien cu / dien thoai cho mot so o: tra null -> component tu ve tai cho nhu truoc (khong doi chuc nang).
-export type KieuDich = "c2" | "c2con" | "tab" | "tren" | "day";
-const dich: Record<KieuDich, HTMLElement | null> = { c2: null, c2con: null, tab: null, tren: null, day: null };
+export type KieuDich = "c2" | "c2con" | "tab" | "tren" | "day" | "mota";
+const dich: Record<KieuDich, HTMLElement | null> = { c2: null, c2con: null, tab: null, tren: null, day: null, mota: null };
 const nghe = new Set<() => void>();
 const bao = () => nghe.forEach((f) => f());
 const dangKy = (f: () => void) => {
@@ -182,4 +182,42 @@ export function KhungHangLoat({ className, children }: { className: string; chil
 export function LenCot2({ children }: { children: ReactNode }) {
   const el = useDichDung("c2");
   return el ? createPortal(<div className="gdm-c2khoi">{children}</div>, el) : <>{children}</>;
+}
+
+/** DONG MO TA / GIAI THICH dau trang (v1.611, ra soat muc 12-E): giao dien moi + may tinh -> nut "ⓘ" ngay sau tieu de tren thanh tren,
+ *  bam / re chuot xem noi dung (khong chiem 1-3 dong tren bang, moi man cung 1 kieu). Giao dien cu / dien thoai: ve tai cho nhu truoc (`className`). */
+export function MoTa({ children, className }: { children: ReactNode; className?: string }) {
+  const el = useDichDung("mota");
+  if (!el) return <div className={className}>{children}</div>;
+  return createPortal(<NutMoTa>{children}</NutMoTa>, el);
+}
+function NutMoTa({ children }: { children: ReactNode }) {
+  const [mo, setMo] = useState(false);
+  const neo = useRef<HTMLButtonElement>(null);
+  const tam = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!mo) return;
+    const dong = (e: MouseEvent) => {
+      const d = e.target as Node;
+      if (neo.current?.contains(d) || tam.current?.contains(d)) return;
+      setMo(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMo(false);
+    document.addEventListener("mousedown", dong);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", dong);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [mo]);
+  return (
+    <>
+      <button ref={neo} type="button" className={`gdm-mota${mo ? " on" : ""}`} aria-expanded={mo} title={t("Giải thích màn này")} aria-label={t("Giải thích màn này")} onClick={() => setMo((v) => !v)}>
+        i
+      </button>
+      <DropdownPortal anchorRef={neo} contentRef={tam} open={mo} matchWidth={false} minWidth={360} maxHeight={420} className="gdm-mota-tam">
+        <div className="gdm-mota-than">{children}</div>
+      </DropdownPortal>
+    </>
+  );
 }

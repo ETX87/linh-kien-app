@@ -3393,5 +3393,6 @@ const tuDien: Record<string, string> = {
   "Kho đã có đủ hàng": "Gudang sudah cukup stok",
   "EO báo đã về": "EO melaporkan sudah tiba",
   "Lọc nhanh": "Filter cepat",
+  "Giải thích màn này": "Penjelasan layar ini",
 };
 export default tuDien;

@@ -22,7 +22,7 @@ import { fmtVND, fmtDateTime } from "../types";
 import type { UserRow, KtvLienHeRow, KhuVucRow, Paged, LoginLogRow, MaKhoChuaKhopRow, EtxNhanSuRow, EtxNhanSuSyncStatus } from "../types";
 import { Money } from "../components/ui/Money";
 import { ImportCongNoMisaModal } from "./ImportCongNoMisaModal";
-import { LenDay, LenTren } from "../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../gd/oDich";
 import { ChonNhieu } from "./datMuaLinhKien/SharedUi";
 import { useLocServer } from "../lib/useLocServer";
 import { useLocClient } from "../lib/useLocClient";
@@ -283,11 +283,11 @@ function UserListTab({ tabValue }: { tabValue: "cho-duyet" | "da-duyet" }) {
 
   return (
     <div className="space-y-3">
-      <div className="text-xs text-[var(--ink-500)] flex items-center gap-1.5">
+      <MoTa className="text-xs text-[var(--ink-500)] flex items-center gap-1.5">
         {tabValue === "cho-duyet"
           ? 'Tài khoản Gmail đăng nhập lần đầu, chưa xác định thuộc nhóm nào - Admin tự quyết định: tick cờ KTV DVBH/Vệ tinh (đẩy sang thẻ "KTV hiện trường") hoặc tick cờ/vai trò nhân viên văn phòng (đẩy sang thẻ "Nhân viên văn phòng") rồi bấm Duyệt.'
           : 'Toàn bộ tài khoản đã được xử lý duyệt (gồm cả tài khoản bị từ chối/khoá). Tài khoản "Chưa thuộc thẻ nào" có cờ KTV DVBH/Vệ tinh nhưng chưa có trong danh bạ KTV nên không hiện ở thẻ "KTV hiện trường".'}
-      </div>
+      </MoTa>
       <LenTren>
       <div className="flex flex-wrap items-center gap-3">
         <input
@@ -2214,9 +2214,9 @@ function PhuTrachGsTab() {
 
   return (
     <div className="space-y-3">
-      <div className="text-xs text-[var(--ink-500)]">
+      <MoTa className="text-xs text-[var(--ink-500)]">
         Gán "Giám sát phụ trách" cho từng người TN/Kho/Kế toán - chỉ ảnh hưởng badge/thống kê việc cần làm, không giới hạn danh sách/tìm kiếm.
-      </div>
+      </MoTa>
       {locGs.thanh}
       <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
         <div className="overflow-x-auto">
@@ -2527,12 +2527,12 @@ function EtxNhanSuTab() {
   return (
     <div className="space-y-4">
       <div className="max-w-md space-y-4">
-        <div className="text-xs text-[var(--ink-500)]">
+        <MoTa className="text-xs text-[var(--ink-500)]">
           Kéo danh bạ nhân sự từ hệ ETX về. Cột "Tài khoản đặt hàng" cho biết nhân sự đã có tài khoản trên app chưa — bấm "Tạo tài khoản" để tạo thủ công. Gán
           "Mã KTV" để liên kết với danh sách "KTV hiện trường" — khi trạng thái làm việc chuyển
           ON/OFF, tài khoản liên kết tự động mở/khoá. Tự động chạy 1 lần/7 ngày, hoặc bấm "Đồng bộ
           ngay" khi cần gấp.
-        </div>
+        </MoTa>
         <div className="border border-[var(--line)] rounded-xl bg-[var(--surface)] p-4">
           {syncLoading ? (
             <div className="text-sm text-[var(--ink-400)]">Đang tải…</div>

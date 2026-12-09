@@ -21,7 +21,7 @@ import { XemAnhNhanh, type AnhXem } from "../datMuaLinhKien/XemAnhNhanh";
 import { t, dichSau } from "../../i18n";
 import { useLocServer } from "../../lib/useLocServer";
 import { Tabs } from "../../components/ui/Tabs";
-import { LenDay, LenTren } from "../../gd/oDich";
+import { LenDay, LenTren, MoTa } from "../../gd/oDich";
 import { ChonNhieu } from "../datMuaLinhKien/SharedUi";
 import { DanhSachDoiSoat, useDoiSoatNopTien } from "./NopTienDoiSoat";
 
@@ -189,11 +189,11 @@ export function NopTienTab({ xemNhieuNguoi, nguoiOptions, ten, moId, moForm }: {
   ];
   return (
     <div className="space-y-3">
-      <div className="text-[13px] text-[var(--color-text-secondary)]">
+      <MoTa className="text-[13px] text-[var(--color-text-secondary)]">
         {xemNhieuNguoi
           ? t("KTV tự nộp tiền vào quỹ kèm ảnh chuyển khoản. Kế toán đối chiếu sao kê rồi xác nhận số thực nhận — tiền vào quỹ và tự trừ cho phiếu đang chờ chuyển tiền.")
           : t("Chuyển khoản cho công ty rồi gửi ảnh ở đây — Kế toán xác nhận xong, tiền vào quỹ của bạn và tự trừ cho phiếu cần chuyển tiền.")}
-      </div>
+      </MoTa>
       {/* Giao dien moi (v1.604): nhom trang thai = Tabs (tab chu thanh tren), loc nguoi (chon nhieu) -> thanh tren, nut tao -> thanh day. */}
       <Tabs tabs={LOC.map((l) => ({ key: l.v, label: t(l.label), count: data?.dem?.[l.v] ?? 0 }))} active={loc} onChange={(k) => { setLoc(k as typeof loc); setPage(1); }} />
       <div className="flex flex-wrap items-center gap-2">

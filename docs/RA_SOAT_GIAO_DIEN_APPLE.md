@@ -196,3 +196,6 @@ Công nợ đối tác, Nộp tiền quỹ, Hoàn tiền.
 ### 12.6 Đã làm v1.610 — đợt 1 + 2
 A (số đếm) · B (tiêu đề) · K (nút vuông) · C (lọc nhanh vào cột 2: Người nhận hàng, Lọc nhanh Thiếu hàng; Vi phạm bỏ ô đếm trùng).
 
+### 12.7 Đã làm v1.611 — đợt 3 + 4
+D (thẻ số một kiểu, lưới tự xuống hàng) · E (25 dòng mô tả → nút "i" cạnh tiêu đề).
+

@@ -11,7 +11,7 @@ import { boDau, khopTim } from "../../lib/boDau";
 import { usePersonDirectory, formatPersonDisplay } from "../../lib/personDisplay";
 import { describeApiError } from "../datMuaLinhKien/helpers";
 import { t, dichSau } from "../../i18n";
-import { LenDay } from "../../gd/oDich";
+import { LenDay, MoTa } from "../../gd/oDich";
 import { useLocClient } from "../../lib/useLocClient";
 
 // Tab "Công nợ đối tác" o Quỹ & chuyển tiền (chot 2026-10-26, v1.404 - "mục thanh toán 'Công nợ đối tác' hiện chung trong menu Quỹ và chuyển
@@ -133,9 +133,9 @@ export function ThanhToanDoiTacTab() {
 
   return (
     <div className="space-y-4">
-      <div className="text-[12px] text-[var(--color-text-secondary)]">
+      <MoTa className="text-[12px] text-[var(--color-text-secondary)]">
         {t("Ghi các khoản đối tác đã thanh toán cho đơn \"MUA HÀNG CÔNG NỢ ĐỐI TÁC\" — mỗi khoản làm giảm công nợ hiện tại của đối tác. Thêm / sửa đối tác ở Danh sách KTV › Công nợ đối tác.")}
-      </div>
+      </MoTa>
 
       {locDtBang.thanh}
       <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-white">
