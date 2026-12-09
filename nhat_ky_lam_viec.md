@@ -1170,3 +1170,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck frontend + backend; local: giá trị "Nguồn" API đối tác 42 + App đặt LK 34 = 76 (khớp "Tất cả"); chọn "API đối tác" → cột trạng thái "Tất cả" 42,
   mọi dòng đúng nguồn; sắp "Ngày báo" A→Z đúng tăng dần; gọi đủ 12 cột (giá trị + sắp xếp) đều 200; biểu thức THB chạy hợp lệ trên DB local (local chưa có ticket THB
   nên chưa thử trộn 2 nguồn bằng dữ liệu thật).
+- **Đã lên bản thật** 09/12/2026 14:02 · v1.606 · commit `8f3f25e`; `npm run deploy` (Version ID 4f6d01a4). Không có migration.
