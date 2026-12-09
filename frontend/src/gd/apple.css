@@ -674,7 +674,8 @@ html.gd-moi:has(.gdm) body {
   right: -2px;
 }
 .gdm-mmain {
-  padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+  /* le 16px = khop khung cu (px-4) - cac thanh cuon ngang cu dung -mx-4 de tran sat mep */
+  padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
   font-size: 15px;
 }
 .gdm-mhead {

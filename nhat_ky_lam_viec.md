@@ -1129,3 +1129,16 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   390×844 tấm ⊞, menu tài khoản, màn Đơn hàng dạng thẻ, không tràn ngang.
 - Việc còn dở: chưa chuyển bảng từng màn sang `BangDemo`, nút tác động xuống thanh đáy, `<select>` lọc 1 giá trị → chọn nhiều. Áp dụng cho mọi người = `MAC_DINH = true`.
 - **Đã lên bản thật** 08/12/2026 20:13 · v1.603 · commit `10e2faa`; `npm run deploy` (Version ID 3c104c6c). Mặc định vẫn giao diện cũ; xem demo: thêm `?gd=moi` vào địa chỉ app.
+
+## 09/12/2026 — v1.604: Giao diện mới — rà soát từng màn + làm lại từng màn
+
+- Yêu cầu (nguyên văn): "giao diện vẫn chưa chuyển đổi hoàn toàn => rà soát lại từng màn hình và kiểm tra với skill giao diện apple => xác định các phân chưa đạt"
+  → (chọn) "Làm lại từng màn".
+- Rà soát: đo tự động 86 màn + tab con (1440px) và 14 màn (390px), chụp 12 màn → `docs/RA_SOAT_GIAO_DIEN_APPLE.md`.
+- Đã làm: cơ chế chuyển chỗ dùng chung `gd/oDich.tsx` (Tabs → cột 2 / thanh trên, LenTren, BoLocTren, LenDay, KhungHangLoat, LenCot2), nút ⧉ sao chép mọi mã
+  (`gd/maCopy.ts`), lọc cột client `lib/useLocClient.tsx`, ô chọn nhiều dùng chung; áp cho 15 màn (Trang chủ, Thiếu hàng, Hàng trả, Đơn hàng, Phiếu xuất,
+  Bảng giá 5 tab, Công nợ 4 bảng, Danh sách KTV 3 tab, Quỹ 9 tab, Báo cáo tốc độ, BC KPIs, Vi phạm, Luồng, Cài đặt, Người dùng 7 tab). Backend nhận nhiều giá trị
+  nối "|" (users, etx-nhan-su, quy-ktv, khach-le, bao-cao-toc-do) — 1 giá trị như cũ. Giao diện cũ không đổi (component vẽ tại chỗ khi không bật `?gd=moi`).
+- Kiểm thử: typecheck frontend + backend, kiểm tra dịch (câu mới đủ EN/ID), build; local: bấm thử ⧉ (chép đúng mã, không mở dòng), lọc cột Tồn kho KTV,
+  tấm "≡ Bộ lọc" Bảng giá, thanh đáy Phiếu xuất (nút chính đúng màn), 14 màn điện thoại không tràn ngang, thanh đáy điện thoại sát đáy; đo lại 86 màn.
+- Còn lại: lọc cột trên bảng phân trang server (cần backend), vài bảng cấu hình nhỏ — xem báo cáo rà soát.

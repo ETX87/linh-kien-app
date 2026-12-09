@@ -4,6 +4,8 @@
 //   chon Gui bu / Hoan tien) va Ke toan (xac nhan da can doi MISA, so tien hoan).
 // - NhanThieuList + ThieuHangTabs: muc rieng "KTV báo nhận thiếu" trong menu Thieu hang (tach biet ticket thieu hang dat mua).
 import { lazy, Suspense, useState, type ReactNode } from "react";
+import { Tabs } from "../../components/ui/Tabs";
+import { LenTren } from "../../gd/oDich";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Btn } from "../../components/ui/Btn";
 import { FileButton } from "../../components/ui/FileButton";
@@ -587,14 +589,10 @@ export function NhanThieuList({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5">
-        {LOC_TRANG_THAI.map((o) => (
-          <button key={o.value} type="button" className={`filter-tab ${tt === o.value ? "active" : ""}`} onClick={() => { setTt(o.value); setPage(1); }}>
-            {t(o.label)} <span className="opacity-70">({dem(o.value)})</span>
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={LOC_TRANG_THAI.map((o) => ({ key: o.value, label: `${t(o.label)} (${dem(o.value)})` }))} active={tt} onChange={(k) => { setTt(k as typeof tt); setPage(1); }} />
+      <LenTren>
       <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={t("Tìm mã báo / mã phiếu / mã MISA")} className={`o-tim ${INPUT} w-full sm:w-80`} />
+      </LenTren>
       <div className="overflow-x-auto rounded-lg border border-[var(--line)] bg-white">
         <table className={TBL}>
           <thead className="tbl-head">
@@ -695,35 +693,21 @@ export function ThieuHangTabs({ children, list, coBaoHanh }: { children: ReactNo
   const canXuLy = laAdmin ? choKho + choKeToan : (u?.la_kho ? choKho : 0) + (u?.la_ke_toan ? choKeToan : 0) || (u?.la_kho || u?.la_ke_toan ? 0 : choKho + choKeToan);
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5">
-        <button type="button" className={`filter-tab ${muc === "dat-mua" ? "active" : ""}`} onClick={() => setMuc("dat-mua")}>
-          {coBaoHanh ? t("Thiếu hàng (đặt mua + bảo hành)") : t("Thiếu hàng đặt mua")}
-          {soBh > 0 && (
-            <span
-              title={t("{n} ticket thiếu hàng bảo hành chờ bạn xử lý", { n: soBh })}
-              className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-warning)] text-white text-[10px] font-bold leading-none"
-            >
-              {t("BH {n}", { n: soBh > 99 ? "99+" : soBh })}
-            </span>
-          )}
-          {choHuy > 0 && (
-            <span
-              title={t("{n} đơn chờ duyệt hủy", { n: choHuy })}
-              className="ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--color-danger)] px-1 text-[10px] font-bold leading-none text-white"
-            >
-              {t("{n} chờ hủy", { n: choHuy > 99 ? "99+" : choHuy })}
-            </span>
-          )}
-        </button>
-        <button type="button" className={`filter-tab ${muc === "nhan-thieu" ? "active" : ""}`} onClick={() => setMuc("nhan-thieu")}>
-          {t("KTV báo nhận thiếu")}
-          {canXuLy > 0 && (
-            <span className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-warning)] text-white text-[10px] font-bold leading-none">
-              {canXuLy > 99 ? "99+" : canXuLy}
-            </span>
-          )}
-        </button>
-      </div>
+      {/* Giao dien moi (v1.604): Tabs dung chung -> cot 2 (menu phu). So viec ghep vao nhan (BH n · n chờ hủy / so can xu ly). */}
+      <Tabs
+        tabs={[
+          {
+            key: "dat-mua",
+            label:
+              (coBaoHanh ? t("Thiếu hàng (đặt mua + bảo hành)") : t("Thiếu hàng đặt mua")) +
+              (soBh > 0 ? ` · ${t("BH {n}", { n: soBh > 99 ? "99+" : soBh })}` : "") +
+              (choHuy > 0 ? ` · ${t("{n} chờ hủy", { n: choHuy > 99 ? "99+" : choHuy })}` : ""),
+          },
+          { key: "nhan-thieu", label: t("KTV báo nhận thiếu"), count: canXuLy },
+        ]}
+        active={muc}
+        onChange={(k) => setMuc(k as typeof muc)}
+      />
       {muc === "dat-mua" ? children : list}
     </div>
   );

@@ -73,3 +73,36 @@ Số liệu trong bảng là số phần tử đang hiện trên màn lúc đo (
 Đợt v1.603 chỉ đổi **khung + token màu** (đúng phạm vi đã ghi ở `docs/DEMO_GIAO_DIEN_APPLE.md` mục "Chưa làm"). Các điểm C1–C6, C14, M1–M4 là **bố cục bên trong từng module**
 (vị trí nút, cấu trúc bảng, kiểu bộ lọc), không đổi được bằng CSS mà phải sửa mã từng màn: thay bảng bằng `BangDemo`, đưa công cụ lên `#tb-tren` / thanh trên,
 đưa nút tác động vào `ThanhViec`, chuyển tab con lên cột 2, thay ô chọn 1 bằng ô chọn nhiều dùng chung. C7–C13 sửa được phần lớn bằng CSS / token dùng chung.
+
+## 6. Kết quả sau khi làm lại từng màn (v1.604, 09/12/2026)
+
+Đo lại cùng cách trên 86 màn + tab con (1440px) và 14 màn (390px):
+
+| # | Tiêu chí | Trước (v1.603) | Sau (v1.604) |
+|---|---|---|---|
+| C1 | Thanh hành động đáy cố định | 0 / 86 màn | Có ở mọi màn có nút tác động (Tạo đơn, Tạo phiếu xuất kho, Import, Thêm…, Đồng bộ, Quét ngay, Tính lại, Nộp tiền, Hoàn tiền); thao tác hàng loạt khi tick dòng (Đơn hàng, Hàng trả, Thiếu hàng) cũng vào thanh đáy; nút chính đúng màn (cụm khác hạ nút phụ) |
+| C2 | Tìm / lọc / Excel ở thanh trên | 1 / 15 màn | 15 / 15 màn. Còn lại trong trang (có lý do): ô tìm trong bảng "Người nhận hàng" bên trái danh sách đơn / phiếu, ô tìm KTV trong khối "Đơn tồn theo KTV" của Trang chủ, ô tìm tài liệu có gợi ý của Luồng & logic, thanh công cụ bảng phụ "Thanh toán đối tác" |
+| C3 | Nút ⧉ cạnh mã / ID | chỉ Cài đặt | Tự gắn mọi màn + tấm chi tiết (đếm được 20 – 178 nút / màn có mã) |
+| C4 | Lọc + sắp xếp trên tiêu đề | 43 / 86 thiếu | Đã thêm: Tồn kho KTV, Chưa khớp mã kho, Kho công ty, Công nợ 0 đồng, Hạn mức dự trữ, Công nợ đối tác. **Còn lại** — xem mục 7 |
+| C5 | Bộ lọc chọn nhiều | nhiều ô chọn 1 | Đã đổi 16 ô (kèm backend). Giữ chọn 1 theo ngoại lệ của luật: ô 2 giá trị đối lập, ô chế độ, ô nhập trong form; trạng thái danh sách Đơn hàng (giá trị đặc biệt, đã có menu giai đoạn cột 2 + lọc cột Trạng thái chọn nhiều) |
+| C6 | 1 nút chính / vùng | tới 50 nút xanh / màn | Nút xanh trong dòng bảng → nền nhạt; còn 0 – 1 nút chính / màn |
+| C7 | Thẻ số gọn | 28 thẻ to (Trang chủ), Quỹ 3–6 | 21px mọi thẻ |
+| C8 | Icon nét thay emoji | — | **Chưa đổi** (chữ trên nút giữ nguyên để không đổi nhãn quen dùng) |
+| C9 | Chip khối xanh đặc | Cài đặt | Nền nhạt chữ xanh. Luồng & logic: mốc màu theo VAI TRÒ (có chú giải), không phải trạng thái — giữ |
+| C10 | Màu cũ còn sót | cyan, chart | Đã đổi sang màu hệ thống iOS |
+| C11 | Chữ ≥ 11px | 1–17 chỗ / màn | 0 chỗ, trừ nhãn trục biểu đồ SVG ở Trang chủ (10.5px, 17 nhãn) |
+| C12 | Nút viên thuốc | 1–3 / màn | Nút có nền → viên thuốc |
+| C13 | Chữ đơn cách | Phiếu xuất, Công nợ, Người dùng | Chữ hệ thống + số canh đều |
+| C14 | Tab con lên cột 2 | 3 / 15 mục | 14 / 15 mục (BC KPIs không có tab). Thiếu hàng: 2 tab cấp 1 + danh sách trạng thái có số đếm ở cột 2 |
+| M1–M5 | Điện thoại | tràn / bảng / nút / ô nhập | 0 / 14 màn tràn ngang; thanh đáy fixed sát đáy (bottom = innerHeight); ô nhập 16px; nút thanh đáy + tab lọc ≥ 40px. Bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn là bảng cuộn ngang |
+
+Giao diện cũ (`?gd=cu`) kiểm lại: không có phần tử khung mới, tab / ô tìm / nút vẫn tại chỗ, không có nút ⧉.
+
+## 7. Còn lại (chưa làm, cần làm tiếp)
+
+- **Lọc + sắp xếp trên tiêu đề cho bảng phân trang SERVER** (phải thêm `lib/locCot` vào từng API, như Đơn hàng / Phiếu xuất / Vi phạm đã có): Quản lý người dùng (6 tab),
+  Quỹ (Khoản chuyển tiền, Sổ quỹ, Số dư, KH lẻ, Nộp tiền, Hoàn tiền, Tiền ngoài), KTV báo nhận thiếu, Thiếu hàng (bảng nhóm theo KTV).
+- Bảng tải hết về máy chưa thêm: Cài đặt (Lý do chậm, Loại chiết khấu, Khu vực, API đối tác), Vi phạm › Tổng hợp theo dõi / Cấu hình SLA, Combo, BC KPIs (3 bảng),
+  Báo cáo tốc độ (bảng tổng quan 14 dòng cố định — mỗi dòng tự tính, lọc ít giá trị).
+- Đổi biểu tượng emoji trên nút sang bộ icon nét (C8).
+- Điện thoại: Báo cáo tốc độ / BC KPIs chuyển bảng thành thẻ.

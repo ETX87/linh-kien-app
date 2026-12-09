@@ -10,6 +10,7 @@ import { trangThaiLabel, describeApiError, useNenAnhTraHangEnabled, LOAI_DON_TON
 import { t } from "../../i18n";
 import { linkAnToan } from "../../lib/linhAnToan";
 import { khopTim } from "../../lib/boDau";
+import { BoLocTren, LenTren, useGdMoi } from "../../gd/oDich";
 import { baoLoiTaiAnh, canhBaoHanMucAnh, type HanMucAnh } from "../../lib/hanMucAnh";
 import type { TimelineItem } from "../../components/ui/Timeline";
 import { fmtDateTime } from "../../types";
@@ -364,6 +365,28 @@ export function FilterSearchBar({
   activeFilters?: ReactNode;
   children?: ReactNode;
 }) {
+  // Giao dien moi (v1.604, may tinh): o tim + chip dang loc + `trailing` (tai Excel, cot...) -> thanh tren; khoi loc chi tiet
+  // (children) -> tam "≡ Bộ lọc (n)" tren thanh tren. Giao dien cu / dien thoai: ve nhu truoc (khong doi).
+  const gdMoi = useGdMoi();
+  if (gdMoi) {
+    return (
+      <>
+        <LenTren>
+          {onSearchChange && (
+            <input
+              value={searchValue ?? ""}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder={searchPlaceholder ?? t("Tìm kiếm...")}
+              className="o-tim focus-ring bg-[var(--surface-100)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
+            />
+          )}
+          {activeFilters}
+        </LenTren>
+        {children && <BoLocTren soDangLoc={activeFilterCount}>{children}</BoLocTren>}
+        {trailing && <LenTren>{trailing}</LenTren>}
+      </>
+    );
+  }
   return (
     <>
       <div className="flex items-center gap-2 mb-2 flex-wrap justify-between">

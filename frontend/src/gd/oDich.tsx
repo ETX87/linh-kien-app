@@ -168,3 +168,16 @@ function NutBoLoc({ children, soDangLoc, onXoa }: { children: ReactNode; soDangL
     </>
   );
 }
+
+/** Khung THAO TAC HANG LOAT (khi tick chon dong): giao dien moi -> thanh day co dinh (luat khung 3T "tick -> thanh viec doi thao tac");
+ *  giao dien cu -> khoi div cu voi className cu (khong doi). */
+export function KhungHangLoat({ className, children }: { className: string; children: ReactNode }) {
+  if (GD_MOI) return <LenDay chinh>{children}</LenDay>;
+  return <div className={className}>{children}</div>;
+}
+
+/** Khoi MENU PHU cua trang (vd danh sach trang thai co so dem cua Thieu hang) -> cot 2 (giao dien moi, may tinh). Giao dien cu: tai cho. */
+export function LenCot2({ children }: { children: ReactNode }) {
+  const el = useDichDung("c2");
+  return el ? createPortal(<div className="gdm-c2khoi">{children}</div>, el) : <>{children}</>;
+}

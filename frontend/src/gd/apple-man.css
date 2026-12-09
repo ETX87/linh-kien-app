@@ -362,8 +362,9 @@ html.gd-moi .font-mono {
 }
 @media (max-width: 767px) {
   /* M2 vung cham >= 40px cho nut co chu; M3 o nhap 16px (iOS khong tu phong to) */
-  html.gd-moi .gdm-mmain button:not(.gdm-copy):not(:empty),
-  html.gd-moi .gdm-dock button {
+  /* chi nut cua thanh day + tab loc (nut nho trong the danh sach giu kich thuoc goc - keo cao lam vo chu, tran ngang) */
+  html.gd-moi .gdm-dock button,
+  html.gd-moi .gdm-mmain .filter-tab {
     min-height: 40px;
   }
   html.gd-moi :is(.gdm-mmain, .fixed) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
@@ -506,4 +507,59 @@ html.gd-moi :is(.gdm-scroll, .gdm-mmain, .fixed) :is(span, label, button)[class*
   background: var(--ocean-100) !important;
   color: var(--ocean-700) !important;
   border-color: transparent !important;
+}
+
+/* Cot 2: o rong khong chiem cho; chan cot 2 day xuong cuoi */
+.gdm-side .gdm-slot {
+  flex: none;
+}
+.gdm-side .gdm-slot:empty {
+  display: none;
+}
+.gdm-side .gdm-sft {
+  margin-top: auto;
+  padding-top: 12px;
+}
+.gdm-c2tab > * + * {
+  margin-top: 12px;
+}
+/* Khoi menu phu chuyen len cot 2 (vd trang thai Thieu hang): bo khung the, gian het be rong cot */
+.gdm-c2khoi > * {
+  position: static !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+/* Cot 2: nhom tab cap 1 luon dung dau, khoi menu phu (trang thai...) xep sau */
+.gdm-c2tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gdm-c2tab > * + * {
+  margin-top: 0;
+}
+.gdm-c2tab > .gdm-c2ds {
+  order: -1;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.gdm-cc .gdm-an-moi-tren {
+  display: none;
+}
+/* C7 (bo sung): moi kieu so to trong the KPI (StatCard ban lon text-[28px], the Trang chu...) -> 21px */
+html.gd-moi .kpi-card :is([class*="text-[26px]"], [class*="text-[28px]"], [class*="text-[30px]"], [class*="text-[32px]"], .text-2xl, .text-3xl) {
+  font-size: 21px !important;
+  line-height: 1.15 !important;
+}
+/* O chon / o nhap co be rong co dinh khong duoc tran khung khi cot 2 mo */
+html.gd-moi .gdm-scroll :is(select, input:not([type="checkbox"]):not([type="radio"])) {
+  max-width: 100%;
+}
+html.gd-moi .gdm-scroll :is(.grid, .flex) > * {
+  min-width: 0;
 }

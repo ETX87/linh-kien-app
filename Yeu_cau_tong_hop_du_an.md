@@ -270,6 +270,9 @@ nếu có khác biệt với C1/C2 ở trên)
   trên giao diện mới… ko tự đoán" + "có thể từ bản demo áp dụng nhanh sang luôn" → ✅ v1.603 (demo, bật `?gd=moi`): khung 3 cột + token Apple chạy trên
   module thật (đủ chức năng); áp dụng chính thức = đổi `MAC_DINH`. Còn lại theo từng màn: bảng `BangDemo`, nút tác động xuống thanh đáy, lọc chọn nhiều
   thay `<select>` cũ (`docs/DEMO_GIAO_DIEN_APPLE.md` mục "Chưa làm").
+- (09/12/2026) "giao diện vẫn chưa chuyển đổi hoàn toàn => rà soát lại từng màn hình… xác định các phân chưa đạt" → "Làm lại từng màn" → ✅ v1.604: rà soát
+  `docs/RA_SOAT_GIAO_DIEN_APPLE.md`; 15 màn đã chuyển công cụ tìm / lọc lên thanh trên, nút tác động xuống thanh đáy, tab con lên cột 2, ⧉ cạnh mọi mã,
+  lọc chọn nhiều; còn lọc cột bảng phân trang server.
 
 ---
 

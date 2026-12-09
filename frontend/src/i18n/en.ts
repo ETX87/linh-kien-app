@@ -3382,5 +3382,10 @@ const tuDien: Record<string, string> = {
   "Luồng": "Flows",
   "Người dùng": "Users",
   "KPIs": "KPIs",
+  "Bỏ lọc": "Clear filter",
+  "Không có giá trị khớp": "No matching values",
+  "Thao tác": "Actions",
+  "Xóa bộ lọc": "Clear filters",
+  "Tài khoản": "Account",
 };
 export default tuDien;

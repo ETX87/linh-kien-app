@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LenDay, LenTren } from "../gd/oDich";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, buildQuery } from "../api/client";
 import { Card } from "../components/ui/Card";
@@ -557,14 +558,20 @@ export function BcKpisThangModule() {
   return (
     <div className="anim-in space-y-3">
       <Card className="p-3 flex items-end gap-3 flex-wrap">
+        {/* Giao dien moi (v1.604): thang + tai Excel -> thanh tren; Mo / Tao bao cao + Tinh lai -> thanh day. */}
+        <LenTren>
         <div>
-          <div className="text-xs font-semibold text-[var(--ink-400)] uppercase tracking-wide mb-1">Tháng báo cáo</div>
+          <div className="text-xs font-semibold text-[var(--ink-400)] uppercase tracking-wide mb-1 gdm-an-moi-tren">Tháng báo cáo</div>
           <input type="month" value={thang} max={thangHienTai} onChange={(e) => setThang(e.target.value)} className="focus-ring border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm" />
         </div>
+        <Btn size="sm" variant="ghost" onClick={() => banDangXem && void xuatExcel(banDangXem)} loading={dangXuat} disabled={!banDangXem}>⬇ Tải Excel</Btn>
+        </LenTren>
+        <LenDay chinh>
         <Btn size="sm" onClick={() => xem.mutate(thang)} loading={xem.isPending} disabled={!thang || thang > thangHienTai || tinhLai.isPending}>
           {daCo ? "Mở báo cáo" : "Tạo báo cáo"}
         </Btn>
-        <Btn size="sm" variant="ghost" onClick={() => banDangXem && void xuatExcel(banDangXem)} loading={dangXuat} disabled={!banDangXem}>⬇ Tải Excel</Btn>
+        </LenDay>
+        <LenDay>
         <Btn
           size="sm"
           variant="danger"
@@ -578,6 +585,7 @@ export function BcKpisThangModule() {
         >
           ↻ Tính lại
         </Btn>
+        </LenDay>
         <span className="text-xs text-[var(--ink-500)] pb-1.5">
           {daCo
             ? `Đã có bản chụp · chốt đến ${gioNgay(daCo.chot_den)} · tạo lúc ${gioNgay(daCo.tao_luc)} bởi ${daCo.nguoi_tao}`

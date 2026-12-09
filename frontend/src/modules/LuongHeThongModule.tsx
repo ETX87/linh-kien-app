@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { LenTren } from "../gd/oDich";
 import { Card } from "../components/ui/Card";
 import { Tabs } from "../components/ui/Tabs";
 import { khopTim } from "../lib/boDau";
@@ -248,10 +249,13 @@ function VaiTroTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
+        <LenTren>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm vai trò hoặc việc…" className="o-tim w-full sm:w-72" />
         <span className="text-[12px] text-[var(--color-text-faint)]">
-          {ds.length}/{VAI_TRO.length} vai trò · 1 tài khoản có thể bật nhiều cờ cùng lúc
+          {ds.length}/{VAI_TRO.length} vai trò
         </span>
+        </LenTren>
+        <span className="text-[12px] text-[var(--color-text-faint)]">1 tài khoản có thể bật nhiều cờ cùng lúc</span>
       </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {ds.map((v) => (

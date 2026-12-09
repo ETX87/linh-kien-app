@@ -231,7 +231,8 @@ export function KhungApple(p: KhungAppleProps) {
 
       <aside className="gdm-side" aria-label={t("Menu phụ")}>
         <div className="gdm-shd">
-          <b>{t(slot ? TEN_SLOT[slot] : tieuDe)}</b>
+          {/* Don hang / Phieu xuat / Hang tra: ten khu; Trang chu / Thieu hang (dung chung o menu "don") va muc khac: ten trang */}
+          <b>{t(slot && (active === "dat-mua-lk" || active === "phieu-xuat" || active === "tra-hang") ? TEN_SLOT[slot] : tieuDe)}</b>
           <button type="button" className="gdm-icb" onClick={doiC2} title={t("Thu gọn cột (rộng chỗ cho bảng)")}>
             «
           </button>

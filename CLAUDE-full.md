@@ -1944,3 +1944,26 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Token: đổi giá trị `--color-*`, alias `--ocean/--ink/--teal/--amber/--coral/--violet`, `--radius-*` (thẻ 20, nút 980), bóng, font hệ thống; KPI giữ nền pastel
   (phản hồi 15/10/2026). Quy tắc thành phần chọn theo chuỗi class Tailwind (`[class*="rounded-[var(--radius-card)]"]`…) để không phải sửa từng component.
 - Chưa làm: `BangDemo` / ⧉ sao chép mã / thanh hành động đáy / lọc chọn nhiều thay `<select>` trong từng module — xem `docs/DEMO_GIAO_DIEN_APPLE.md`.
+
+## Giao diện mới — làm lại từng màn theo rà soát (09/12/2026) — v1.604
+
+- Nguyên văn: "giao diện vẫn chưa chuyển đổi hoàn toàn => rà soát lại từng màn hình và kiểm tra với skill giao diện apple => xác định các phân chưa đạt" → "Làm lại từng màn".
+- Rà soát 86 màn + tab con (máy tính) và 14 màn điện thoại → `docs/RA_SOAT_GIAO_DIEN_APPLE.md` (C1–C14, M1–M5).
+- Cơ chế "chuyển chỗ, không viết lại" `frontend/src/gd/oDich.tsx` — ô đích `c2` / `tab` / `tren` / `day` do `KhungApple` gắn (ref cấp module, ổn định):
+  - `Tabs` (components/ui/Tabs.tsx): mốc `span.gdm-neo` luôn tại chỗ (cùng 1 phần tử khi đổi qua lại), thứ tự DOM trong `.gdm-scroll` (bỏ qua `.fixed`)
+    → cấp 0 = cột 2 (`.gdm-c2ds`), cấp 1 = thanh trên (`.gdm-tabs`), còn lại tại chỗ. Điện thoại / giao diện cũ: tại chỗ.
+  - `LenTren`, `BoLocTren` (tấm lọc dùng `DropdownPortal`, đóng khi bấm ngoài), `LenDay` (`chinh`), `KhungHangLoat`, `LenCot2`, `useGdMoi`.
+  - `FilterSearchBar` (SharedUi) có nhánh giao diện mới: ô tìm + chip → thanh trên, children → "≡ Bộ lọc", `trailing` → thanh trên.
+  - "＋ Tạo đơn" (DatMuaLinhKienModule) vào thanh đáy; màn có nút chính riêng (vd "+ Tạo phiếu xuất kho") đặt `chinh` → "Tạo đơn" thành nút phụ.
+- `gd/maCopy.ts`: MutationObserver (hẹn 250ms) gắn `button.gdm-copy` sau phần tử là mã (dạng `ABC-123`, `code-link`, `font-mono` có số, hoặc ô thuộc cột tiêu đề
+  "Mã… / ID… / Serial / Số phiếu"); mã trong `<button>/<a>` → gắn sau nút; dòng `role=button` vẫn gắn; bấm chặn lan (không mở dòng); dọn nút mồ côi.
+- `lib/useLocClient.tsx`: bọc `useLocCot` + `locVaSapXep` + `giaTriCotClient` → `{ dong, nut(k), thanh, dangLoc }`. Đã áp: Tồn kho KTV, Chưa khớp mã kho, Kho công ty,
+  Công nợ 0 đồng, Hạn mức dự trữ, Công nợ đối tác.
+- `KhuVucChipFilter` nâng cấp = ô chọn nhiều dùng chung (export thêm `ChonNhieu`): ô tìm khi > 6 lựa chọn, Chọn tất cả / Bỏ chọn, × xoá nhanh, "A +n", số đếm `n`.
+  Thay ô chọn 1: KTV hiện trường (Khu vực), Nhân viên VP (Vai trò, Khu vực), ETX (Tài khoản), Quỹ (Người ở 4 tab, Kết quả, Loại sổ quỹ, Nhóm KH lẻ, Nguồn tiền ngoài),
+  Bảng giá (Phân loại, Nhóm LK, Trạng thái mã — state vẫn là chuỗi nối "|" để link cũ `setFilterTrangThaiMa("Cho xet duyet")` chạy y nguyên),
+  Báo cáo tốc độ (Loại đề xuất), Trang chủ (KTV). Giữ chọn 1 theo luật ngoại lệ: ô 2 giá trị đối lập (Có/Không, Cấp 1/2, Đang làm/Đã nghỉ), chế độ (Tháng/Tuần),
+  trạng thái danh sách Đơn hàng (giá trị đặc biệt `__OPEN__/__TODAY__`, đã có menu giai đoạn cột 2 + lọc cột Trạng thái chọn nhiều).
+- CSS `gd/apple-man.css`: ô đích, ⧉, thanh đáy (máy tính = con flex cuối cột 3; điện thoại `position:fixed`), thẻ số 21px, nút xanh trong ô bảng → nền nhạt,
+  chữ ≥ 11px, nút viên thuốc, bỏ chữ đơn cách, chip xanh đặc → nền nhạt, avatar thanh trên chỉ còn ảnh, ngôn ngữ xuống chân cột 1, lề điện thoại 16px.
+- Chưa làm (ghi ở báo cáo rà soát mục "Còn lại"): lọc cột cho bảng phân trang server (Người dùng, Quỹ, Nhận thiếu…) cần backend `lib/locCot`; bảng cấu hình nhỏ.

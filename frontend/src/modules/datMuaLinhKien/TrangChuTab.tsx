@@ -153,7 +153,9 @@ const TonDongTheoKtvReport = forwardRef<TonDongTheoKtvReportHandle, { onJump: (t
     queryFn: () => api.get<{ rows: TonDongRow[]; now: string }>("/dat-mua-lk/ton-dong-theo-ktv" + buildQuery({ khu_vuc: khuVucParam || undefined })),
   });
 
-  const [filterKtv, setFilterKtv] = useState("");
+  // v1.604: loc KTV CHON NHIEU (luat bo loc).
+  const [filterKtvChon, setFilterKtvChon] = useState<Set<string>>(new Set());
+  const filterKtv = [...filterKtvChon].join("|");
   // O tim KTV (2026-10-26, "bổ sung thêm công cụ tìm kiếm KTV ở mục Đơn hàng đang tồn theo KTV"): loc nhom theo ten / email / khu vuc, bo dau.
   const [timKtv, setTimKtv] = useState("");
   const [moDon, setMoDon] = useState<string | null>(null);
@@ -174,7 +176,7 @@ const TonDongTheoKtvReport = forwardRef<TonDongTheoKtvReportHandle, { onJump: (t
 
   const allRows = data?.rows ?? [];
   const nowMs = data ? parseDbDateTime(data.now).getTime() : Date.now();
-  const rows = filterKtv ? allRows.filter((r) => r.nguoi_nhan_hang === filterKtv) : allRows;
+  const rows = filterKtvChon.size ? allRows.filter((r) => filterKtvChon.has(r.nguoi_nhan_hang ?? "")) : allRows;
 
   const ktvOptions = [...new Map(allRows.filter((r) => r.nguoi_nhan_hang).map((r) => [r.nguoi_nhan_hang as string, r.ten_hien_thi ?? r.nguoi_nhan_hang!])).entries()]
     .map(([value, label]) => ({ value, label }))
@@ -226,9 +228,7 @@ const TonDongTheoKtvReport = forwardRef<TonDongTheoKtvReportHandle, { onJump: (t
         />
       )}
       {ktvOptions.length > 0 && (
-        <div className="w-56">
-          <Select value={filterKtv} onChange={setFilterKtv} options={[{ value: "", label: t("— Tất cả KTV —") }, ...ktvOptions]} />
-        </div>
+        <KhuVucChipFilter tieuDe={t("KTV")} value={filterKtvChon} onChange={setFilterKtvChon} options={ktvOptions} />
       )}
     </div>
   );

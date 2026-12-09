@@ -231,6 +231,13 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 - Chỉ đổi KHUNG + vẻ ngoài: khung 3 cột `gd/KhungApple.tsx` (cột icon màu thương hiệu · cột menu giai đoạn · thanh trên kính mờ; điện thoại = thanh ứng dụng + tấm ⊞),
   token Apple `gd/apple.css` (mọi quy tắc dưới `html.gd-moi`). Nội dung mọi màn, quyền, số đếm, link sâu, popup toàn cục = dùng chung với khung cũ
   (`App.tsx`: `noiDungModule`, `toanCuc`, `bannerTren`) → không có chức năng nào chỉ có ở 1 khung. Đối chiếu đủ: `docs/DEMO_GIAO_DIEN_APPLE.md`.
+- v1.604 "làm lại từng màn" (`gd/oDich.tsx`): component dùng chung TỰ CHUYỂN CHỖ ở giao diện mới, giao diện cũ vẽ tại chỗ như trước:
+  `Tabs` cấp 1 → cột 2, cấp 2 → tab chữ thanh trên; `LenTren` (ô tìm / lọc / Excel) → thanh trên; `BoLocTren` → nút "≡ Bộ lọc (n)" mở tấm lọc;
+  `LenDay` / `KhungHangLoat` (nút tác động, thao tác hàng loạt khi tick) → thanh đáy cố định (`chinh` = nút chính của màn, cụm khác hạ nút phụ);
+  `LenCot2` (menu phụ có số đếm) → cột 2; nút ⧉ sao chép tự gắn cạnh mọi mã / ID (`gd/maCopy.ts`). Bảng tải hết về máy lọc + sắp xếp trên tiêu đề:
+  `lib/useLocClient.tsx`. Bộ lọc chọn nhiều dùng chung `ChonNhieu` (= `KhuVucChipFilter`); backend nhận nhiều giá trị nối "|" (giữ tương thích 1 giá trị):
+  `/users` vai_tro + khu_vuc, `/etx-nhan-su` tai_khoan, `/quy-ktv` email (mọi tab) + `ket_qua` (khoản chuyển) + loai (sổ quỹ) + nguon (tiền ngoài),
+  `/khach-le` nhom, `/bao-cao-toc-do` nhom_id. Rà soát + phần còn lại: `docs/RA_SOAT_GIAO_DIEN_APPLE.md`.
 
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 

@@ -1,4 +1,5 @@
 import { ViPhamBanner } from "../viPham/ViPhamUi";
+import { KhungHangLoat } from "../../gd/oDich";
 import { useState, useEffect, useRef, Fragment } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Btn } from "../../components/ui/Btn";
@@ -904,7 +905,7 @@ export function TraHangTab({
         </div>
       )}
       {selected.size > 0 && (
-        <div className="flex items-center gap-2 flex-wrap mb-3 bg-[var(--ocean-100)] border border-[var(--ocean-800)]/30 rounded-lg px-3 py-2">
+        <KhungHangLoat className="flex items-center gap-2 flex-wrap mb-3 bg-[var(--ocean-100)] border border-[var(--ocean-800)]/30 rounded-lg px-3 py-2">
           <span className="text-sm font-bold text-[var(--ocean-900)]">{t("Đã chọn {a} dòng", { a: selected.size })}</span>
           <BulkConfirmButton
             label={t("Duyệt tất cả")}
@@ -921,7 +922,7 @@ export function TraHangTab({
           <Btn size="sm" variant="danger" onClick={() => { setBulkTuChoiOpen(true); setGhiChu(""); }} disabled={bulkMutation.isPending}>
             {t("Từ chối tất cả")}
           </Btn>
-        </div>
+        </KhungHangLoat>
       )}
       <TraHangGroupedList
         columns={cols}

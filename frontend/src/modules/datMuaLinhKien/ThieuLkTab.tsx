@@ -1,4 +1,5 @@
 import { ViPhamBanner } from "../viPham/ViPhamUi";
+import { KhungHangLoat, LenCot2, LenDay } from "../../gd/oDich";
 import { canhBaoNgayDuKien, homNayVN, ngayDuKienToiDa } from "../../lib/ngayDuKien";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { NhomLkBadge } from "../danhMucLinhKien/NhomLk";
@@ -667,7 +668,10 @@ export function ThieuLkTab({
 
   return (
     <div className="mt-4 md:flex md:items-start md:gap-[14px]">
+      {/* Giao dien moi (v1.604): danh sach trang thai (menu phu co so dem) -> cot 2. */}
+      <LenCot2>
       <ThieuLkStatusRail value={filterTrangThai} onChange={setFilterTrangThai} counts={statusCountsData?.counts} canKho={canKho} canTacNghiep={canTacNghiep} canMuaHang={canMuaHang} />
+      </LenCot2>
       <div className="min-w-0 flex-1">
       <FilterSearchBar
         showFilters={showFilters}
@@ -681,6 +685,7 @@ export function ThieuLkTab({
           coTaiExcel || canKho || canTacNghiep || canKeToan ? (
             <div className="flex items-center gap-2">
               {(canKho || canTacNghiep || canKeToan) && (
+                <LenDay>
                 <Btn
                   size="sm"
                   variant="ghost"
@@ -693,6 +698,7 @@ export function ThieuLkTab({
                 >
                   {t("📦 Rà soát hàng về")}
                 </Btn>
+                </LenDay>
               )}
               {coTaiExcel && (
                 <Btn size="sm" variant="ghost" onClick={handleDownloadFullList} disabled={downloadingFull}>
@@ -769,7 +775,7 @@ export function ThieuLkTab({
       {selected.size > 0 && (
         // Mobile: thanh thao tac hang loat NOI o day man hinh (tren thanh dieu huong 56px) de luon thay khi cuon
         // danh sach dai; desktop giu vi tri cu phia tren danh sach.
-        <div className="fixed inset-x-3 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 flex-wrap rounded-lg border border-[var(--ocean-800)]/30 bg-[var(--ocean-100)] px-3 py-2 shadow-[var(--shadow-pop)] sm:static sm:mb-3 sm:shadow-none">
+        <KhungHangLoat className="fixed inset-x-3 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 flex-wrap rounded-lg border border-[var(--ocean-800)]/30 bg-[var(--ocean-100)] px-3 py-2 shadow-[var(--shadow-pop)] sm:static sm:mb-3 sm:shadow-none">
           <span className="text-sm font-bold text-[var(--ocean-900)]">{t("Đã chọn {a} dòng", { a: selected.size })}</span>
           {commonBulkStates.length === 0 ? (
             <span className="text-xs text-[var(--ocean-900)]">{t("Các dòng đã chọn không có bước xử lý chung — chọn lại theo cùng trạng thái")}</span>
@@ -802,7 +808,7 @@ export function ThieuLkTab({
               />
             ))
           )}
-        </div>
+        </KhungHangLoat>
       )}
       {/* SUA (phan hoi 2026-08-21: "format Thiếu LK khác Mua hàng/Công nợ") - doi tu 1 bang PHANG
           (PaginatedTable) sang danh sach NHOM THEO KTV + nut hanh dong dang ICON, dung KIEN TRUC

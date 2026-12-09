@@ -1,4 +1,5 @@
 import { ViPhamBanner } from "../viPham/ViPhamUi";
+import { KhungHangLoat } from "../../gd/oDich";
 import { useState, useEffect, useMemo, useRef, Fragment, lazy, Suspense } from "react";
 // Lazy: PhieuXuatKhoTab da import DonHangDetailModal tu file nay - tranh vong import tinh (2026-10-02).
 const PxkDetailModalLazy = lazy(() => import("./PhieuXuatKhoTab").then((m) => ({ default: m.PxkDetailModal })));
@@ -2645,7 +2646,7 @@ export function DonCuaToiTab({
           indigo mo, chu indigo dam - thay cho khoi surface-100 trung mau voi cac panel loc khac truoc
           day, giup phan biet ro day la thanh HANH DONG (dang co dong duoc chon) chu khong phai bo loc. */}
       {(canActAsTram || canTacNghiep) && selected.size > 0 && (
-        <div className="flex items-center gap-2 flex-wrap mb-3 bg-[var(--ocean-100)] border border-[var(--ocean-400)] text-[var(--ocean-900)] rounded-lg px-3 py-2 text-[12.5px]">
+        <KhungHangLoat className="flex items-center gap-2 flex-wrap mb-3 bg-[var(--ocean-100)] border border-[var(--ocean-400)] text-[var(--ocean-900)] rounded-lg px-3 py-2 text-[12.5px]">
           <span><b className="font-extrabold">{selected.size}</b> {t("đơn được chọn")}{tongTienDaChon > 0 && <> · <Money>{fmtVND(tongTienDaChon)}</Money></>}</span>
           <div className="flex items-center gap-2 flex-wrap ml-auto">
             <BulkConfirmButton
@@ -2663,7 +2664,7 @@ export function DonCuaToiTab({
               {t("Từ chối tất cả")}
             </Btn>
           </div>
-        </div>
+        </KhungHangLoat>
       )}
       {/* Phan hoi 2026-08-19: "hien popup len de chon, chu khong phai hien 1 lua chon nho ben duoi
           nhu hien tai, rat kho thao tac" - doi tu khoi Select nho nhet trong thanh "Da chon N dong"
