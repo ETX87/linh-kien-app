@@ -1142,3 +1142,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck frontend + backend, kiểm tra dịch (câu mới đủ EN/ID), build; local: bấm thử ⧉ (chép đúng mã, không mở dòng), lọc cột Tồn kho KTV,
   tấm "≡ Bộ lọc" Bảng giá, thanh đáy Phiếu xuất (nút chính đúng màn), 14 màn điện thoại không tràn ngang, thanh đáy điện thoại sát đáy; đo lại 86 màn.
 - Còn lại: lọc cột trên bảng phân trang server (cần backend), vài bảng cấu hình nhỏ — xem báo cáo rà soát.
+- **Đã lên bản thật** 09/12/2026 08:07 · v1.604 · commit `5996e19`; `npm run deploy` (Version ID d5582e93). Không có migration. Mặc định vẫn giao diện cũ; xem: thêm `?gd=moi`.
