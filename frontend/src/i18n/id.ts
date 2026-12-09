@@ -3387,5 +3387,8 @@ const tuDien: Record<string, string> = {
   "Thao tác": "Tindakan",
   "Xóa bộ lọc": "Hapus semua filter",
   "Tài khoản": "Akun",
+  "▾ Xem thêm {n} mục": "▾ Lihat {n} lainnya",
+  "Cuộn trái": "Gulir ke kiri",
+  "Xem thêm công cụ": "Alat lainnya",
 };
 export default tuDien;

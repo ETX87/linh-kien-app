@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { LocCotBar, LocCotButton, useLocCot, type LocCotCfg } from "../components/ui/LocCot";
 import { giaTriCotClient, locVaSapXep, type CotClient } from "./locCotClient";
 import { t } from "../i18n";
+import { useIsMobile } from "../hooks/useMediaQuery";
 
 // LOC + SAP XEP KIEU EXCEL TREN TIEU DE COT cho bang da tai HET ve may (v1.604, ra soat giao dien C4) - boc lai co che v1.601
 // (LocCot.tsx giaTriClient + lib/locCotClient.ts) thanh 1 hook de moi bang chi can: khai cot -> dung `dong` thay `rows`
@@ -16,6 +17,7 @@ export interface CotLoc<R> extends CotClient<R> {
 
 export function useLocClient<R>(rows: R[], cots: CotLoc<R>[], onDoi?: () => void) {
   const locCot = useLocCot(onDoi);
+  const mobile = useIsMobile();
   const dong = useMemo(() => locVaSapXep(rows, cots, locCot.loc, locCot.sapXep, "", () => []), [rows, cots, locCot.loc, locCot.sapXep]);
   const nhan = Object.fromEntries(cots.filter((c) => c.nhan).map((c) => [c.k, c.nhan!]));
   const cfg: LocCotCfg = {
@@ -34,9 +36,10 @@ export function useLocClient<R>(rows: R[], cots: CotLoc<R>[], onDoi?: () => void
   /** Nut loc / sap xep dat trong <th> cua cot `k`. */
   const nut = (k: string) => <LocCotButton cfg={cfg} cot={k} />;
   /** Dai chip "cot dang loc ×" + "x / y dòng" - dat ngay tren bang (chi hien khi dang loc). */
-  const thanh = dangLoc ? (
+  // Dien thoai (v1.607): bang thanh THE / tieu de bi an -> luon hien hang chip moi cot (cuon ngang) de van loc / sap xep duoc.
+  const thanh = dangLoc || mobile ? (
     <div className="mb-2 flex items-center gap-2 overflow-x-auto">
-      <LocCotBar cfg={cfg} cots={cots.map((c) => c.k)} hienTatCa={false} />
+      <LocCotBar cfg={cfg} cots={cots.map((c) => c.k)} hienTatCa={mobile} nhan={mobile ? null : undefined} cuonNgang={mobile} />
       <span className="shrink-0 whitespace-nowrap text-xs text-[var(--ink-500)] tabular">
         {t("{a} / {b} dòng", { a: dong.length, b: rows.length })}
       </span>

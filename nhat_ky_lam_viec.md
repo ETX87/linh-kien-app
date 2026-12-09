@@ -1171,3 +1171,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   mọi dòng đúng nguồn; sắp "Ngày báo" A→Z đúng tăng dần; gọi đủ 12 cột (giá trị + sắp xếp) đều 200; biểu thức THB chạy hợp lệ trên DB local (local chưa có ticket THB
   nên chưa thử trộn 2 nguồn bằng dữ liệu thật).
 - **Đã lên bản thật** 09/12/2026 14:02 · v1.606 · commit `8f3f25e`; `npm run deploy` (Version ID 4f6d01a4). Không có migration.
+
+## 09/12/2026 — v1.607: Giao diện mới — sửa thiếu tab / cột / chữ theo cỡ màn laptop, điện thoại
+
+- Yêu cầu (nguyên văn): "kiểm tra lại các giao diện lỗi hiện thiếu tab, cột, text khi chuyển đổi ở các màn hình laptop, điện thoại khác nhau".
+- Đã làm: laptop < 1280px thu cột 2 thành tấm nổi (nút mang tên mục đang chọn); vùng tab / công cụ / thanh đáy bị khuất có nút cuộn ‹ ›; thanh đáy điện thoại 1 hàng
+  cuộn ngang; cột ẩn theo cỡ màn luôn hiện trong khung mới; thẻ điện thoại có "▾ Xem thêm n mục"; điện thoại có hàng chip lọc cột; không hiện thanh đáy trống.
+  Bảng lỗi + cách sửa: `docs/RA_SOAT_GIAO_DIEN_APPLE.md` mục 10.
+- Kiểm thử: typecheck + build; đo mọi màn ở 1920 / 1440 / 1366 / 1280 / 1024 / 800 / 768 / 360 px (tràn trang, phần khuất không có nút cuộn, chữ bị cắt, số cột bảng).
+- Còn dở: bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn cuộn ngang; chưa thử trên máy thật.
+

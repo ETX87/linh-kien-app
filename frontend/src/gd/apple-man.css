@@ -563,3 +563,169 @@ html.gd-moi .gdm-scroll :is(select, input:not([type="checkbox"]):not([type="radi
 html.gd-moi .gdm-scroll :is(.grid, .flex) > * {
   min-width: 0;
 }
+
+/* ============================================================================
+   v1.607 - RA SOAT CO MAN (laptop nho / tablet / dien thoai): khong mat tab, cong cu, chu
+   ============================================================================ */
+/* Vung cuon ngang tren thanh tren: boc ngoai giu kich thuoc flex, nut ‹ › o mep khi con phan khuat */
+.gdm-cuonw {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.gdm-cuonw > :first-child {
+  width: 100%;
+}
+.gdm-cuonw:has(> :first-child:empty) {
+  display: none;
+}
+.gdm-cuonw-tab {
+  flex: 0 4 auto;
+}
+.gdm-cuonw-hx {
+  flex: 1 1 auto;
+  min-width: 140px;
+}
+.gdm-cuonw-cc {
+  flex: 1 1 auto;
+  min-width: 120px;
+}
+.gdm-cuonw-hx > .gdm-hx,
+.gdm-cuonw-cc > .gdm-tbcc,
+.gdm-cuonw-tab > .gdm-tabwrap {
+  flex: 1 1 auto;
+  scrollbar-width: none;
+}
+.gdm-cuonw > :first-child::-webkit-scrollbar {
+  display: none;
+}
+.gdm-nutcuon {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ocean-600);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+.gdm-nutcuon.trai {
+  left: -2px;
+}
+.gdm-nutcuon.phai {
+  right: -2px;
+}
+/* mo dan o mep ben con noi dung khuat */
+.gdm-cuonw:has(> .gdm-nutcuon.phai) > :first-child {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+}
+.gdm-cuonw:has(> .gdm-nutcuon.trai) > :first-child {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px);
+  mask-image: linear-gradient(90deg, transparent, #000 40px);
+}
+.gdm-cuonw:has(> .gdm-nutcuon.trai):has(> .gdm-nutcuon.phai) > :first-child {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+/* nut / tieu de dau tien cua module (vd "Cần làm") khong bi co cat */
+.gdm-hx > div > button:first-child,
+.gdm-hx > button:first-child {
+  flex-shrink: 0;
+}
+/* Laptop < 1280px: cot 2 thu gon mac dinh; mo = tam noi de len noi dung */
+.gdm.hep {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+.gdm.hep .gdm-side {
+  display: none;
+}
+.gdm.hep.c2noi .gdm-side:has(.gdm-slot:not(:empty)) {
+  display: flex;
+  position: fixed;
+  left: 76px;
+  top: 0;
+  bottom: 0;
+  z-index: 60;
+  background: rgba(250, 250, 252, 0.97);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.2);
+  animation: gdmDlgIn 0.18s ease-out;
+}
+.gdm-c2scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: rgba(0, 0, 0, 0.18);
+}
+/* nut » chi hien khi cot 2 co noi dung */
+.gdm:not(:has(.gdm-side .gdm-slot:not(:empty))) .gdm-mo-c2 {
+  display: none;
+}
+/* Thanh day: nhieu nut -> xuong dong (khong giau nut tac dong) */
+.gdm-dact {
+  flex-wrap: wrap;
+  overflow: visible;
+  row-gap: 6px;
+}
+.gdm-dgr {
+  flex-wrap: wrap;
+}
+
+/* Nut mo cot 2 khi thu gon: "☰ <muc dang xem> ▾" (vien thuoc nhat) - luon thay dang o tab nao */
+.gdm-mo-c2.co-ten {
+  flex: none;
+  max-width: 200px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 980px;
+  background: var(--ocean-100);
+  color: var(--ocean-600);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gdm-mo-c2.co-ten .t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Dien thoai: thanh day 1 hang - nut chinh dau tien, con lai cuon ngang (nut ›) */
+.gdm-cuonw-day {
+  flex: 1 1 auto;
+  width: 100%;
+}
+.gdm-dock.m .gdm-dact {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  justify-content: flex-start;
+}
+.gdm-dock.m .gdm-dact::-webkit-scrollbar {
+  display: none;
+}
+.gdm-dock.m .gdm-dgr {
+  flex-wrap: nowrap;
+}
+.gdm-dock.m .gdm-dgr.chinh {
+  order: -1;
+}
+/* Cot an tren man nho cua bang cu (hidden sm:table-cell) -> giao dien moi hien du cot, bang cuon ngang trong khung (khong mat cot) */
+html.gd-moi .gdm-mmain :is(th, td).hidden:is(.sm\:table-cell, .md\:table-cell, .lg\:table-cell) {
+  display: table-cell;
+}

@@ -1986,3 +1986,17 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   GET `/thieu-lk`: `?cot=` → `giaTriCot` 2 nguồn gộp Map cộng `n`; có `cs` → SELECT thêm `__sx` + ORDER BY ở cả 2 truy vấn, trộn bộ nhớ so `__sx` (số / localeCompare numeric),
   bằng nhau thì ngày báo mới trước. `/thieu-lk-status-counts` áp `cf` (bỏ qua cột trang_thai). Frontend `ThieuLkTab` `useLocServer("/dat-mua-lk/thieu-lk")`, truyền
   `locTl` xuống `ThieuLkGroupedList` (cột khai báo ở đó), gửi `cf` cho số đếm + tải danh sách. Nhóm theo KTV giữ nguyên (thứ tự nhóm theo dòng đầu sau sắp xếp).
+
+## Rà soát giao diện mới theo cỡ màn laptop / điện thoại (09/12/2026) — v1.607
+
+- Nguyên văn: "kiểm tra lại các giao diện lỗi hiện thiếu tab, cột, text khi chuyển đổi ở các màn hình laptop, điện thoại khác nhau".
+- `gd/KhungApple.tsx`: `hep = useMediaQuery("(max-width: 1279px)")` → class `.gdm.hep` (grid 76px 1fr, cột 2 ẩn), state `c2Noi` → `.c2noi` cột 2 cố định nổi + `.gdm-c2scrim`;
+  MutationObserver trên aside đọc tên mục đang chọn (`.gdm-c2it.on .l` / menu giai đoạn) cho nút `gdm-mo-c2 co-ten`; đóng tấm nổi bằng listener click DOM GỐC trên aside
+  (nội dung portal không đi qua `onClickCapture` của aside vì sự kiện React lan theo cây React). Component `NutCuon({el})` (ResizeObserver + MutationObserver + scroll)
+  hiện ‹ › khi vùng tab / hx / công cụ / thanh đáy điện thoại còn phần khuất. CSS ở `gd/apple-man.css` (`.gdm-cuonw*`, `.gdm-nutcuon`, `.gdm.hep`, thanh đáy mobile 1 hàng).
+- `gd/oDich.tsx` `useCoNoiDung`: chỉ báo có nội dung khi có `button, a[href], input, label` (subtree) → không hiện thanh đáy trống.
+- `PaginatedTable.tsx` `XemThemThe`: thẻ điện thoại thêm nút "▾ Xem thêm n mục" liệt kê các cột không có cờ `mobile` (trừ chọn / thao tác).
+- `lib/useLocServer.tsx` / `useLocClient.tsx`: điện thoại luôn hiện `LocCotBar` mọi cột (`hienTatCa`, `cuonNgang`).
+- Kiểm: đo bằng script tạm ở 1920 / 1440 / 1366 / 1280 / 1024 / 800 / 768 / 360 px qua mọi màn: không tràn ngang trang, chỗ khuất đều có nút cuộn; Cài đặt đủ cột trên điện thoại.
+  Chưa: bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn là bảng cuộn ngang; chưa thử trên máy thật.
+

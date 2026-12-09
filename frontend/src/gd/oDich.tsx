@@ -103,10 +103,11 @@ export function useCoNoiDung(el: HTMLElement | null): boolean {
   const [co, setCo] = useState(false);
   useEffect(() => {
     if (!el) return;
-    const kt = () => setCo(el.childElementCount > 0);
+    // co it nhat 1 phan tu bam duoc that (cum LenDay co the rong khi vai tro khong co nut nao -> khong hien thanh day trong)
+    const kt = () => setCo(!!el.querySelector("button, a[href], input, label"));
     kt();
     const mo = new MutationObserver(kt);
-    mo.observe(el, { childList: true });
+    mo.observe(el, { childList: true, subtree: true });
     return () => mo.disconnect();
   }, [el]);
   return co;

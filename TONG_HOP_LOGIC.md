@@ -242,6 +242,10 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
   `cf/cs/cd`, danh sách giá trị tính trên CÙNG bộ lọc đang áp trừ cột đó; file tải đi kèm bộ lọc) và bảng tải hết về máy còn lại (`lib/useLocClient`).
   Ngoại lệ: bảng pivot / tổng quan báo cáo.
 - v1.606: danh sách Thiếu hàng (gộp ticket TLK + ticket bảo hành THB) lọc / sắp xếp trên tiêu đề ở CẢ 2 nguồn; số đếm trạng thái + file tải đi theo bộ lọc cột.
+- v1.607 (theo cỡ màn): laptop < 1280px → cột 2 thu lại, nút "☰ <tên mục đang chọn> ▾" trên thanh trên mở cột 2 dạng tấm nổi (bấm mục → tự đóng);
+  thanh trên giữ 1 dòng, tab / công cụ bị khuất có nút cuộn ‹ › + mép mờ; điện thoại: thanh đáy 1 hàng cuộn ngang (nút chính đứng đầu), bảng thành thẻ có
+  "▾ Xem thêm n mục" hiện đủ các cột không lên thẻ, luôn có hàng chip lọc / sắp xếp từng cột trên bảng; cột ẩn theo cỡ màn (`hidden sm:table-cell`) luôn hiện trong khung mới;
+  thanh đáy chỉ hiện khi có phần tử bấm được.
 
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Card } from "./Card";
 import { Btn } from "./Btn";
 import { LoadingInline } from "./LoadingInline";
@@ -203,7 +203,14 @@ export function PaginatedTable<T>({
                   {mobileCard ? (
                     <div className="flex-1 min-w-0">{mobileCard(row)}</div>
                   ) : compact ? (
-                    <div className="flex-1 min-w-0">{renderCompactCard(columns, row)}</div>
+                    <div className="flex-1 min-w-0">
+                      {renderCompactCard(columns, row)}
+                      {/* v1.607 (ra soat co man): the gon chi hien cot co nhan mobile -> cac cot CON LAI xem qua "▾ Xem thêm" (khong mat cot tren dien thoai). */}
+                      <XemThemThe
+                        row={row}
+                        cot={effectiveColumns.filter((c) => !c.mobile && !!c.header && c.key !== selectCol?.key && c.key !== actionsCol?.key && c.mobileHint !== "actions")}
+                      />
+                    </div>
                   ) : (
                   <div className="flex-1 min-w-0 space-y-1">
                     {fieldCols.map((col) => (
@@ -367,6 +374,29 @@ export function PaginatedTable<T>({
 
 function joinDot(nodes: ReactNode[]): ReactNode[] {
   return nodes.flatMap((n, i) => (i === 0 ? [n] : [<span key={`dot-${i}`} className="text-[var(--color-text-muted)]"> · </span>, n]));
+}
+
+/** "▾ Xem thêm n mục" trong the gon dien thoai: xo cac cot khong co nhan mobile (nhan: gia tri). Bam khong mo dong. */
+function XemThemThe<T>({ row, cot }: { row: T; cot: Column<T>[] }) {
+  const [mo, setMo] = useState(false);
+  if (cot.length === 0) return null;
+  return (
+    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <button type="button" className="mt-1 text-xs font-semibold text-[var(--color-primary)]" aria-expanded={mo} onClick={() => setMo((v) => !v)}>
+        {mo ? t("▴ Thu gọn") : t("▾ Xem thêm {n} mục", { n: cot.length })}
+      </button>
+      {mo && (
+        <div className="mt-1 space-y-0.5 rounded-lg bg-[var(--surface-100)] px-2 py-1.5">
+          {cot.map((c) => (
+            <div key={c.key} className="flex items-baseline gap-1.5 text-xs">
+              <span className="shrink-0 text-[var(--ink-400)]">{tn(c.header)}:</span>
+              <span className="min-w-0 break-words text-[var(--ink-800)]">{c.render(row)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 // The mobile gon dung chung (xem Column.mobile) - 3 dong: tieu de + badge / dong phu / cac cap "Nhan gia

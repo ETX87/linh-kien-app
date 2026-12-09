@@ -125,3 +125,19 @@ Còn lại: đổi emoji trên nút sang icon nét (C8); điện thoại: bảng
 
 Danh sách Thiếu hàng (gộp TLK + THB) đã có lọc + sắp xếp trên 12 tiêu đề cột, lọc ở cả 2 nguồn; số đếm trạng thái cột 2 và file tải theo bộ lọc cột.
 Chưa lọc: cột "Kho công ty" (tính trong bộ nhớ theo tồn kho) và "Loại chiết khấu".
+
+## 10. Cập nhật v1.607 — rà soát theo cỡ màn laptop / điện thoại
+
+| Lỗi tìm thấy | Cỡ màn | Đã sửa |
+|---|---|---|
+| Cột 2 chiếm chỗ, bảng bị bóp / mất cột | laptop < 1280px | Cột 2 thu lại; nút "☰ tên mục ▾" mở tấm nổi |
+| Tab chữ / công cụ thanh trên tràn, bị khuất không biết | 1024–1366px | Thanh trên vẫn 1 dòng, vùng khuất có nút ‹ › + mép mờ |
+| Nhãn nút cột 2 bị co thành "Khoả…" | laptop hẹp | Nút không co (`flex:none`, tối đa 200px) |
+| Thanh đáy 2 hàng vẫn bị cắt nút | điện thoại | 1 hàng cuộn ngang, nút chính đứng đầu, nút › |
+| Cột ẩn theo cỡ màn (Cài đặt 16 chỗ) | < 1024px | Khung mới luôn hiện đủ cột (bảng cuộn ngang) |
+| Thẻ điện thoại chỉ hiện vài cột | điện thoại | "▾ Xem thêm n mục" hiện đủ các cột còn lại |
+| Không lọc / sắp xếp được cột (tiêu đề bị ẩn) | điện thoại | Hàng chip lọc từng cột luôn hiện trên bảng |
+| Thanh đáy trống (dải trắng) khi vai trò không có nút | mọi cỡ | Chỉ hiện khi có phần tử bấm được |
+
+Còn lại: bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn là bảng cuộn ngang (không mất cột); chưa thử trên máy thật.
+
