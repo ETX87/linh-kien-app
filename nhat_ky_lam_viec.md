@@ -1189,3 +1189,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Tấm Thông báo (và mọi tấm trượt Drawer) vẽ ra ngoài cùng trang → hiện đủ chiều cao (trước chỉ hiện dòng "Thông báo" vì bị neo vào thanh trên kính mờ).
 - Kiểm thử: typecheck + build; local: Thiếu hàng › KTV báo nhận thiếu 9 tab con trong cột 2, bấm đổi được; quét 15 màn thanh trên 0 tab; tấm Thông báo cao đủ màn.
 
+- **Đã lên bản thật** 09/12/2026 16:56 · v1.608 · commit `e448268`; `npm run deploy` (Version ID 8524de48). Không có migration.
