@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { pushOverlayClose } from "../../lib/overlayStack";
 import { ChanDongContext, useDongCoHoi } from "./chanDong";
 import { t, tn } from "../../i18n";
@@ -54,7 +55,9 @@ export function Drawer({
   }, [open, dong]);
 
   if (!open) return null;
-  return (
+  // Portal ra <body> (v1.608): Drawer dat trong thanh tren co kinh mo (backdrop-filter, vd chuong Thong bao o khung moi) thi `fixed`
+  // bi neo theo thanh tren -> chi hien dau tam. Ra body thi luon phu ca man hinh; su kien React van lan theo cay component nhu cu.
+  return createPortal(
     <>
       <div className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-[2px]" onClick={dong} />
       <div className={`drawer-in fixed inset-y-0 right-0 z-50 w-full ${width} bg-[var(--surface)] shadow-[var(--shadow-drawer)] flex flex-col`}>
@@ -71,7 +74,8 @@ export function Drawer({
         {/* pb cong safe-area (2026-09-29): tren iPhone nut o chan Drawer khong bi thanh Home che/de sat. */}
         {footer && <div className="border-t border-[var(--color-border-soft)] bg-[var(--surface)] px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shrink-0">{footer}</div>}
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 

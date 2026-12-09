@@ -7,12 +7,13 @@ import { useIsMobile } from "../hooks/useMediaQuery";
 
 // O DICH cua khung giao dien moi (v1.604) - noi module "chuyen cho" phan tu cua minh vao khung ma KHONG viet lai:
 //  c2   = cot 2 (menu phu)         <- Tabs cap 1 cua trang
-//  tab  = thanh tren, sau tieu de  <- Tabs cap 2 cua trang (tab chu gach duoi)
+//  c2con = o ngay duoi muc dang chon cua cot 2 <- Tabs cap 2 cua trang (v1.608: tab con lom vao trong cot 2, khong con len thanh tren)
+//  tab  = thanh tren, sau tieu de  (con giu cho trang tu dat tab rieng)
 //  tren = thanh tren, o cong cu    <- <LenTren>: o tim, bo loc, so dong, Cot, Excel (luat "tim / loc o thanh tren")
 //  day  = thanh hanh dong day      <- <LenDay>: nut tac dong / xac nhan (luat "tac dong o thanh day")
 // Giao dien cu / dien thoai cho mot so o: tra null -> component tu ve tai cho nhu truoc (khong doi chuc nang).
-export type KieuDich = "c2" | "tab" | "tren" | "day";
-const dich: Record<KieuDich, HTMLElement | null> = { c2: null, tab: null, tren: null, day: null };
+export type KieuDich = "c2" | "c2con" | "tab" | "tren" | "day";
+const dich: Record<KieuDich, HTMLElement | null> = { c2: null, c2con: null, tab: null, tren: null, day: null };
 const nghe = new Set<() => void>();
 const bao = () => nghe.forEach((f) => f());
 const dangKy = (f: () => void) => {

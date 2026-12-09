@@ -164,8 +164,10 @@ export function KhungApple(p: KhungAppleProps) {
   useEffect(() => {
     if (!sideEl) return;
     const doc = () => {
-      const on = sideEl.querySelector('.gdm-c2it.on .l, .gdm-slot button[class*="sidebar-active-bg"] span');
-      setTenMucC2((on?.textContent ?? "").trim());
+      // muc cap 1 + tab con (cap 2, lom trong cot 2) dang chon -> "A › B"
+      const ds = [...sideEl.querySelectorAll(".gdm-c2it.on .l")].map((e) => (e.textContent ?? "").trim()).filter(Boolean);
+      if (!ds.length) ds.push((sideEl.querySelector('.gdm-slot button[class*="sidebar-active-bg"] span')?.textContent ?? "").trim());
+      setTenMucC2(ds.join(" › "));
     };
     doc();
     const mo = new MutationObserver(doc);

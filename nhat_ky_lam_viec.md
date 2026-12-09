@@ -1181,3 +1181,11 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck + build; đo mọi màn ở 1920 / 1440 / 1366 / 1280 / 1024 / 800 / 768 / 360 px (tràn trang, phần khuất không có nút cuộn, chữ bị cắt, số cột bảng).
 - Còn dở: bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn cuộn ngang; chưa thử trên máy thật.
 - **Đã lên bản thật** 09/12/2026 14:45 · v1.607 · commit `15482e8`; `npm run deploy` (Version ID d6d49ef3). Không có migration.
+
+## 09/12/2026 — v1.608: Tab cấp 2 chuyển vào cột 2 (menu phụ) + sửa tấm Thông báo bị cụt
+
+- Yêu cầu (nguyên văn): "chuyển tab top sang menu phụ 2"; "chức năng thông báo bị bug".
+- Đã làm: tab con (cấp 2) không còn trên thanh trên — nằm trong cột 2, lõm ngay dưới mục đang chọn; laptop hẹp nút cột 2 ghi "mục › tab con".
+  Tấm Thông báo (và mọi tấm trượt Drawer) vẽ ra ngoài cùng trang → hiện đủ chiều cao (trước chỉ hiện dòng "Thông báo" vì bị neo vào thanh trên kính mờ).
+- Kiểm thử: typecheck + build; local: Thiếu hàng › KTV báo nhận thiếu 9 tab con trong cột 2, bấm đổi được; quét 15 màn thanh trên 0 tab; tấm Thông báo cao đủ màn.
+

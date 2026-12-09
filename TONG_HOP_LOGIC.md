@@ -246,6 +246,9 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
   thanh trên giữ 1 dòng, tab / công cụ bị khuất có nút cuộn ‹ › + mép mờ; điện thoại: thanh đáy 1 hàng cuộn ngang (nút chính đứng đầu), bảng thành thẻ có
   "▾ Xem thêm n mục" hiện đủ các cột không lên thẻ, luôn có hàng chip lọc / sắp xếp từng cột trên bảng; cột ẩn theo cỡ màn (`hidden sm:table-cell`) luôn hiện trong khung mới;
   thanh đáy chỉ hiện khi có phần tử bấm được.
+- v1.608: tab cấp 2 của trang (vd trạng thái của "KTV báo nhận thiếu", Công nợ, Vi phạm) KHÔNG còn lên thanh trên — nằm trong cột 2, lõm vào ngay dưới
+  mục cấp 1 đang chọn (cột 2 không do Tabs vẽ thì xếp cuối cột 2); laptop hẹp nút mở cột 2 ghi "mục › tab con". Tấm trượt (`Drawer`) luôn vẽ ra `<body>`
+  (trước đây tấm Thông báo nằm trong thanh trên kính mờ nên chỉ hiện phần đầu).
 
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 

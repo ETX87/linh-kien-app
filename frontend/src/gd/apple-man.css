@@ -73,6 +73,35 @@
   background: #fff;
   color: var(--coral-600);
 }
+/* Tab cap 2 (v1.608): lom vao ngay duoi muc cap 1 dang chon trong cot 2 - chu nho hon, vach doc nhat ben trai */
+.gdm-c2con:empty {
+  display: none;
+}
+.gdm-c2con,
+.gdm-c2tab > .gdm-c2ds-con {
+  margin: 2px 0 6px 14px;
+  padding-left: 8px;
+  border-left: 1.5px solid rgba(0, 0, 0, 0.08);
+}
+.gdm-c2ds-con {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.gdm-c2it.con {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.gdm-c2it.con.on {
+  background: rgba(0, 113, 227, 0.07);
+}
+.gdm-c2it.con.on::before {
+  left: -10px;
+}
+.gdm-c2tab > .gdm-c2ds-con {
+  order: -1;
+}
 /* Thanh tren: tab chu gach duoi (tab chon chu xanh 650 + gach 2.5px, so viec = vien do) */
 .gdm-tabwrap {
   flex: 0 4 auto;

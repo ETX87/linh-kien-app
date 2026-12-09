@@ -141,3 +141,8 @@ Chưa lọc: cột "Kho công ty" (tính trong bộ nhớ theo tồn kho) và "L
 
 Còn lại: bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn là bảng cuộn ngang (không mất cột); chưa thử trên máy thật.
 
+## 11. Cập nhật v1.608
+
+- Tab cấp 2 chuyển từ thanh trên vào cột 2 (lõm dưới mục cấp 1 đang chọn) — theo yêu cầu chủ hệ thống.
+- Sửa tấm Thông báo chỉ hiện phần đầu (Drawer vẽ ra `<body>`).
+

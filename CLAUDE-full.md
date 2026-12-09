@@ -2000,3 +2000,12 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Kiểm: đo bằng script tạm ở 1920 / 1440 / 1366 / 1280 / 1024 / 800 / 768 / 360 px qua mọi màn: không tràn ngang trang, chỗ khuất đều có nút cuộn; Cài đặt đủ cột trên điện thoại.
   Chưa: bảng Báo cáo tốc độ / BC KPIs trên điện thoại vẫn là bảng cuộn ngang; chưa thử trên máy thật.
 
+## Tab cấp 2 vào cột 2 + sửa tấm Thông báo (09/12/2026) — v1.608
+
+- Nguyên văn: "chuyển tab top sang menu phụ 2" (ảnh: màn Thiếu hàng › KTV báo nhận thiếu, tab trạng thái trên thanh trên); "chức năng thông báo bị bug" (ảnh: tấm Thông báo chỉ hiện dòng tiêu đề).
+- `gd/oDich.tsx`: thêm ô đích `c2con`. `components/ui/Tabs.tsx`: cấp 0 vẽ `<div class="gdm-c2con">` (ref `datDich("c2con")`) ngay sau nút đang chọn; cấp 1 portal vào `c2con ?? c2`,
+  mỗi nút `.gdm-c2it.con` (CSS lõm 14px + vạch dọc trái, `gdm/apple-man.css`). Ô đích `tab` (thanh trên) vẫn còn nhưng Tabs không dùng nữa.
+  `KhungApple` đọc mọi `.gdm-c2it.on .l` → tên nút mở cột 2 = "A › B".
+- Lỗi Thông báo: `Drawer` vẽ tại chỗ trong nút chuông; thanh trên khung mới có `backdrop-filter` → phần tử `fixed` con bị neo theo thanh trên (cao ~56px). Sửa: `Drawer` `createPortal(…, document.body)` (Modal đã portal sẵn).
+- Kiểm: local 1440px — Thiếu hàng › KTV báo nhận thiếu: 9 tab con trong cột 2, bấm đổi được; quét 15 màn: thanh trên 0 tab; tấm Thông báo cao 860/860, cha là BODY; 1100px nút "☰ KTV báo nhận thiếu › Chờ Kho kiểm tra (0) ▾".
+
