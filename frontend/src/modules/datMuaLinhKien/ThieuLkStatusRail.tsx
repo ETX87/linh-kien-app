@@ -1,5 +1,6 @@
 import { THIEU_LK_TRANG_THAI_OPTIONS } from "./constants";
 import { trangThaiLabel } from "./helpers";
+import { SoDem } from "../../components/ui/SoDem";
 import { t } from "../../i18n";
 
 // Cot trang thai ben trai man "Thiếu linh kiện" (2026-09-28, phan hoi "tạo 1 side bar con bên trong và nhóm các trạng
@@ -68,13 +69,6 @@ function demNhom(g: Nhom, counts: Record<string, number> | undefined): number | 
   return counts[g.value] ?? g.muc.reduce((s, m) => s + (counts[m.value] ?? 0), 0);
 }
 
-function SoDem({ n, active }: { n: number | undefined; canLam?: boolean; active?: boolean }) {
-  // v1.609 (chu he thong: "chuyen ve chung 1 dang giao dien dem mau do"): CUNG kieu so dem cot 2 / menu don hang - vien do chu trang,
-  // dong dang chon = vien trang chu do; 0 = an (truoc: vien cam / xam va hien ca so 0).
-  if (!n) return null;
-  const tone = active ? "bg-[var(--color-surface)] text-[var(--color-danger)]" : "bg-[var(--color-danger)] text-white";
-  return <span className={`ml-2 min-w-[20px] h-5 shrink-0 rounded-full px-1.5 grid place-items-center text-[11px] font-bold tabular-nums ${tone}`}>{n > 99 ? "99+" : n}</span>;
-}
 
 export function ThieuLkStatusRail({
   value,
@@ -139,7 +133,7 @@ export function TrangThaiRail({
                 }`}
               >
                 <span className="truncate">⏳ {g.tieuDe}</span>
-                <SoDem n={n} active={value === g.value} />
+                <SoDem n={n} chon={value === g.value} className="ml-2" />
               </button>
             );
           }
@@ -152,7 +146,7 @@ export function TrangThaiRail({
                 className={`${dongCls(activeNhom)} px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide ${activeNhom ? "" : "text-[var(--ink-400)]"}`}
               >
                 <span>{g.tieuDe}</span>
-                <SoDem n={demNhom(g, counts)} canLam={g.canLam} active={activeNhom} />
+                <SoDem n={demNhom(g, counts)} chon={activeNhom} className="ml-2" />
               </button>
               {g.muc.map((m) => {
                 const active = value === m.value;
@@ -168,7 +162,7 @@ export function TrangThaiRail({
                       <span className="block truncate">{m.label}</span>
                       {m.phu && <span className="block truncate text-[11px] font-normal text-[var(--ink-400)]">{m.phu}</span>}
                     </span>
-                    <SoDem n={counts ? counts[m.value] ?? 0 : undefined} canLam={g.canLam} active={active} />
+                    <SoDem n={counts ? counts[m.value] ?? 0 : undefined} chon={active} className="ml-2" />
                   </button>
                 );
               })}
@@ -178,7 +172,7 @@ export function TrangThaiRail({
         <div className="mt-1 border-t border-[var(--color-border)] pt-1">
           <button type="button" onClick={() => onChange("")} aria-pressed={value === ""} className={`${dongCls(value === "")} px-2.5 py-1.5 text-[13px]`}>
             <span>{t("Tất cả")}</span>
-            <SoDem n={counts?.[""]} active={value === ""} />
+            <SoDem n={counts?.[""]} chon={value === ""} className="ml-2" />
           </button>
         </div>
       </nav>

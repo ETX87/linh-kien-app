@@ -1,5 +1,5 @@
 import { ViPhamBanner } from "../viPham/ViPhamUi";
-import { KhungHangLoat } from "../../gd/oDich";
+import { KhungHangLoat, useGdMoi } from "../../gd/oDich";
 import { useState, useEffect, useMemo, useRef, Fragment, lazy, Suspense } from "react";
 // Lazy: PhieuXuatKhoTab da import DonHangDetailModal tu file nay - tranh vong import tinh (2026-10-02).
 const PxkDetailModalLazy = lazy(() => import("./PhieuXuatKhoTab").then((m) => ({ default: m.PxkDetailModal })));
@@ -2225,6 +2225,7 @@ export function DonCuaToiTab({
   const ktvDisplayMapLoc = useKtvDisplayMap();
   // Side phu "Người nhận hàng" (desktop) - bat/tat luu tren may (NguoiNhanSide.tsx).
   const [hienSideNguoiNhan, setHienSideNguoiNhan] = useHienSideNguoiNhan("dmlk-side-nguoi-nhan");
+  const gdMoiNnh = useGdMoi();
   const locCotCfg: LocCotCfg = {
     ...locCot,
     endpoint: "/dat-mua-lk/don-hang/gia-tri-loc",
@@ -2523,7 +2524,7 @@ export function DonCuaToiTab({
         <Btn size="sm" variant="ghost" onClick={() => setShowFilters((v) => !v)}>
           {showFilters ? t("▲ Ẩn bộ lọc") : `☰ ${t("Bộ lọc")}${activeFilterCount > 0 ? ` (${activeFilterCount})` : ""} ▾`}
         </Btn>
-        {!hienSideNguoiNhan && <NutMoSideNguoiNhan onClick={() => setHienSideNguoiNhan(true)} />}
+        {!gdMoiNnh && !hienSideNguoiNhan && <NutMoSideNguoiNhan onClick={() => setHienSideNguoiNhan(true)} />}
         {/* FIX (phan hoi 2026-08-28: "'Đang lọc: (còn tồn X)' chuyển lên cùng dòng với nút bộ lọc") -
             dat NGAY SAU nut "Bộ lọc", TRUOC o tim kiem (rong co dinh w-64) - tren man hep, flex-wrap uu
             tien giu cac phan tu DAU hang o line 1, o tim kiem la phan tu it uu tien nhat nen se tu wrap
@@ -2734,7 +2735,10 @@ export function DonCuaToiTab({
       })()}
       {/* Chi cac cot DANG loc/sap xep (ca mobile lan desktop) - danh sach day du: desktop o tieu de cot, mobile trong "Bộ lọc". */}
       <div className="flex items-start gap-3">
-      {hienSideNguoiNhan && (
+      {/* Giao dien moi (v1.610): khoi Nguoi nhan hang luon o COT 2 (NguoiNhanSide tu LenCot2), khong chiem cho giua trang. */}
+      {gdMoiNnh ? (
+        <NguoiNhanSide cfg={locCotCfg} khoa="dmlk-side-nguoi-nhan" onDong={() => setHienSideNguoiNhan(false)} />
+      ) : hienSideNguoiNhan && (
         <div className="sticky top-2 hidden self-start lg:block">
           <NguoiNhanSide cfg={locCotCfg} khoa="dmlk-side-nguoi-nhan" onDong={() => setHienSideNguoiNhan(false)} />
         </div>

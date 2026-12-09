@@ -14,6 +14,7 @@ import { danhSachViecCanLam, type NotifCounts } from "./datMuaLinhKien/viecCanLa
 import { CaseDetailModal } from "./datMuaLinhKien/CaseDetailModal";
 import { StageMenu, type StageMenuGroup, type StageMenuItem } from "./datMuaLinhKien/StageMenu";
 import { ErrorBoundary } from "../components/ui/ErrorBoundary";
+import { SoDem } from "../components/ui/SoDem";
 import { t } from "../i18n";
 
 // FIX (phan hoi "click vào đơn chờ hàng, thẻ tab vẫn đang không được chọn" - da xay ra 2 lan lien tiep
@@ -835,16 +836,10 @@ export function DatMuaLinhKienModule({
       onClick={() => tongViecCuaToi > 0 && setShowWorkloadDetail((v) => !v)}
       disabled={tongViecCuaToi === 0}
       title={tongViecCuaToi === 0 ? undefined : showWorkloadDetail ? t("Ẩn chi tiết việc cần làm") : t("Xem chi tiết việc cần làm theo từng bước")}
-      className="focus-ring inline-flex items-center gap-1.5 font-display text-lg sm:text-xl font-extrabold text-[var(--color-text)] enabled:hover:text-[var(--color-primary)] transition-colors whitespace-nowrap disabled:cursor-default"
+      className="gdm-canlam focus-ring inline-flex items-center gap-1.5 font-display text-lg sm:text-xl font-extrabold text-[var(--color-text)] enabled:hover:text-[var(--color-primary)] transition-colors whitespace-nowrap disabled:cursor-default"
     >
       <span>{t("Cần làm")}</span>
-      <span
-        className={`inline-flex items-center justify-center min-w-[22px] h-[22px] rounded-full text-xs font-bold px-1 tabular-nums ${
-          tongViecCuaToi > 0 ? "bg-[var(--color-warning)] text-white" : "bg-[var(--color-neutral-soft)] text-[var(--color-text-faint)]"
-        }`}
-      >
-        {tongViecCuaToi}
-      </span>
+      <SoDem n={tongViecCuaToi} />
     </button>
   ) : null;
   // Chuong thong bao KTV: CHUYEN RA App.tsx (them 2026-09-05, phan hoi "chuyển vị trí chuông thông

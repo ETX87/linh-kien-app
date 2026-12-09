@@ -251,6 +251,9 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
   (trước đây tấm Thông báo nằm trong thanh trên kính mờ nên chỉ hiện phần đầu).
 - v1.609: số đếm trong cột 2 / tab / menu trạng thái một kiểu duy nhất — viên đỏ chữ trắng, dòng đang chọn viên trắng chữ đỏ, số 0 ẩn, >99 hiện "99+"
   (Tabs nhận `count`, không ghép "(n)" vào nhãn). Rà soát 100% + phương án các đợt tiếp: `docs/RA_SOAT_GIAO_DIEN_APPLE.md` mục 12.
+- v1.610 (đợt 1 + 2 của phương án rà soát): số đếm dùng chung `components/ui/SoDem.tsx` (cả nút "Cần làm", chip loại đơn Phiếu xuất, tab Vi phạm);
+  mọi màn tiêu đề = tên màn, "Cần làm n" là nút viên cạnh tiêu đề; lọc nhanh giữa trang chuyển vào cột 2: khối "Người nhận hàng" (Đơn hàng / Phiếu xuất / Hàng trả)
+  và nhóm "LỌC NHANH" Mã LK / Kho đủ hàng / EO báo về (Thiếu hàng); Vi phạm bỏ 3 ô đếm trùng (số đã nằm trên mục cột 2).
 
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 

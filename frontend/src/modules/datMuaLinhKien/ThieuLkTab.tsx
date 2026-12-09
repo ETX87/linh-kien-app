@@ -1,5 +1,5 @@
 import { ViPhamBanner } from "../viPham/ViPhamUi";
-import { KhungHangLoat, LenCot2, LenDay } from "../../gd/oDich";
+import { KhungHangLoat, LenCot2, LenDay, useGdMoi } from "../../gd/oDich";
 import { canhBaoNgayDuKien, homNayVN, ngayDuKienToiDa } from "../../lib/ngayDuKien";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { NhomLkBadge } from "../danhMucLinhKien/NhomLk";
@@ -44,6 +44,7 @@ import { TachDonModal } from "./TachDon";
 import { HuyDonKhoi, YeuCauHuyChip } from "./YeuCauHuy";
 import { THB_TRANG_THAI, XemThieuHangBh } from "./ThieuHangBh";
 import { useLocServer } from "../../lib/useLocServer";
+import { SoDem } from "../../components/ui/SoDem";
 import { NHOM_LK_LABEL, type NhomLk } from "../../lib/nhomLk";
 
 // v1.565 - cot / bo loc "Nguồn tiếp nhận" (ban sao NGUON_TLK_SQL backend routes/datMuaLinhKien.ts). Ticket "bh" = Thieu hang bao hanh (THB)
@@ -485,6 +486,7 @@ export function ThieuLkTab({
   // Loc "Kho đã có đủ hàng" (2026-10-16).
   const [filterDuHang, setFilterDuHang] = useState(false);
   const [filterEoVeDu, setFilterEoVeDu] = useState(false); // v1.572: chip "EO báo đã về"
+  const gdMoiLoc = useGdMoi();
   // GD4 (phan hoi Codex #16): ve trang 1 + xoa selection dang chon khi doi bo loc trang thai.
   useEffect(() => {
     setPage(1);
@@ -754,6 +756,37 @@ export function ThieuLkTab({
         </div>
       </FilterSearchBar>
       {/* Loc nhanh trang thai ma LK cua don goc (2026-10-16) - "Mã chờ xác nhận" = Kho vao chi tiet ticket xac nhan ma. */}
+      {/* Giao dien moi (v1.610, ra soat muc 12-C): loc nhanh -> nhom "LỌC NHANH" trong COT 2 (duoi menu trang thai), khong o giua trang. */}
+      {gdMoiLoc ? (
+        <LenCot2>
+          <div className="gdm-nnh">
+            <div className="gdm-nnh-dau">{t("Lọc nhanh")}</div>
+            {nhomKhoXuLy && (
+              <div className="px-2.5 pb-1 text-xs text-[var(--ink-500)]" title={t("Admin đã gán tài khoản này chỉ xử lý thiếu hàng của nhóm linh kiện này")}>
+                {t("Đang xử lý:")} <NhomLkBadge value={nhomKhoXuLy} />
+              </div>
+            )}
+            {([
+              ["", t("Tất cả mã LK"), undefined],
+              ["cho", t("Mã chờ xác nhận"), statusCountsData?.ma_lk?.cho],
+              ["da", t("Mã đã xác nhận"), statusCountsData?.ma_lk?.da],
+            ] as const).map(([v, nhan, n]) => (
+              <button key={v} type="button" className={`gdm-c2it${filterMaLk === v ? " on" : ""}`} onClick={() => setFilterMaLk(v)}>
+                <span className="l">{nhan}</span>
+                <SoDem n={n} chon={filterMaLk === v} />
+              </button>
+            ))}
+            <button type="button" aria-pressed={filterDuHang} className={`gdm-c2it${filterDuHang ? " on" : ""}`} onClick={() => setFilterDuHang((v) => !v)} title={t("Đơn chờ hàng đã có đủ tồn kho công ty (xét đơn chờ lâu nhất trước) — Kho có thể xác nhận")}>
+              <span className="l">{filterDuHang ? "✓ " : ""}{t("Kho đã có đủ hàng")}</span>
+              <SoDem n={statusCountsData?.du_hang} chon={filterDuHang} />
+            </button>
+            <button type="button" aria-pressed={filterEoVeDu} className={`gdm-c2it${filterEoVeDu ? " on" : ""}`} onClick={() => setFilterEoVeDu((v) => !v)} title={t("EO Mua hàng báo hàng đã về đủ (PO đã kết thúc) nhưng ticket chưa xác nhận Hàng đã về — Kho kiểm tra hàng thực tế rồi xác nhận")}>
+              <span className="l">{filterEoVeDu ? "✓ " : ""}{t("EO báo đã về")}</span>
+              <SoDem n={statusCountsData?.eo_ve_du} chon={filterEoVeDu} />
+            </button>
+          </div>
+        </LenCot2>
+      ) : (
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         {nhomKhoXuLy && (
           // Kho THUAN duoc Admin gan 1 nhom LK (2026-10-16, backend lib/nhomLk.ts khoNhomLkLoc) - server da loc san danh sach.
@@ -768,18 +801,19 @@ export function ThieuLkTab({
         ] as const).map(([v, nhan, n]) => (
           <button key={v} type="button" className={`filter-tab ${filterMaLk === v ? "active" : ""}`} onClick={() => setFilterMaLk(v)}>
             {nhan}
-            <SoDemDo n={n} />
+            <SoDem n={n} />
           </button>
         ))}
         <button type="button" className={`filter-tab ${filterDuHang ? "active" : ""}`} onClick={() => setFilterDuHang((v) => !v)} title={t("Đơn chờ hàng đã có đủ tồn kho công ty (xét đơn chờ lâu nhất trước) — Kho có thể xác nhận")}>
           {t("Kho đã có đủ hàng")}
-          <SoDemDo n={statusCountsData?.du_hang} />
+          <SoDem n={statusCountsData?.du_hang} />
         </button>
         <button type="button" className={`filter-tab ${filterEoVeDu ? "active" : ""}`} onClick={() => setFilterEoVeDu((v) => !v)} title={t("EO Mua hàng báo hàng đã về đủ (PO đã kết thúc) nhưng ticket chưa xác nhận Hàng đã về — Kho kiểm tra hàng thực tế rồi xác nhận")}>
           {t("EO báo đã về")}
-          <SoDemDo n={statusCountsData?.eo_ve_du} />
+          <SoDem n={statusCountsData?.eo_ve_du} />
         </button>
       </div>
+      )}
       {locTl.thanh}
       <ActiveFiltersBar
         chips={[
@@ -1715,12 +1749,3 @@ export function ThieuLkDetailModal({
   );
 }
 
-// So dem cua nut loc nhanh (v1.609): CUNG kieu vien do chu trang nhu Tabs / cot 2 (truoc: "(n)" lan trong chu); 0 = an.
-function SoDemDo({ n }: { n?: number }) {
-  if (!n) return null;
-  return (
-    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-danger)] text-white text-[10px] font-bold leading-none tabular-nums">
-      {n > 99 ? "99+" : n}
-    </span>
-  );
-}

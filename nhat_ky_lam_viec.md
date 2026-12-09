@@ -1200,3 +1200,11 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Còn dở: các đợt 1–6 của phương án chờ anh chốt; 2 câu cần chốt (bảng con không lọc, tiêu đề cột viết hoa).
 
 - **Đã lên bản thật** 09/12/2026 17:15 · v1.609 · commit `78c745c`; `npm run deploy` (Version ID 7307b576). Không có migration.
+
+## 09/12/2026 — v1.610: Phương án rà soát giao diện — đợt 1 (số đếm, tiêu đề, nút vuông) + đợt 2 (lọc nhanh vào cột 2)
+
+- Yêu cầu (nguyên văn): "Làm cả 6 đợt".
+- Đã làm: component số đếm chung `SoDem` (viên đỏ, ẩn 0) cho mọi chỗ còn lệch; tiêu đề Đơn hàng / Phiếu xuất / Hàng trả = tên màn, "Cần làm n" thành nút viên; nút ▼ tròn;
+  khối "Người nhận hàng" vào cột 2; lọc nhanh Thiếu hàng thành nhóm "LỌC NHANH" cột 2; Vi phạm bỏ 3 ô đếm trùng, số lên mục cột 2.
+- Kiểm thử: typecheck + build; local 1440px: Đơn hàng / Phiếu xuất tiêu đề + nút Cần làm + khối Người nhận hàng ở cột 2; Thiếu hàng nhóm Lọc nhanh; Vi phạm số đỏ trên Chờ giải trình / Tồn CEO.
+

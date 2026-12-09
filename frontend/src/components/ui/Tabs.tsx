@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { createPortal } from "react-dom";
 import { tn } from "../../i18n";
+import { SoDem } from "./SoDem";
 import { datDich, useCapTabs, useDich, useNeo } from "../../gd/oDich";
 export interface TabItem {
   key: string;
@@ -50,15 +51,10 @@ export function Tabs({ tabs, active, onChange }: { tabs: TabItem[]; active: stri
         const isActive = active === tab.key;
         // Chi hien badge khi count > 0 - tab "rong" (0) khong can hien "(0)" gay roi mat, vua giup
         // hang tab gon hon vua lam tab co du lieu THUC SU noi bat (giong bao hieu "co tin nhan moi").
-        const hasCount = !!tab.count;
         return (
           <button key={tab.key} onClick={() => onChange(tab.key)} className={`focus-ring filter-tab ${isActive ? "active" : ""}`}>
             {tn(tab.label)}
-            {hasCount && (
-              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-danger)] text-white text-[10px] font-bold leading-none">
-                {tab.count! > 99 ? "99+" : tab.count}
-              </span>
-            )}
+            <SoDem n={tab.count} />
           </button>
         );
       })}

@@ -141,8 +141,8 @@ export function KhungApple(p: KhungAppleProps) {
   const soCua = useSoMenu(p.user, allowedModules, isMobile);
   const nhom = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => (i.href || allowedModules.includes(i.key)) && !(i.desktopOnly && isMobile)) })).filter((g) => g.items.length);
   const tieuDe = MODULE_TITLES[active] ? t(MODULE_TITLES[active]) : active;
-  // Don hang / Phieu xuat / Hang tra: tieu de do module tu ve (nut "Cần làm" + luong) qua headerExtra - giong ban cu.
-  const moduleTuVeTieuDe = active === "dat-mua-lk" || active === "phieu-xuat" || active === "tra-hang";
+  // v1.610 (ra soat muc 12-B): MOI man tieu de = ten man; Don hang / Phieu xuat / Hang tra: nut "Cần làm n" (module ve qua headerExtra)
+  // thanh nut vien thuoc NGAY SAU tieu de (truoc day "Cần làm 80" thay cho tieu de -> 3 man lech kieu).
   const slot = SLOT_CUA[active];
   const [c2An, setC2An] = useState(() => localStorage.getItem("gd_c2_an") === "1");
   // v1.607 (ra soat co man): laptop < 1280px -> cot 2 MAC DINH thu gon, bam » mo dang TAM NOI de len noi dung (khong bop bang); chon muc xong tu dong.
@@ -353,7 +353,7 @@ export function KhungApple(p: KhungAppleProps) {
               )}
             </button>
           )}
-          {!moduleTuVeTieuDe && <h1 className="gdm-ttl">{tieuDe}</h1>}
+          <h1 className="gdm-ttl">{tieuDe}</h1>
           {/* Tabs cap 2 (tab chu gach duoi) + headerExtra cua module Dat mua + o cong cu tim / loc (LenTren) - CUNG 1 dong */}
           {/* Moi vung co the tran (tab / o module / cong cu): nut cuon ‹ › o mep khi con phan khuat - khong bao gio giau ma nguoi dung khong biet */}
           <div className="gdm-cuonw gdm-cuonw-tab">

@@ -758,3 +758,63 @@ html.gd-moi .gdm-scroll :is(.grid, .flex) > * {
 html.gd-moi .gdm-mmain :is(th, td).hidden:is(.sm\:table-cell, .md\:table-cell, .lg\:table-cell) {
   display: table-cell;
 }
+
+/* v1.610: nut "Cần làm n" (Don hang / Phieu xuat / Hang tra) = nut vien thuoc canh tieu de, khong thay tieu de */
+html.gd-moi .gdm-hx .gdm-canlam {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 980px;
+  background: rgba(0, 0, 0, 0.05);
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--ink-700);
+  letter-spacing: 0;
+}
+html.gd-moi .gdm-hx .gdm-canlam:enabled:hover {
+  background: var(--ocean-100);
+  color: var(--ocean-600);
+}
+
+/* v1.610: khoi loc nhanh "Người nhận hàng" trong cot 2 (Don hang / Phieu xuat) */
+.gdm-nnh {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.gdm-nnh-dau {
+  padding: 0 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+.gdm-nnh-tim {
+  width: 100%;
+  height: 30px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(118, 118, 128, 0.12);
+  font-size: 12.5px;
+}
+.gdm-nnh-tim:focus {
+  outline: none;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.3);
+}
+.gdm-nnh-ds {
+  max-height: 46vh;
+  overflow: auto;
+}
+.gdm-nnh-ds > button {
+  min-height: 32px;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+}
+.gdm-nnh-chu {
+  padding: 4px 10px 0;
+  font-size: 10.5px;
+  color: var(--ink-400);
+}

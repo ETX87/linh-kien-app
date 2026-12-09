@@ -6,6 +6,8 @@ import { khopTim } from "../../lib/boDau";
 import { t } from "../../i18n";
 import { useLocalStorageState } from "../../hooks/useLocalStorageState";
 import { Btn } from "../../components/ui/Btn";
+import { SoDem } from "../../components/ui/SoDem";
+import { LenCot2, useGdMoi } from "../../gd/oDich";
 
 // Side phu "Người nhận hàng" ben trai danh sach don (desktop, 2026-11-04 - "1 side phụ bên cạnh để hiện thị danh sách các
 // người nhận hàng (kèm sl sau tên (x123)) ... click vào tên người nhận trong side phụ để lọc danh sách chính"). Dung CHUNG
@@ -32,6 +34,7 @@ export function NutMoSideNguoiNhan({ onClick }: { onClick: () => void }) {
 }
 
 export function NguoiNhanSide({ cfg, onDong, khoa }: { cfg: LocCotCfg; onDong: () => void; khoa: string }) {
+  const gdMoi = useGdMoi();
   const [tim, setTim] = useState("");
   const [rong, setRong] = useLocalStorageState(`${khoa}-rong`, 260);
   const keoRef = useRef<{ x: number; rong: number } | null>(null);
@@ -105,9 +108,37 @@ export function NguoiNhanSide({ cfg, onDong, khoa }: { cfg: LocCotCfg; onDong: (
       }`}
     >
       <span className="min-w-0 flex-1 truncate whitespace-nowrap">{label}</span>
-      <span className={`shrink-0 tabular-nums ${chon ? "" : "text-[var(--ink-400)]"}`}>(x{n})</span>
+      {gdMoi ? <SoDem n={n} chon={chon} /> : <span className={`shrink-0 tabular-nums ${chon ? "" : "text-[var(--ink-400)]"}`}>(x{n})</span>}
     </button>
   );
+  const danhSach = isLoading ? (
+    <div className="py-3 text-center text-xs text-[var(--ink-400)]">{t("Đang tải…")}</div>
+  ) : isError ? (
+    <div className="py-3 text-center text-xs text-[var(--coral-600)]">{t("Không tải được danh sách giá trị")}</div>
+  ) : (
+    <>
+      {!tim.trim() && dong("__tat_ca__", t("Tất cả"), tong, !hienTai, () => cfg.setLoc(COT, undefined))}
+      {khop.length === 0 ? (
+        <div className="py-3 text-center text-xs text-[var(--ink-400)]">{t("Không có giá trị")}</div>
+      ) : (
+        khop.map((r) => dong(r.v || "__trong__", r.label, r.n, dangChon(r.v), (e) => bam(r.v, e.ctrlKey || e.metaKey)))
+      )}
+    </>
+  );
+
+  // Giao dien moi (v1.610, ra soat muc 12-C): khoi nay la LOC NHANH -> vao COT 2 (menu phu) duoi menu giai doan, khong chiem 1 "cot thu 4"
+  // giua trang. Cung du lieu / cach bam (Ctrl + bam chon nhieu), so dem kieu chung SoDem.
+  if (gdMoi)
+    return (
+      <LenCot2>
+        <div className="gdm-nnh">
+          <div className="gdm-nnh-dau">{t("Người nhận hàng")}</div>
+          <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder={t("Tìm người nhận…")} className="gdm-nnh-tim" />
+          <div className="gdm-nnh-ds">{danhSach}</div>
+          <div className="gdm-nnh-chu">{t("Ctrl + bấm để chọn nhiều người")}</div>
+        </div>
+      </LenCot2>
+    );
 
   return (
     <aside
@@ -141,20 +172,7 @@ export function NguoiNhanSide({ cfg, onDong, khoa }: { cfg: LocCotCfg; onDong: (
         />
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-2">
-        {isLoading ? (
-          <div className="py-3 text-center text-xs text-[var(--ink-400)]">{t("Đang tải…")}</div>
-        ) : isError ? (
-          <div className="py-3 text-center text-xs text-[var(--coral-600)]">{t("Không tải được danh sách giá trị")}</div>
-        ) : (
-          <>
-            {!tim.trim() && dong("__tat_ca__", t("Tất cả"), tong, !hienTai, () => cfg.setLoc(COT, undefined))}
-            {khop.length === 0 ? (
-              <div className="py-3 text-center text-xs text-[var(--ink-400)]">{t("Không có giá trị")}</div>
-            ) : (
-              khop.map((r) => dong(r.v || "__trong__", r.label, r.n, dangChon(r.v), (e) => bam(r.v, e.ctrlKey || e.metaKey)))
-            )}
-          </>
-        )}
+        {danhSach}
       </div>
       <div className="border-t border-[var(--line)] px-3 py-1.5 text-[10.5px] text-[var(--ink-400)]">{t("Ctrl + bấm để chọn nhiều người")}</div>
     </aside>

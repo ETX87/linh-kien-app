@@ -2017,3 +2017,12 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   `ThieuLkStatusRail.tsx` `SoDem`: viên đỏ / chọn = viên trắng chữ đỏ / 0 ẩn (bỏ tông cam `canLam`, bỏ xám). `ThieuLkTab.tsx` 4 nút lọc nhanh Mã LK: `SoDemDo` (câu dịch mới không "({n})").
 - Rà soát: script đo 64 màn + ảnh 14 màn; kết quả, gốc rễ, 11 nhóm tồn đọng A–K, phương án 6 đợt: `docs/RA_SOAT_GIAO_DIEN_APPLE.md` mục 12. Chờ anh chốt đợt + 2 câu H / I.
 
+## Phương án rà soát — đợt 1 + 2 (09/12/2026) — v1.610
+
+- Nguyên văn: "Làm cả 6 đợt" (phương án ở `docs/RA_SOAT_GIAO_DIEN_APPLE.md` mục 12.4).
+- Đợt 1: `components/ui/SoDem.tsx` (`n`, `chon`) — dùng ở `Tabs.tsx` (giao diện cũ), `ThieuLkStatusRail`, `ThieuLkTab`, `PhieuXuatKhoTab` (chip loại đơn), `DatMuaLinhKienModule`
+  (nút "Cần làm", class `gdm-canlam`), `NguoiNhanSide` (giao diện mới). `KhungApple`: bỏ `moduleTuVeTieuDe` — luôn `<h1 class="gdm-ttl">` tên màn. `ViPhamModule`: tab `cho` / `gan_the` có `count`, bỏ 3 nút `kpi-card`.
+  Nút ▼ xổ dòng PXK: tròn, không viền.
+- Đợt 2: `NguoiNhanSide` khi `useGdMoi()` → `LenCot2` khối `.gdm-nnh` (tìm + danh sách + SoDem, Ctrl + bấm chọn nhiều), `DonCuaToiTab` / `PhieuXuatKhoTab` cờ `gdMoiNnh`
+  (luôn hiện ở cột 2, ẩn nút "» Người nhận"). `ThieuLkTab` cờ `gdMoiLoc`: nhóm "Lọc nhanh" (`.gdm-c2it` + SoDem) trong cột 2. Giao diện cũ / điện thoại giữ như trước.
+

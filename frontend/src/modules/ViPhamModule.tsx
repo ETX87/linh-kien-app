@@ -174,8 +174,8 @@ ${m.dienBien}`}>{m.viec}</span>;
   const tabs = [
     { key: "can_toi", label: "Cần tôi giải trình", count: d.can_toi },
     { key: "cua_toi", label: "Của tôi" },
-    { key: "cho", label: "Chờ giải trình" },
-    { key: "gan_the", label: "Tồn CEO" },
+    { key: "cho", label: "Chờ giải trình", count: d.cho },
+    { key: "gan_the", label: "Tồn CEO", count: d.gan_the },
     { key: "da_giai_trinh", label: "Đã giải trình" },
     { key: "dang_cho", label: "Đang quá hạn" },
     { key: "tat_ca", label: "Tất cả" },
@@ -191,11 +191,6 @@ ${m.dienBien}`}>{m.viec}</span>;
           {t("Mỗi bước có hạn xử lý (SLA). Quá hạn → người phụ trách giải trình; hết hạn giải trình mà chưa giải trình → hệ thống chuyển sang Tồn CEO (gửi đối tác qua API).")}
           {buoc.data?.lan_quet && ` ${t("Lần quét gần nhất: {a}", { a: ngayGio(buoc.data.lan_quet) })}.`}
         </p>
-        <div className="flex gap-2 text-xs">
-          <button className="kpi-card px-3 py-2 text-left" onClick={() => doiTab("can_toi")}>{t("Cần tôi giải trình")}: <b className="text-[var(--color-warning-strong)]">{d.can_toi ?? 0}</b></button>
-          <button className="kpi-card px-3 py-2 text-left" onClick={() => doiTab("gan_the")}>{t("Tồn CEO")}: <b className="text-[var(--color-danger)]">{d.gan_the ?? 0}</b></button>
-          <button className="kpi-card px-3 py-2 text-left" onClick={() => doiTab("cho")}>{t("Chờ giải trình")}: <b>{d.cho ?? 0}</b></button>
-        </div>
       </div>
       <Tabs tabs={tabs} active={tab} onChange={doiTab} />
       {tab === "cau_hinh" ? (

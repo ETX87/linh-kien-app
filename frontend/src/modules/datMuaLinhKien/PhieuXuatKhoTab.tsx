@@ -47,13 +47,14 @@ import { Money } from "../../components/ui/Money";
 import { NguoiTao, NguoiNhan } from "../../components/ui/TenNguoi";
 import { useLocCot, LocCotButton, LocCotBar, type LocCotCfg } from "../../components/ui/LocCot";
 import { NguoiNhanSide, NutMoSideNguoiNhan, useHienSideNguoiNhan } from "./NguoiNhanSide";
-import { LenDay, LenTren } from "../../gd/oDich";
+import { LenDay, LenTren, useGdMoi } from "../../gd/oDich";
 import { MenuTai } from "./MenuTai";
 import { NutKtDuyetNhanh, ThanhDuyetNhanhPxk, type PxkDuyetNhanh } from "./DuyetNhanhPxk";
 import { BangChungAnhList, BangChungChuyenTienForm, docAnhBangChung, DuyetChuyenTienForm, LichSuKhoanChuyen, RutLaiBangChungButton, TienPhieuVaQuy, TienBiBotCanhBao, TuChoiChuyenTienButton, type KhoanChuyenTien } from "./BangChungChuyenTien";
 import { doiNguoiThanhTen, formatPersonDisplay, usePersonDirectory } from "../../lib/personDisplay";
 import { t } from "../../i18n";
 import { LocNgayTao, chipNgayTao } from "./LocNgayTao";
+import { SoDem } from "../../components/ui/SoDem";
 import { baoLoiTaiAnh, canhBaoHanMucAnh, type HanMucAnh } from "../../lib/hanMucAnh";
 
 const MISA_TEMPLATE_ORDER: MisaTemplate[] = ["xuat_kho", "chuyen_kho", "ban_hang"];
@@ -298,6 +299,7 @@ export function PhieuXuatKhoTab({
   const locCot = useLocCot();
   // Side phu "Người nhận hàng" (desktop, v1.436) - giong danh sach Don hang (NguoiNhanSide.tsx).
   const [hienSideNguoiNhan, setHienSideNguoiNhan] = useHienSideNguoiNhan("pxk-side-nguoi-nhan");
+  const gdMoiNnh = useGdMoi();
 
   // GD4 (phan hoi Codex #16): ve trang 1 moi khi bo loc doi - tranh dung o 1 trang qua so trang moi.
   useEffect(() => {
@@ -966,14 +968,12 @@ export function PhieuXuatKhoTab({
                 }`}
               >
                 {l ? t(LOAI_DON_TONE[l].label) : t("Tất cả")}
-                {n > 0 && (
-                  <span className="rounded-full bg-[var(--color-warning-soft)] px-1.5 text-[10.5px] font-bold tabular-nums text-[var(--color-warning-strong)]">{n}</span>
-                )}
+                <SoDem n={n} />
               </button>
             );
           })}
         </div>
-        {!hienSideNguoiNhan && <NutMoSideNguoiNhan onClick={() => setHienSideNguoiNhan(true)} />}
+        {!gdMoiNnh && !hienSideNguoiNhan && <NutMoSideNguoiNhan onClick={() => setHienSideNguoiNhan(true)} />}
         <input
           value={filterQ}
           onChange={(e) => setFilterQ(e.target.value)}
@@ -1098,7 +1098,10 @@ export function PhieuXuatKhoTab({
           giai quyet ca 2 y "tran/qua dai" (an bot cot khong can) va "man hinh to nhung chu nho" (keo
           rong cot can xem ky) ma khong can ve lai toan bo bang. */}
       <div className="flex items-start gap-3">
-      {hienSideNguoiNhan && (
+      {/* Giao dien moi (v1.610): khoi Nguoi nhan hang luon o COT 2 (NguoiNhanSide tu LenCot2), khong chiem cho giua trang. */}
+      {gdMoiNnh ? (
+        <NguoiNhanSide cfg={locCotCfg} khoa="pxk-side-nguoi-nhan" onDong={() => setHienSideNguoiNhan(false)} />
+      ) : hienSideNguoiNhan && (
         <div className="sticky top-2 hidden self-start lg:block">
           <NguoiNhanSide cfg={locCotCfg} khoa="pxk-side-nguoi-nhan" onDong={() => setHienSideNguoiNhan(false)} />
         </div>
@@ -2810,7 +2813,7 @@ function NutXoDongDon({ mo, onClick }: { mo: boolean; onClick: () => void }) {
         e.stopPropagation();
         onClick();
       }}
-      className="focus-ring mr-1 inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[11px] text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
+      className="focus-ring mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[rgba(0,0,0,0.05)] text-[11px] text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
     >
       {mo ? "▲" : "▼"}
     </button>

@@ -193,3 +193,6 @@ số đếm, thẻ số (KPI), nút lọc nhanh, dòng mô tả trang → mỗi 
 Số đếm cột 2 / tab / menu trạng thái về **1 kiểu viên đỏ** (ẩn khi 0): Thiếu hàng (menu trạng thái + 4 nút lọc nhanh Mã LK), KTV báo nhận thiếu, Hạn mức dự trữ,
 Công nợ đối tác, Nộp tiền quỹ, Hoàn tiền.
 
+### 12.6 Đã làm v1.610 — đợt 1 + 2
+A (số đếm) · B (tiêu đề) · K (nút vuông) · C (lọc nhanh vào cột 2: Người nhận hàng, Lọc nhanh Thiếu hàng; Vi phạm bỏ ô đếm trùng).
+
