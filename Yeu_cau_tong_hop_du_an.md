@@ -265,6 +265,9 @@ nếu có khác biệt với C1/C2 ở trên)
     để báo cáo được đẹp" → ✅ v1.588: Data chi tiết chỉ đơn có mã sự cố, 3 cột; cả 3 sheet tô màu, kẻ viền, ô tỷ lệ xanh/đỏ theo mục tiêu.
   - (03/12/2026) "đơn B2B và đơn KH lẻ ko tính trong tỷ lệ thiếu hàng" → ✅ v1.590: bỏ hẳn 2 loại đơn này (tử + mẫu số), thêm cột "KH lẻ".
   - (03/12/2026) "thêm 1 sheet danh sách đơn đang bị tính thiếu linh kiện" → ✅ v1.591: sheet "Đơn thiếu LK" trong file tải về.
+  - (10/12/2026) "thêm 1 tab nữa báo cáo năng suất xử lý theo từng vai trò (đếm theo số đơn xử lý cho từng luồng)… tổng xử lý, duyệt, từ chối… tốc độ trong
+    sla, số đơn quá hạn không giải trình" + "cho phép tải về, 3 sheet báo cáo, chi tiết, hướng dẫn" → ✅ v1.615: tab "Năng suất theo vai trò" (theo vai trò →
+    bước SLA + theo người), Excel 3 sheet.
 
 - (08/12/2026) "tạo demo chuyển toàn toàn bộ giao diện app sang giao diện mới theo skill apple hiện có. đảm bảo 100% chức năng hiện tại phải có đủ
   trên giao diện mới… ko tự đoán" + "có thể từ bản demo áp dụng nhanh sang luôn" → ✅ v1.603 (demo, bật `?gd=moi`): khung 3 cột + token Apple chạy trên

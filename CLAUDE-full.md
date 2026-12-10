@@ -1719,6 +1719,18 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
   `IF(SUM(F:H)=0,"",SUM(F)/SUM(F:H))`. Không có mẫu số → ô tỷ lệ để trống (trước ra 0,00% gây hiểu nhầm).
 - Kiểm thử local: tạo tháng 11 (chốt 00:00 01/12), mở lại giữ nguyên giờ tạo, Tính lại đổi giờ tạo, tháng 12 chốt 00:00 03/12, 2027-01 / 2026-13 bị chặn;
   file Excel 3 sheet đọc lại đúng (công thức H/R, ô ngày thật, autofilter). Truy vấn phạm vi tháng 11 trên D1 thật (chỉ đọc) ~3 giây, 4.431 đơn.
+- v1.615 (10/12/2026) tab **"Năng suất theo vai trò"** — nguyên văn: "trong báo cáo KPIs thêm 1 tab nữa báo cáo năng suất xử lý theo từng vai trò (đếm theo
+  số đơn xử lý cho từng luồng) ví dụ kế toán: tháng 11: tổng xử lý thao tác: 100, duyệt phiếu, 80, từ chối 10... tốc độ trong sla: 80%, số đơn quá hạn không
+  giải trình: 10" + "cho phép tải về, 3 sheet báo cáo, chi tiết, hướng dẫn giống các báo cáo kpis đang có".
+  - BE `lib/nangSuatVaiTro.ts` (`tinhNangSuat`) + `GET /api/bc-kpi-thang/nang-suat?thang=` (cùng gate KPIs). Export thêm từ `lib/viPham.ts`: `tachKhoang`,
+    `TRANG_THAI_THAT`, `LogRow`, `Khoang` — "luồng" = bước SLA của Vi phạm, đổi danh sách bước ở `BUOC_VI_PHAM` là tab này đổi theo.
+    Mỗi nguồn log 1 truy vấn: toàn bộ log < cuối kỳ của các thực thể có log trong tháng; đơn trả hàng tách theo `loai_don`; trả hàng tạo thẳng lấy mốc `ngay_tao`.
+  - Quyết định đã chốt (tự hiểu, ghi để rà): Hủy khi chờ không tính là lượt xử lý; SLA dùng cấu hình HIỆN TẠI (không chụp theo thời điểm); lượt quá hạn không có
+    dòng `vi_pham` (trước v1.517 / bước bật SLA sau / quét không ghi) tính là "không giải trình"; người xử lý = `nguoi_xu_ly` dòng log rời bước.
+  - FE: `BcKpisThangModule` thành 2 tab (`Tabs`: "KPIs Kho" = phần cũ `KpiKhoTab`, "Năng suất theo vai trò" = `modules/bcKpi/NangSuatTab.tsx`).
+    Bộ style / ô Excel dùng chung tách ra `modules/bcKpiExcel.ts` (`ST`, `MAU`, `cs`, `gop`, `s`, `n`, `fPct`, `ngayExcel`, `pct`, `gioNgay`, `nhanThang`).
+  - Kiểm thử local: tháng 11 = 12 lượt (Kế toán 5 · 100%, Kho 5 · 40% · 3 không giải trình, GS 1), bảng khớp thẻ; Excel đọc lại đủ 3 sheet, dòng Total đúng;
+    tab KPIs Kho vẫn mở được. Chưa đo trên D1 thật (khối lượng tháng 11 production).
 
 ## Nhận việc từ Trợ lý Mây (tự sửa)
 - Issue gắn nhãn `may:phan-tich` là ĐỀ XUẤT CẢI TIẾN cần phân tích trước: workflow `may-phan-tich` chỉ ĐỌC mã để soạn BRD cho Giám đốc duyệt — không sửa mã ở bước này. Khi duyệt, BRD nằm ở đầu issue; làm đúng BRD và lưu nó vào `docs/yeu-cau/MAY-xxxxx.md`.

@@ -1244,3 +1244,15 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck + build; local 1440px: 1 bảng, 163 mã / 51 nhóm, 7 nút lọc; lọc Trạng thái bỏ "Chưa có trong danh mục" → 2 mã / 1 nhóm, đếm trên thanh trên đúng.
 
 - **Đã lên bản thật** 10/12/2026 00:43 · v1.614 · commit `6212bc9`; `npm run deploy` (Version ID 9474c0e0). Không có migration.
+
+## 10/12/2026 — v1.615: BC KPIs tháng — tab "Năng suất theo vai trò"
+
+- Yêu cầu (nguyên văn): "trong báo cáo KPIs thêm 1 tab nữa báo cáo năng suất xử lý theo từng vai trò (đếm theo số đơn xử lý cho từng luồng) ví dụ kế toán:
+  tháng 11: tổng xử lý thao tác: 100, duyệt phiếu, 80, từ chối 10... tốc độ trong sla: 80%, số đơn quá hạn không giải trình: 10" + "cho phép tải về, 3 sheet
+  báo cáo, chi tiết, hướng dẫn giống các báo cáo kpis đang có".
+- Đã làm: BC KPIs tháng thành 2 tab (KPIs Kho · Năng suất theo vai trò). Tab mới đếm lượt mỗi bước SLA (12 bước của màn Vi phạm) được xử lý trong tháng,
+  chia Duyệt / hoàn thành · Từ chối · Hủy khi chờ, tỷ lệ trong SLA, TB giờ làm việc, quá hạn đã / chờ / không giải trình; theo vai trò → bước và theo người.
+  Tải Excel 3 sheet: báo cáo, chi tiết từng lượt, hướng dẫn.
+- Kiểm thử: typecheck BE + FE; local tháng 11: 12 lượt, thẻ / bảng / Excel khớp nhau, tab KPIs Kho vẫn chạy.
+- Còn lại: chưa đo tốc độ trên dữ liệu thật; cách hiểu "Hủy khi chờ không tính", "chưa có ghi nhận vi phạm = không giải trình" cần anh xác nhận.
+

@@ -75,7 +75,7 @@ export const LY_DO_TU_HUY_TRA_HANG = "Đơn tự hủy — KTV không gửi hàn
 export const LY_DO_KHONG_DUNG = "Ghi nhận không đúng / không thuộc trách nhiệm";
 
 // Trang thai THAT cua tung bang log (log chi-audit cua phieu - "Da luu ma MISA", "Da them don vao phieu"… - khong phai roi buoc).
-const TRANG_THAI_THAT: Record<Exclude<Nguon, "khoan_chuyen_tien">, Set<string>> = {
+export const TRANG_THAI_THAT: Record<Exclude<Nguon, "khoan_chuyen_tien">, Set<string>> = {
   dat_don_hang_log: new Set(["Cho Tram duyet", "Cho TN duyet", "Cho TBP xac nhan", "TN da duyet", "TN tu choi", "Cho hang", "Da huy", "Cho GS duyet", "Cho thanh toan"]),
   tra_hang_log: new Set(["Cho ke toan duyet mem", "Cho kho xac nhan", "Cho QC xac nhan", "Cho TN duyet tong", "TN da duyet", "Tu choi", "Da huy"]),
   thieu_lk_log: new Set(["Cho kho xu ly", "Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat", "Mua hang tu choi", "Kho xac nhan hang da ve", "Kho tu choi sai TT", "Da huy bo", "Da ket thuc"]),
@@ -121,7 +121,7 @@ export async function docCauHinh(db: D1Database): Promise<Map<string, CauHinhBuo
 
 // ---------- Quet ----------
 
-interface LogRow {
+export interface LogRow {
   fk: string;
   id: number;
   trang_thai: string;
@@ -142,7 +142,7 @@ interface ThucThe {
   nhom_lk: string | null;
 }
 
-interface Khoang {
+export interface Khoang {
   fk: string;
   trangThai: string;
   moc: string;
@@ -211,7 +211,7 @@ function lenhGhiMoc(db: D1Database, nguon: Nguon, idCuoi: number, now: string): 
 }
 
 /** Gop log 1 thuc the thanh cac khoang "dang o trang thai X" (bo dong audit cung trang thai / trang thai chi-audit). */
-function tachKhoang(fk: string, rows: LogRow[], that: Set<string>, mocDau: { trangThai: string; luc: string } | null): Khoang[] {
+export function tachKhoang(fk: string, rows: LogRow[], that: Set<string>, mocDau: { trangThai: string; luc: string } | null): Khoang[] {
   const ds: Khoang[] = [];
   let hienTai: Khoang | null = null;
   if (mocDau) hienTai = { fk, trangThai: mocDau.trangThai, moc: mocDau.luc, ketThuc: null, trangThaiSau: null, nguoiXuLy: null, ghiChuKetThuc: null };

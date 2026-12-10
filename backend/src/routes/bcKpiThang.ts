@@ -8,6 +8,7 @@ import {
   MUC_TIEU_THIEU, MUC_TIEU_TOC_DO_GIO, MUC_TIEU_TOC_DO_GIO_LV, tuanExcel, mienCuaKhuVuc, gioGiua, gioLv, coMaThat, thangRange,
 } from "../lib/kpiKho";
 import { laEmailKhLeSql } from "../lib/khachLe";
+import { tinhNangSuat } from "../lib/nangSuatVaiTro";
 
 // "BC KPIs tháng" (2026-12-03, v1.587 — chu he thong: "tạo 1 menu bc kpis tháng tải về báo cáo KPIs tính toán sẵn chia theo tháng...").
 // (Thay menu "BC KPIs" cu v1.562 - da bo o v1.588 vi trung; cu tinh ngay moi lan bam, theo ngay TAO don/phieu.) Diem chinh:
@@ -330,6 +331,14 @@ bcKpiThang.post("/tinh-lai", async (c) => {
   if (!mocChotThang(body.thang)) return c.json({ error: "THANG_TUONG_LAI" }, 400);
   const moi = await tinhVaLuu(c.env.DB, body.thang, c.get("user").email);
   return c.json({ ...moi, moi_tinh: true });
+});
+
+// GET /nang-suat?thang=YYYY-MM — tab "Năng suất theo vai trò" (v1.615): luot xu ly tung buoc SLA trong thang, tinh truc tiep (lib/nangSuatVaiTro.ts).
+bcKpiThang.get("/nang-suat", async (c) => {
+  const thang = c.req.query("thang");
+  if (!hopLe(thang)) return c.json({ error: "THANG_KHONG_HOP_LE" }, 400);
+  if (!mocChotThang(thang)) return c.json({ error: "THANG_TUONG_LAI" }, 400);
+  return c.json(await tinhNangSuat(c.env.DB, thang));
 });
 
 export default bcKpiThang;

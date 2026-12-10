@@ -201,6 +201,16 @@ Tuần = WEEKNUM của Excel (tuần bắt đầu Chủ nhật). Miền theo khu
   "CRM / Lada" · Thời gian xử lý giờ = tạo đơn → Kho xuất hoặc → T), "Đơn thiếu LK" (đúng các đơn "Có đơn thiếu" = tử số tỷ lệ, xếp MB → MN → Khác,
   SL lớn trước, dòng Tổng SUBTOTAL theo bộ lọc), "Hướng dẫn" (mốc chốt, cách tính, mô tả từng cột).
   Mã rác ("Ko", "k", "0", ".", "1111", "123456", "Dự phòng", "Dự trù", "Công nợ", "Mua hàng", "Np"…) coi như không có mã.
+- **Tab "Năng suất theo vai trò"** (v1.615, `lib/nangSuatVaiTro.ts`, `GET /api/bc-kpi-thang/nang-suat?thang=`): tính TRỰC TIẾP mỗi lần mở (không lưu bản chụp),
+  khoảng [00:00 ngày 1, min(00:00 ngày 1 tháng sau, lúc bấm)). Dùng đúng 12 bước SLA của Vi phạm (`BUOC_VI_PHAM` + cấu hình `sla_buoc` hiện tại).
+  1 lượt = 1 lần đơn / ticket thiếu LK / PXK RỜI 1 bước trong tháng (khoảng cắt từ log bằng `tachKhoang`, như quét vi phạm; chuyển tiền đọc `khoan_chuyen_tien`
+  có `duyet_luc` trong tháng). Vai trò: Kế toán (bước tn + ke_toan), Kho, Mua hàng, QC, Giám sát, TBP.
+  Kết quả theo trạng thái sau: Từ chối (TN từ chối, Từ chối, Mua hàng từ chối, Kho từ chối sai TT, Kế toán hủy, KT từ chối bằng chứng) · Bị hủy khi chờ
+  (Đã hủy / Đã hủy bỏ — KHÔNG tính vào Tổng xử lý, SLA) · còn lại Duyệt / hoàn thành. Tổng xử lý = Duyệt + Từ chối.
+  Trong SLA = rời bước ≤ vào bước + số giờ SLA (giờ làm việc, trừ bước 24/7); bước tắt SLA → không xét. Tỷ lệ = Trong SLA ÷ (Trong SLA + Quá hạn).
+  Lượt quá hạn tra `vi_pham` (buoc + doi_tuong_id + moc_vao): Đã giải trình / Chờ giải trình / còn lại (Tồn CEO hoặc không có ghi nhận) = Quá hạn không giải trình.
+  Màn: thẻ số mỗi vai trò, bảng vai trò → bước (+ dòng Total), bảng theo người xử lý (lọc / sắp xếp kiểu Excel). Excel 3 sheet: "1. Năng suất vai trò"
+  (2 bảng), "Chi tiết" (từng lượt), "Hướng dẫn".
 
 ## 10. Lịch chạy tự động (cron mỗi giờ)
 
