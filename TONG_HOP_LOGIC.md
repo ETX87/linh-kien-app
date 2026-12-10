@@ -68,8 +68,11 @@ duy nhất tính tiền (`tinhToanPxk`), form tạo đơn có bản sao để xe
   trong phiếu được xét lại tồn: đủ → tự duyệt ở lại phiếu; vẫn thiếu → rời phiếu mang theo tiền sang "Chờ hàng". Bấm gửi Kế toán cũng chạy lại bước này trước khi kiểm.
 - Phiếu "Đang tạo phiếu" không còn đơn: ai liên quan (văn phòng / người nhận / người tạo) bấm "Hủy phiếu trống"; cron mỗi giờ tự hủy phiếu trống
   im lặng ≥ 30 phút. Danh sách "tất cả" ẩn phiếu đã hủy không còn đơn (lọc "Kế toán hủy" vẫn thấy).
-- **Kế toán hủy phiếu là bước cuối, app chưa có nút mở lại.** Hủy kiểu "không còn nhu cầu" hủy luôn các đơn trong phiếu; hủy kiểu "lỗi" trả đơn về
-  "TN đã duyệt" (rời phiếu) để gom lại. Hủy nhầm → sửa dữ liệu (migration có điều kiện): phiếu về "Chờ kế toán", đơn về "TN đã duyệt" (vd PTL-004168, 0139).
+- **Mở lại phiếu Kế toán hủy** (v1.616): chân chi tiết phiếu "Kế toán hủy" có "↩ Mở lại phiếu" (TN / Kế toán trong 24h từ lúc hủy, Admin không giới hạn,
+  bắt buộc lý do). Phiếu về đúng bước trước khi hủy (Chờ mã HĐ / Chờ mã MISA), các đơn bị hủy THEO phiếu về "TN đã duyệt"; lấy lại từ quỹ số tiền đã
+  hoàn lúc hủy (tối đa số dư hiện có). Quỹ không đủ (đã tự trả phiếu khác) → phiếu về Chờ mã HĐ + chờ KTV chuyển phần thiếu. Sau đó tính lại tiền các
+  phiếu đang mở của KTV như lúc thêm / bớt đơn. Không mở được: hủy kiểu "phiếu lỗi" / phiếu trống (đơn đã về khả dụng — gom phiếu mới), hoặc có đơn
+  đã được xử lý khác sau khi hủy.
 - Sửa đơn: tích / bỏ "KH đã chuyển khoản về công ty" được khi đơn không giữ tiền riêng và phiếu chứa đơn chưa được Kế toán chốt xuất
   ("Đang tạo phiếu" / "Chờ mã MISA", kể cả đã có tiền): đơn tự rời phiếu cũ như đơn chưa thanh toán (tiền thừa hoàn về quỹ cũ), gom lại đúng quỹ / nhóm.
 - **Danh sách Đơn hàng — cột "Hóa đơn"** (v1.571): hiện mặc định, nhãn gọn (Không / HĐ - Không thu phí / HĐ - Có thu phí / HĐ - Xuất cho trạm), lọc chọn nhiều

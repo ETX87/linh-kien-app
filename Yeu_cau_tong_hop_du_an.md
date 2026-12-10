@@ -68,6 +68,8 @@ nơi khác tôi chưa biết):
   hiện tại, ghi nhận ở đây để không bị hiểu nhầm là lệch yêu cầu).
 - Bulk action **phải hỗ trợ cả import Excel**, không chỉ phê duyệt/từ chối hàng loạt. *(Nguồn #6, tiêu
   chí 4)* → ✅ Đã làm (import hàng loạt đơn, KTV, linh kiện — nhiều nơi).
+- **Mở lại phiếu bị Kế toán hủy nhầm** (chủ hệ thống 10/12/2026: "PTL-004168 bị hủy nhầm, giờ tôi muốn đẩy lại" → "Làm nút này"): TN / Kế toán
+  trong 24h, Admin không giới hạn; phiếu + đơn về trạng thái trước khi hủy, lấy lại tiền đã hoàn về quỹ. → ✅ Đã làm (v1.616).
 
 ### A4. Luồng "Đơn trả hàng"
 

@@ -388,6 +388,8 @@ export interface PhieuXuatKhoRow {
   cho_hang?: number | null;
   duoc_tach_cho_hang?: boolean;
   phieu_cho_hang_lien_quan?: { id: string; trang_thai: string; cho_hang: number; so_don: number }[];
+  // Mo lai phieu Ke toan huy (v1.616, chi tiet; null = khong ap dung / khong co quyen) - BE lib/moLaiPxk.ts kiemTraMoLaiPxk.
+  mo_lai?: { duoc: boolean; ma_loi?: string; ly_do?: string; han?: string | null; trang_thai_ve?: string; don_ids?: string[]; tien_hoan?: number } | null;
 }
 
 export interface DonHangKhaDungRow {

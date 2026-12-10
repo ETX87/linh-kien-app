@@ -3396,5 +3396,17 @@ const tuDien: Record<string, string> = {
   "Giải thích màn này": "Penjelasan layar ini",
   "Nhập thông tin": "Masukkan informasi",
   "Đồng ý": "OK",
+  "Đã mở lại phiếu — {a} đơn về TN đã duyệt": "Slip dibuka kembali — {a} pesanan kembali ke Disetujui",
+  " · quỹ còn thiếu {a}đ, chờ KTV chuyển": " · dana kurang {a}đ, menunggu transfer teknisi",
+  "Cần nhập lý do mở lại trước": "Masukkan alasan pembukaan kembali dulu",
+  "Lý do mở lại (bắt buộc)": "Alasan membuka kembali (wajib)",
+  "Không mở lại được:": "Tidak dapat dibuka kembali:",
+  "Mở lại phiếu {a}? Phiếu về bước trước khi hủy, {b} đơn về \"TN đã duyệt\".": "Buka kembali slip {a}? Slip kembali ke langkah sebelum dibatalkan, {b} pesanan kembali ke \"Disetujui\".",
+  "Lấy lại {a}đ đã hoàn về quỹ lúc hủy (tối đa số dư quỹ hiện có).": "Mengambil kembali {a}đ yang dikembalikan ke dana saat pembatalan (maksimal saldo dana saat ini).",
+  "Nhập lý do mở lại trước": "Masukkan alasan pembukaan kembali dulu",
+  "Mở lại phiếu bị hủy nhầm": "Buka kembali slip yang salah dibatalkan",
+  "Mở lại phiếu": "Buka kembali slip",
+  "↩ Mở lại phiếu": "↩ Buka kembali slip",
+  "Hạn mở lại: {a}": "Batas buka kembali: {a}",
 };
 export default tuDien;

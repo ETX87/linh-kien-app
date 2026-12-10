@@ -1265,5 +1265,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Tra dữ liệu thật: phiếu trả hàng 3 đơn (DDH-011079 / 011084 / 011085, TRẢ HÀNG CÔNG NỢ), đã có mã MISA, Kế toán hủy 10/12 16:18 kiểu "không còn nhu cầu"
   (ghi chú "hủy đơn do đặt sai đối tượng") → 3 đơn bị hủy theo. App chưa có nút mở lại phiếu Kế toán hủy.
 - Đã làm: migration 0139 có điều kiện — phiếu về "Chờ kế toán", 3 đơn về "TN đã duyệt", ghi log. Không có tiền / quỹ dính vào phiếu.
-- Còn lại: có làm nút "↩ Mở lại phiếu" cho Kế toán / Admin không — chờ anh chốt.
+- Còn lại: anh chốt làm nút → v1.616 (mục dưới).
 
+## 10/12/2026 — v1.616: Nút "↩ Mở lại phiếu" cho phiếu Kế toán hủy
+
+- Yêu cầu (nguyên văn): "Làm nút này".
+- Đã làm: chân chi tiết phiếu "Kế toán hủy" có ô lý do + "↩ Mở lại phiếu" (TN / Kế toán 24h, Admin không giới hạn). Phiếu về bước trước khi hủy, đơn bị hủy theo phiếu
+  về "TN đã duyệt", lấy lại tiền đã hoàn về quỹ (quỹ thiếu → chờ KTV chuyển phần thiếu). Không mở được thì hiện lý do (phiếu lỗi / trống, đơn đã đổi, quá hạn).
+- Kiểm thử: typecheck BE + FE, đủ bản dịch EN / ID; local 7 trường hợp API (đủ tiền, thiếu tiền, phiếu lỗi, quá 24h, Admin, mở 2 lần, thiếu lý do) + bấm thật trên giao diện.
+- Còn lại: chưa thử trên điện thoại.

@@ -31,6 +31,7 @@ import { laVanPhong, danhDauVanPhongTacDong, huyPxkNeuTrong, lenhMangTienDon } f
 import { type CotLoc, docLocCot, sqlLocCot, sqlSapXep, tenNguoiSql, giaTriCot } from "../lib/locCot";
 import { ANH_DA_GHI_NHAN_SQL, docAnhBangChung, locTienDocAnh, MAX_ANH_BANG_CHUNG } from "../lib/bangChungChuyenTien";
 import { xuLyDonChoThanhToan, xetLaiTonKhiDoiKhuVuc, VUOT_TRAN_GHI_CHU_SQL } from "../lib/tuDongDuyet";
+import { kiemTraMoLaiPxk, moLaiPxk } from "../lib/moLaiPxk";
 import { canBangPxk, duyetKhoanChuyen, lenhNhanTienDaTraDon, lenhGhiKhoanTuChoi, lenhKhoaTrangThaiChuyenTien, moTaCanChuyen, soDuQuy, thongBaoHoanQuyPhieuHuy, tienPhieuVaQuy } from "../lib/quyKtv";
 
 // Phieu xuat kho/giao hang - xem migration 0058_phieu_xuat_kho.sql + 0066_pxk_gop_chuyen_tien.sql.
@@ -1088,7 +1089,8 @@ phieuXuatKho.get("/:id", async (c) => {
   ).bind(id).all();
 
   return c.json({ phieuXuatKho: { ...pxk, duoc_doi_khu_vuc: await duocDoiKhuVucPxk(c, id), duoc_chuyen_don: await duocChuyenDonPxk(c, id), tien_bi_bot: await tienBiBotPxk(c.env.DB, id),
-    duoc_tach_cho_hang: (await tachChoHangDuoc(c, id)).ok, phieu_cho_hang_lien_quan: await phieuChoHangLienQuan(c.env.DB, id) }, donHang: donHangWithFlag, tongTienUocTinh: tinhTien.total, logs, misaTemplateDeXuat, quyDu, khoanChuyen });
+    duoc_tach_cho_hang: (await tachChoHangDuoc(c, id)).ok, phieu_cho_hang_lien_quan: await phieuChoHangLienQuan(c.env.DB, id),
+    mo_lai: await moLaiChoNguoiXem(c, pxk as { trang_thai_hien_tai?: string }, id) }, donHang: donHangWithFlag, tongTienUocTinh: tinhTien.total, logs, misaTemplateDeXuat, quyDu, khoanChuyen });
 });
 
 // "template" query param dung chung cho ca 2 endpoint misa-export ben duoi (them 2026-09-02, phan
@@ -2192,6 +2194,27 @@ async function phieuChoHangLienQuan(db: D1Database, id: string): Promise<unknown
   ).bind(id).all();
   return results;
 }
+
+// Mo lai phieu bi Ke toan huy (2026-12-10, v1.616 - lib/moLaiPxk.ts): chi tiet phieu tra `mo_lai` { duoc, ly_do, han } cho nguoi co quyen
+// (cung quyen huy: TN / Ke toan / Admin) -> FE hien nut "↩ Mở lại phiếu". Phieu khac "Ke toan huy" hoac khong co quyen -> null.
+async function moLaiChoNguoiXem(c: Context<{ Bindings: Env }>, pxk: { trang_thai_hien_tai?: string }, id: string) {
+  if (pxk.trang_thai_hien_tai !== "Ke toan huy" || (!canKeToan(c) && !canTacNghiep(c))) return null;
+  const { pxk: _bo, ...kt } = await kiemTraMoLaiPxk(c.env.DB, id, c.get("user").vai_tro === "Admin");
+  return kt;
+}
+
+// POST /api/phieu-xuat-kho/:id/mo-lai { ghi_chu } - TN / Ke toan (24h) / Admin (khong gioi han) mo lai phieu bi Ke toan huy nham.
+phieuXuatKho.post("/:id/mo-lai", async (c) => {
+  if (!canKeToan(c) && !canTacNghiep(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const body = await c.req.json<{ ghi_chu?: string }>().catch(() => ({} as { ghi_chu?: string }));
+  const ghiChu = body.ghi_chu?.trim();
+  if (!ghiChu) return c.json({ error: "MISSING_GHI_CHU" }, 400);
+  const user = c.get("user");
+  const kq = await moLaiPxk(c.env.DB, c.req.param("id"), user.email, ghiChu, user.vai_tro === "Admin");
+  if (!kq.ok) return c.json({ error: kq.error, message: kq.message }, kq.status);
+  c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json(kq);
+});
 
 // POST /api/phieu-xuat-kho/:id/huy-neu-trong - dong man chi tiet 1 PXK "Dang tao phieu" khong con dong nao ->
 // tu huy phieu (chot 2026-09-28, muc 3: "phiếu trống nếu người dùng tắt đi sẽ tự hủy bỏ"). Khong trong -> bo qua.

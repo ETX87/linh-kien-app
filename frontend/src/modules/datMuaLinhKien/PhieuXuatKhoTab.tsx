@@ -1780,6 +1780,26 @@ export function PxkDetailModal({
     },
   });
 
+  // Mo lai phieu bi Ke toan huy nham (v1.616, POST /:id/mo-lai - backend lib/moLaiPxk.ts): phieu ve buoc truoc khi huy, don ve "TN da duyet".
+  const moLaiMutation = useMutation({
+    mutationFn: () => api.post<{ trang_thai: string; so_don: number; tien_lay_lai: number; tien_con_thieu: number }>(`/phieu-xuat-kho/${id}/mo-lai`, { ghi_chu: ghiChu.trim() }),
+    onSuccess: (kq) => {
+      setGhiChu("");
+      invalidate();
+      qc.invalidateQueries({ queryKey: ["dat-mua-lk-don-hang"] });
+      qc.invalidateQueries({ queryKey: ["dat-mua-lk-pxk-don-hang-kha-dung"] });
+      qc.invalidateQueries({ queryKey: ["dat-mua-lk-pxk-don-hang-kha-dung-counts"] });
+      addToast(
+        t("Đã mở lại phiếu — {a} đơn về TN đã duyệt", { a: String(kq.so_don) }) +
+          (kq.tien_con_thieu > 0 ? t(" · quỹ còn thiếu {a}đ, chờ KTV chuyển", { a: kq.tien_con_thieu.toLocaleString("vi-VN") }) : ""),
+      );
+    },
+    onError: (err) => {
+      const code = err instanceof ApiError ? err.code : undefined;
+      addToast(code === "MISSING_GHI_CHU" ? t("Cần nhập lý do mở lại trước") : t("Lỗi: ") + describeApiError(err));
+    },
+  });
+
   const maXuatKhoMutation = useMutation({
     mutationFn: () => api.patch(`/phieu-xuat-kho/${id}/ma-xuat-kho`, { ma_xuat_kho: maXuatKhoDraft.trim() }),
     onSuccess: () => { setMaXuatKhoDraft(""); qc.invalidateQueries({ queryKey: ["pxk-detail", id] }); qc.invalidateQueries({ queryKey: ["dat-mua-lk-pxk"] }); invalidatePipelineCounts(qc); addToast(t("Đã lưu mã đơn hàng")); },
@@ -2143,6 +2163,41 @@ export function PxkDetailModal({
             >
               {t("↩ Đẩy lùi về chờ gửi")}
             </Btn>
+          )}
+        </div>
+      </div>
+    ) : !isLoading && pxk && trangThai === "Ke toan huy" && pxk.mo_lai ? (
+      // Phieu Ke toan huy: footer chi co "↩ Mở lại phiếu" (v1.616) - TN / Ke toan trong 24h, Admin khong gioi han.
+      <div className="space-y-2">
+        {pxk.mo_lai.duoc ? (
+          <input
+            value={ghiChu}
+            onChange={(e) => setGhiChu(e.target.value)}
+            placeholder={t("Lý do mở lại (bắt buộc)")}
+            className="focus-ring w-full bg-[var(--surface-100)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
+          />
+        ) : (
+          <div className="text-[12.5px] text-[var(--text-500)]">{t("Không mở lại được:")} {pxk.mo_lai.ly_do}</div>
+        )}
+        <div className="flex gap-2 flex-wrap items-center">
+          <Btn
+            onClick={async () => {
+              const tienHoan = pxk.mo_lai?.tien_hoan ?? 0;
+              const ok = await xacNhan(
+                t("Mở lại phiếu {a}? Phiếu về bước trước khi hủy, {b} đơn về \"TN đã duyệt\".", { a: id, b: String(pxk.mo_lai?.don_ids?.length ?? 0) }) +
+                  (tienHoan > 0 ? " " + t("Lấy lại {a}đ đã hoàn về quỹ lúc hủy (tối đa số dư quỹ hiện có).", { a: tienHoan.toLocaleString("vi-VN") }) : ""),
+              );
+              if (ok) moLaiMutation.mutate();
+            }}
+            disabled={!pxk.mo_lai.duoc || moLaiMutation.isPending || !ghiChu.trim()}
+            loading={moLaiMutation.isPending}
+            title={!pxk.mo_lai.duoc ? pxk.mo_lai.ly_do : !ghiChu.trim() ? t("Nhập lý do mở lại trước") : t("Mở lại phiếu bị hủy nhầm")}
+            aria-label={t("Mở lại phiếu")}
+          >
+            {t("↩ Mở lại phiếu")}
+          </Btn>
+          {pxk.mo_lai.duoc && pxk.mo_lai.han && (
+            <span className="text-[12px] text-[var(--text-500)]">{t("Hạn mở lại: {a}", { a: fmtDateTime(pxk.mo_lai.han) })}</span>
           )}
         </div>
       </div>

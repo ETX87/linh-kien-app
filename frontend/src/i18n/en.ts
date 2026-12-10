@@ -3396,5 +3396,17 @@ const tuDien: Record<string, string> = {
   "Giải thích màn này": "About this screen",
   "Nhập thông tin": "Enter details",
   "Đồng ý": "OK",
+  "Đã mở lại phiếu — {a} đơn về TN đã duyệt": "Slip reopened — {a} orders back to Approved",
+  " · quỹ còn thiếu {a}đ, chờ KTV chuyển": " · fund short {a}đ, waiting for technician transfer",
+  "Cần nhập lý do mở lại trước": "Enter a reason for reopening first",
+  "Lý do mở lại (bắt buộc)": "Reason for reopening (required)",
+  "Không mở lại được:": "Cannot reopen:",
+  "Mở lại phiếu {a}? Phiếu về bước trước khi hủy, {b} đơn về \"TN đã duyệt\".": "Reopen slip {a}? It returns to the step before cancellation, {b} orders back to \"Approved\".",
+  "Lấy lại {a}đ đã hoàn về quỹ lúc hủy (tối đa số dư quỹ hiện có).": "Takes back {a}đ refunded to the fund on cancellation (up to the current fund balance).",
+  "Nhập lý do mở lại trước": "Enter a reason for reopening first",
+  "Mở lại phiếu bị hủy nhầm": "Reopen a slip cancelled by mistake",
+  "Mở lại phiếu": "Reopen slip",
+  "↩ Mở lại phiếu": "↩ Reopen slip",
+  "Hạn mở lại: {a}": "Reopen until: {a}",
 };
 export default tuDien;

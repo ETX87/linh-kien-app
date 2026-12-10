@@ -2077,4 +2077,20 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   trong phiếu bị UPDATE thẳng `Da huy` (không qua `applyDonHangLog`), dòng `phieu_xuat_kho_dong` GIỮ nguyên.
 - Sửa dữ liệu `migrations/0139_mo_lai_ptl004168.sql`: phiếu `Ke toan huy` v3 → `Cho ke toan` (giữ mã MISA), DDH-011079/011084/011085 `Da huy` v5 → `TN da duyet`,
   ghi log cả hai phía. Điều kiện G: log mới nhất của phiếu = 41110 + version khớp → chạy lại không làm gì. Phiếu trả hàng không có tiền / quỹ, chưa đẩy khovan.
-- Chưa làm: nút "↩ Mở lại phiếu" cho Kế toán / Admin (đợi chủ hệ thống chốt).
+- Nút "↩ Mở lại phiếu" làm ở v1.616 (mục dưới).
+
+## Nút "↩ Mở lại phiếu" cho phiếu Kế toán hủy (10/12/2026) — v1.616
+
+- Yêu cầu: "Làm nút này" (sau vụ PTL-004168).
+- BE `lib/moLaiPxk.ts`: `kiemTraMoLaiPxk(db, id, laAdmin)` + `moLaiPxk(db, id, nguoi, ghiChu, laAdmin)`; route `POST /phieu-xuat-kho/:id/mo-lai` {ghi_chu bắt buộc},
+  quyền như hủy (`canKeToan || canTacNghiep`, gồm Admin). Chi tiết `GET /phieu-xuat-kho/:id` trả `mo_lai` {duoc, ma_loi, ly_do, han, trang_thai_ve, don_ids, tien_hoan}
+  (null khi phiếu không "Ke toan huy" / không có quyền).
+- Điều kiện: log "Ke toan huy" mới nhất trong 24h (Admin bỏ qua) · phiếu còn dòng (`PHIEU_TRONG` — hủy kiểu "loi" đã xoá dòng) · MỌI đơn trong phiếu "Da huy" với
+  log mới nhất bắt đầu "Huỷ theo phiếu xuất kho <id>:" (`DON_DA_DOI`). Trạng thái về = log 'Dang tao phieu' / 'Cho ke toan' mới nhất trước log hủy.
+- Tiền: tổng giao dịch quỹ `hoan_phieu` "Hoàn tiền phiếu <id> đã hủy" từ lúc hủy → rút lại min(tổng, số dư) (`tra_phieu` "Mở lại phiếu <id> — lấy lại tiền đã
+  hoàn khi hủy"), cộng vào `da_thanh_toan`. Thiếu + phiếu có tiền cần chuyển → về "Dang tao phieu" + `trang_thai_chuyen_tien='Cho KTV chuyen'`.
+- 1 batch: CAS version qua `quy_cas_guard` (lệch → rollback, `STATE_CHANGED`), UPDATE phiếu, UPDATE đơn `json_each`, log đơn + log phiếu, ghi quỹ. Sau batch:
+  `taiTinhPxkMoCuaKtv` + `canBangPxk` (tổng phiếu có thể đổi theo chiết khấu ngày hiện tại — như mọi phiếu đang mở).
+- FE `PhieuXuatKhoTab.tsx`: footer riêng cho phiếu "Ke toan huy" khi có `mo_lai` — ô lý do + nút + "Hạn mở lại"; không mở được thì hiện lý do. Xác nhận báo trước tiền lấy lại.
+- Kiểm thử local: quỹ còn đủ (lấy lại 4.300.000đ, phiếu khớp như trước) · quỹ đã tự trả phiếu khác (về Chờ mã HĐ + chờ KTV chuyển) · hủy kiểu lỗi → PHIEU_TRONG ·
+  quá 24h → QUA_HAN_MO_LAI, Admin mở được · mở lần 2 → INVALID_STATE · thiếu lý do → MISSING_GHI_CHU · giao diện bấm thật.
