@@ -1258,3 +1258,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 
 
 - **Đã lên bản thật** 10/12/2026 · v1.615 · commit `8b37be0`; `npm run deploy` (Version ID 8cfb99e6). Không có migration.
+
+## 10/12/2026 — Mở lại phiếu trả hàng PTL-004168 bị Kế toán hủy nhầm (migration 0139, không đổi code)
+
+- Yêu cầu (nguyên văn): "\"PTL-004168\" bị hủy nhầm, giờ tôi muốn đẩy lại sao chưa có chức năng".
+- Tra dữ liệu thật: phiếu trả hàng 3 đơn (DDH-011079 / 011084 / 011085, TRẢ HÀNG CÔNG NỢ), đã có mã MISA, Kế toán hủy 10/12 16:18 kiểu "không còn nhu cầu"
+  (ghi chú "hủy đơn do đặt sai đối tượng") → 3 đơn bị hủy theo. App chưa có nút mở lại phiếu Kế toán hủy.
+- Đã làm: migration 0139 có điều kiện — phiếu về "Chờ kế toán", 3 đơn về "TN đã duyệt", ghi log. Không có tiền / quỹ dính vào phiếu.
+- Còn lại: có làm nút "↩ Mở lại phiếu" cho Kế toán / Admin không — chờ anh chốt.
+

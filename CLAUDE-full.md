@@ -2070,3 +2070,11 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - `modules/danhMucLinhKien/ThayTheTab.tsx`: `nhomTim` (ô tìm như cũ) → `dongPhang` = `{ n: nhóm, tv: thành viên }[]` → `useLocClient` 7 cột (`nhanTrangThai()` cho cột Trạng thái,
   cùng điều kiện với `TrangThaiThanhVien`). Đếm "x/y mã · a/b nhóm" trên thanh trên. Modal Sửa / Xoá nhóm giữ nguyên. Ngoại lệ H còn lại: bảng phụ Trang chủ + tổng quan BC tốc độ (giữ).
 
+## Mở lại phiếu trả hàng PTL-004168 bị Kế toán hủy nhầm (10/12/2026) — migration 0139
+
+- Yêu cầu: "PTL-004168 bị hủy nhầm, giờ tôi muốn đẩy lại sao chưa có chức năng".
+- Hiện trạng: `Ke toan huy` (nhánh `target === "Ke toan huy"` trong `routes/phieuXuatKho.ts`) không có đường ngược. `ly_do_huy_pxk` ≠ "loi" → các đơn
+  trong phiếu bị UPDATE thẳng `Da huy` (không qua `applyDonHangLog`), dòng `phieu_xuat_kho_dong` GIỮ nguyên.
+- Sửa dữ liệu `migrations/0139_mo_lai_ptl004168.sql`: phiếu `Ke toan huy` v3 → `Cho ke toan` (giữ mã MISA), DDH-011079/011084/011085 `Da huy` v5 → `TN da duyet`,
+  ghi log cả hai phía. Điều kiện G: log mới nhất của phiếu = 41110 + version khớp → chạy lại không làm gì. Phiếu trả hàng không có tiền / quỹ, chưa đẩy khovan.
+- Chưa làm: nút "↩ Mở lại phiếu" cho Kế toán / Admin (đợi chủ hệ thống chốt).
