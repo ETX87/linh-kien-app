@@ -1274,3 +1274,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   về "TN đã duyệt", lấy lại tiền đã hoàn về quỹ (quỹ thiếu → chờ KTV chuyển phần thiếu). Không mở được thì hiện lý do (phiếu lỗi / trống, đơn đã đổi, quá hạn).
 - Kiểm thử: typecheck BE + FE, đủ bản dịch EN / ID; local 7 trường hợp API (đủ tiền, thiếu tiền, phiếu lỗi, quá 24h, Admin, mở 2 lần, thiếu lý do) + bấm thật trên giao diện.
 - Còn lại: chưa thử trên điện thoại.
+
+- **Đã lên bản thật** 10/12/2026 · v1.616 · commit `0e56a27`; `npm run deploy` (Version ID cfbf247d). Không có migration.
