@@ -1256,3 +1256,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck BE + FE; local tháng 11: 12 lượt, thẻ / bảng / Excel khớp nhau, tab KPIs Kho vẫn chạy.
 - Còn lại: chưa đo tốc độ trên dữ liệu thật; cách hiểu "Hủy khi chờ không tính", "chưa có ghi nhận vi phạm = không giải trình" cần anh xác nhận.
 
+
+- **Đã lên bản thật** 10/12/2026 · v1.615 · commit `8b37be0`; `npm run deploy` (Version ID 8cfb99e6). Không có migration.
