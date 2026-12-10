@@ -2052,3 +2052,9 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Đo điện thoại 375 × 812 và 390 × 844 qua 14 màn: không tràn ngang trang, không nút bị cắt chữ ở thanh trên / thanh đáy, không nút đáy khuất mà không có nút cuộn;
   popup "Thêm lý do chậm" thành tấm đáy (bám đáy 812/812, rộng 375, bo 22 trên).
 
+## Linh kiện thay thế thành 1 bảng phẳng (10/12/2026) — v1.614
+
+- Nguyên văn: "sao nhiều bảng vậy? các bảng này khác gì nhau" → giải thích 51 bảng = 51 thẻ nhóm cùng 5 cột → "Đổi thành 1 bảng".
+- `modules/danhMucLinhKien/ThayTheTab.tsx`: `nhomTim` (ô tìm như cũ) → `dongPhang` = `{ n: nhóm, tv: thành viên }[]` → `useLocClient` 7 cột (`nhanTrangThai()` cho cột Trạng thái,
+  cùng điều kiện với `TrangThaiThanhVien`). Đếm "x/y mã · a/b nhóm" trên thanh trên. Modal Sửa / Xoá nhóm giữ nguyên. Ngoại lệ H còn lại: bảng phụ Trang chủ + tổng quan BC tốc độ (giữ).
+

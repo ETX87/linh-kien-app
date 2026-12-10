@@ -209,3 +209,6 @@ J (popup + tấm trượt một kiểu, điện thoại = tấm đáy) · đo 37
 Đã xử lý A, B, C, D, E, F, G, J, K. Còn chờ anh chốt: **H** (51 bảng con Linh kiện thay thế + 3 bảng phụ Trang chủ + bảng tổng quan BC tốc độ — đang giữ ngoại lệ không lọc cột)
 và **I** (tiêu đề cột: đang giữ chữ thường 12px xám 600 theo bảng "Thành phần" của skill).
 
+### 12.11 v1.614 — H (một phần)
+Linh kiện thay thế: 51 bảng con → 1 bảng phẳng có lọc cột. Giữ ngoại lệ: bảng phụ "Đơn tồn theo KTV" Trang chủ (có nút sang Đơn hàng đủ lọc) và bảng tổng quan BC tốc độ (14 dòng cố định).
+

@@ -13,6 +13,7 @@ import { fmtVND, fmtDateTime } from "../../types";
 import { khopTim } from "../../lib/boDau";
 import { usePersonDirectory, formatPersonDisplay } from "../../lib/personDisplay";
 import { LinhKienPicker } from "../datMuaLinhKien/LinhKienPicker";
+import { useLocClient } from "../../lib/useLocClient";
 import { describeApiError, formatLkLabel, useLkAndLdeCache } from "../datMuaLinhKien/helpers";
 
 // Tab "Linh kiện thay thế" cua Bang gia (chot 2026-10-19, migration 0092 - "chuyển hẳn sang app, xây dựng chức năng thêm, bớt chỉnh sửa
@@ -58,7 +59,7 @@ export function ThayTheTab() {
   const [sua, setSua] = useState<NhomThayTheRow | "moi" | null>(null);
   const [xoa, setXoa] = useState<NhomThayTheRow | null>(null);
 
-  const rows = useMemo(() => {
+  const nhomTim = useMemo(() => {
     const all = data?.rows ?? [];
     const q = query.trim();
     if (!q) return all;
@@ -66,6 +67,20 @@ export function ThayTheTab() {
       khopTim(`${n.ten_nhom} ${n.ghi_chu ?? ""} ${n.thanh_vien.map((t) => `${t.ma_lk} ${t.ten_lk ?? ""} ${t.ghi_chu ?? ""}`).join(" ")}`, q),
     );
   }, [data, query]);
+  // v1.614 (chu he thong: "Đổi thành 1 bảng"): truoc day moi nhom = 1 the + 1 bang nho (51 bang con, khong loc cot duoc). Nay trai phang:
+  // moi DONG = 1 ma trong 1 nhom (cot "Nhóm" lap lai, dong lien tiep cung nhom lam mo ten) -> loc + sap xep kieu Excel tren moi tieu de cot.
+  const dongPhang = useMemo(() => nhomTim.flatMap((n) => n.thanh_vien.map((tv) => ({ n, tv }))), [nhomTim]);
+  const locTt = useLocClient(dongPhang, [
+    { k: "nhom", l: "Nhóm", v: (r) => r.n.ten_nhom },
+    { k: "ma", l: "Mã", v: (r) => r.tv.ma_lk },
+    { k: "ten", l: "Tên", v: (r) => r.tv.ten_lk ?? "" },
+    { k: "gia", l: "Giá NY", v: (r) => r.tv.gia_ban, so: true },
+    { k: "ghi_chu", l: "Ghi chú", v: (r) => r.tv.ghi_chu ?? "" },
+    { k: "tt", l: "Trạng thái", v: (r) => nhanTrangThai(r.tv) },
+    { k: "cap_nhat", l: "Cập nhật", v: (r) => (r.n.nguoi_cap_nhat ? formatPersonDisplay(r.n.nguoi_cap_nhat, personDir) : "Nhập từ Google Sheet") },
+  ]);
+  const dong = locTt.dong;
+  const soNhomHien = new Set(dong.map((r) => r.n.id)).size;
 
   const lamMoi = () => {
     void qc.invalidateQueries({ queryKey: ["lk-nhom-thay-the"] });
@@ -92,8 +107,8 @@ export function ThayTheTab() {
           placeholder="Nhập mã/tên linh kiện, hoặc tên nhóm..."
           className="o-tim focus-ring w-full max-w-lg bg-white border border-[var(--color-border)] rounded-lg px-2.5 py-1.5 text-sm"
         />
-        <span className="text-xs text-[var(--color-text-secondary)]">
-          {rows.length}/{data?.rows.length ?? 0} nhóm
+        <span className="text-xs text-[var(--color-text-secondary)] whitespace-nowrap">
+          {dong.length}/{dongPhang.length} mã · {soNhomHien}/{data?.rows.length ?? 0} nhóm
         </span>
         </LenTren>
         {canWrite && (
@@ -114,61 +129,77 @@ export function ThayTheTab() {
           Không tải được danh sách nhóm. <button type="button" className="underline" onClick={() => void refetch()}>Thử lại</button>
         </div>
       )}
-      {!isLoading && !isError && rows.length === 0 && (
+      {!isLoading && !isError && nhomTim.length === 0 && (
         <div className="text-sm text-[var(--color-text-secondary)] py-6 text-center">
           {query.trim() ? "Không tìm thấy nhóm linh kiện phù hợp." : "Chưa có nhóm linh kiện thay thế nào."}
         </div>
       )}
 
-      <div className="space-y-4">
-        {rows.map((n) => {
-          const chuaCo = n.thanh_vien.filter((t) => !t.co_trong_danh_muc).length;
-          return (
-            <div key={n.id} className="border border-[var(--color-border)] rounded-xl overflow-hidden bg-white">
-              <div className="bg-[var(--color-surface-hover)] px-3 py-2 flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-semibold text-[var(--color-text)]">{n.ten_nhom}</span>
-                <span className="text-xs text-[var(--color-text-secondary)]">({n.thanh_vien.length} mã có thể thay thế cho nhau)</span>
-                {chuaCo > 0 && <Badge tone="warning">{chuaCo} mã chưa có trong danh mục</Badge>}
-                <span className="ml-auto text-[11px] text-[var(--color-text-secondary)]">
-                  {fmtDateTime(n.ngay_cap_nhat)}
-                  {n.nguoi_cap_nhat ? ` · ${formatPersonDisplay(n.nguoi_cap_nhat, personDir)}` : " · nhập từ Google Sheet"}
-                </span>
-                {canWrite && (
-                  <span className="flex gap-1">
-                    <Btn size="sm" variant="ghost" onClick={() => setSua(n)}>Sửa</Btn>
-                    <Btn size="sm" variant="ghost" onClick={() => setXoa(n)}>Xoá</Btn>
-                  </span>
-                )}
-              </div>
-              {n.ghi_chu && <div className="px-3 py-1.5 text-[12.5px] text-[var(--color-text-body)] border-b border-[var(--color-border)]">{n.ghi_chu}</div>}
-              <div className="overflow-x-auto">
-                <table className="tbl w-full">
-                  <thead>
-                    <tr className="tbl-head">
-                      <th className="px-3 py-1.5 font-medium">Mã</th>
-                      <th className="px-3 py-1.5 font-medium">Tên</th>
-                      <th className="px-3 py-1.5 font-medium text-right">Giá NY</th>
-                      <th className="px-3 py-1.5 font-medium">Ghi chú</th>
-                      <th className="px-3 py-1.5 font-medium">Trạng thái</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {n.thanh_vien.map((t) => (
-                      <tr key={t.ma_lk} className="border-b border-[var(--color-border)] last:border-0">
-                        <td className="px-3 py-1.5 font-mono text-xs">{t.ma_lk}</td>
-                        <td className="px-3 py-1.5 max-w-[360px] truncate" title={t.ten_lk ?? ""}>{t.ten_lk ?? "—"}</td>
-                        <td className="px-3 py-1.5 text-right font-mono">{t.gia_ban != null ? <Money>{fmtVND(t.gia_ban)}</Money> : "—"}</td>
-                        <td className="px-3 py-1.5 text-xs text-[var(--color-text-body)] max-w-[320px] truncate" title={t.ghi_chu ?? ""}>{t.ghi_chu || "—"}</td>
-                        <td className="px-3 py-1.5"><TrangThaiThanhVien t={t} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {locTt.thanh}
+      {nhomTim.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-white">
+          <table className="tbl w-full">
+            <thead>
+              <tr className="tbl-head">
+                <th className="px-3 py-2 font-semibold">Nhóm{locTt.nut("nhom")}</th>
+                <th className="px-3 py-2 font-semibold">Mã{locTt.nut("ma")}</th>
+                <th className="px-3 py-2 font-semibold">Tên{locTt.nut("ten")}</th>
+                <th className="px-3 py-2 font-semibold text-right">Giá NY{locTt.nut("gia")}</th>
+                <th className="px-3 py-2 font-semibold">Ghi chú{locTt.nut("ghi_chu")}</th>
+                <th className="px-3 py-2 font-semibold">Trạng thái{locTt.nut("tt")}</th>
+                <th className="px-3 py-2 font-semibold">Cập nhật{locTt.nut("cap_nhat")}</th>
+                {canWrite && <th className="px-3 py-2 font-semibold" />}
+              </tr>
+            </thead>
+            <tbody>
+              {dong.map((r, i) => {
+                const truoc = dong[i - 1];
+                const cungNhom = truoc?.n.id === r.n.id;
+                const chuaCo = r.n.thanh_vien.filter((x) => !x.co_trong_danh_muc).length;
+                return (
+                  <tr key={`${r.n.id}-${r.tv.ma_lk}`} className={`border-b border-[var(--color-border)] ${!cungNhom && i > 0 ? "border-t-2 border-t-[var(--line2)]" : ""}`}>
+                    <td className="px-3 py-1.5 max-w-[260px] truncate" title={`${r.n.ten_nhom} — ${r.n.thanh_vien.length} mã thay thế cho nhau${r.n.ghi_chu ? `\n${r.n.ghi_chu}` : ""}`}>
+                      {cungNhom ? (
+                        <span className="text-[var(--ink-400)]">〃</span>
+                      ) : (
+                        <>
+                          <span className="font-semibold text-[var(--color-text)]">{r.n.ten_nhom}</span>
+                          <span className="ml-1.5 text-xs text-[var(--color-text-secondary)]">({r.n.thanh_vien.length} mã)</span>
+                          {chuaCo > 0 && <span className="ml-1.5"><Badge tone="warning">{chuaCo} chưa có</Badge></span>}
+                        </>
+                      )}
+                    </td>
+                    <td className="px-3 py-1.5 font-mono text-xs">{r.tv.ma_lk}</td>
+                    <td className="px-3 py-1.5 max-w-[360px] truncate" title={r.tv.ten_lk ?? ""}>{r.tv.ten_lk ?? "—"}</td>
+                    <td className="px-3 py-1.5 text-right font-mono">{r.tv.gia_ban != null ? <Money>{fmtVND(r.tv.gia_ban)}</Money> : "—"}</td>
+                    <td className="px-3 py-1.5 text-xs text-[var(--color-text-body)] max-w-[320px] truncate" title={r.tv.ghi_chu ?? ""}>{r.tv.ghi_chu || "—"}</td>
+                    <td className="px-3 py-1.5"><TrangThaiThanhVien t={r.tv} /></td>
+                    <td className="px-3 py-1.5 text-[11.5px] text-[var(--color-text-secondary)] whitespace-nowrap">
+                      {cungNhom ? "" : <>{fmtDateTime(r.n.ngay_cap_nhat)}{r.n.nguoi_cap_nhat ? ` · ${formatPersonDisplay(r.n.nguoi_cap_nhat, personDir)}` : " · nhập từ Google Sheet"}</>}
+                    </td>
+                    {canWrite && (
+                      <td className="px-2 py-1 whitespace-nowrap">
+                        {/* Sua / Xoa ap cho CA NHOM cua dong nay */}
+                        <span className="flex gap-1">
+                          <Btn size="sm" variant="ghost" title={`Sửa nhóm "${r.n.ten_nhom}"`} onClick={() => setSua(r.n)}>Sửa nhóm</Btn>
+                          <Btn size="sm" variant="ghost" title={`Xoá nhóm "${r.n.ten_nhom}"`} onClick={() => setXoa(r.n)}>Xoá</Btn>
+                        </span>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+              {dong.length === 0 && (
+                <tr>
+                  <td colSpan={canWrite ? 8 : 7} className="px-3 py-6 text-center text-sm text-[var(--color-text-secondary)]">
+                    Không có dòng nào khớp bộ lọc cột.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {sua && (
         <NhomThayTheModal
@@ -201,6 +232,14 @@ export function ThayTheTab() {
       )}
     </div>
   );
+}
+
+/** Nhan trang thai dang chu (dung cho loc cot) - cung thu tu dieu kien voi TrangThaiThanhVien. */
+function nhanTrangThai(t: ThanhVienThayThe): string {
+  if (!t.co_trong_danh_muc) return "Chưa có trong danh mục";
+  if (t.trang_thai_ma === "Da doi ma") return "Đã đổi mã";
+  if (!t.bat_tat) return "Đang tắt";
+  return "Bình thường";
 }
 
 function TrangThaiThanhVien({ t }: { t: ThanhVienThayThe }) {

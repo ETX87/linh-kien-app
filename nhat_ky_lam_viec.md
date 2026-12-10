@@ -1236,3 +1236,10 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Còn lại: 2 câu cần anh chốt (bảng con không lọc cột; tiêu đề cột viết hoa hay không) — đang giữ nguyên hiện trạng; chưa thử trên máy thật.
 
 - **Đã lên bản thật** 10/12/2026 00:38 · v1.613 · commit `783bcfc`; `npm run deploy` (Version ID 3a158b5c). Không có migration.
+
+## 10/12/2026 — v1.614: Linh kiện thay thế — 51 bảng con thành 1 bảng có lọc cột
+
+- Yêu cầu (nguyên văn): "sao nhiều bảng vậy? các bảng này khác gì nhau" → "Đổi thành 1 bảng".
+- Đã làm: bỏ kiểu mỗi nhóm 1 thẻ + 1 bảng nhỏ; thành 1 bảng phẳng mỗi dòng 1 mã, có cột Nhóm, lọc + sắp xếp kiểu Excel 7 cột; Sửa / Xoá nhóm ngay trên dòng.
+- Kiểm thử: typecheck + build; local 1440px: 1 bảng, 163 mã / 51 nhóm, 7 nút lọc; lọc Trạng thái bỏ "Chưa có trong danh mục" → 2 mã / 1 nhóm, đếm trên thanh trên đúng.
+
