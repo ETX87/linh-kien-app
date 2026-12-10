@@ -1243,3 +1243,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: bỏ kiểu mỗi nhóm 1 thẻ + 1 bảng nhỏ; thành 1 bảng phẳng mỗi dòng 1 mã, có cột Nhóm, lọc + sắp xếp kiểu Excel 7 cột; Sửa / Xoá nhóm ngay trên dòng.
 - Kiểm thử: typecheck + build; local 1440px: 1 bảng, 163 mã / 51 nhóm, 7 nút lọc; lọc Trạng thái bỏ "Chưa có trong danh mục" → 2 mã / 1 nhóm, đếm trên thanh trên đúng.
 
+- **Đã lên bản thật** 10/12/2026 00:43 · v1.614 · commit `6212bc9`; `npm run deploy` (Version ID 9474c0e0). Không có migration.
