@@ -1235,3 +1235,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck + build; local 1440px popup bo 20, nút đóng tròn, lớp phủ không mờ trực tiếp; 375px + 390px: 14 màn không tràn, không cắt chữ; tấm đáy đúng; Trang chủ điện thoại thẻ 2 cột.
 - Còn lại: 2 câu cần anh chốt (bảng con không lọc cột; tiêu đề cột viết hoa hay không) — đang giữ nguyên hiện trạng; chưa thử trên máy thật.
 
+- **Đã lên bản thật** 10/12/2026 00:38 · v1.613 · commit `783bcfc`; `npm run deploy` (Version ID 3a158b5c). Không có migration.
