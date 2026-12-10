@@ -59,20 +59,20 @@ export function Drawer({
   // bi neo theo thanh tren -> chi hien dau tam. Ra body thi luon phu ca man hinh; su kien React van lan theo cay component nhu cu.
   return createPortal(
     <>
-      <div className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-[2px]" onClick={dong} />
-      <div className={`drawer-in fixed inset-y-0 right-0 z-50 w-full ${width} bg-[var(--surface)] shadow-[var(--shadow-drawer)] flex flex-col`}>
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--color-border-soft)] shrink-0">
+      <div className="gd-pop-phu fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-[2px]" onClick={dong} />
+      <div className={`gd-pop gd-tam drawer-in fixed inset-y-0 right-0 z-50 w-full ${width} bg-[var(--surface)] shadow-[var(--shadow-drawer)] flex flex-col`}>
+        <div className="gd-pop-dau flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--color-border-soft)] shrink-0">
           <h3 className="text-base font-bold text-[var(--color-text)] truncate">{tn(title)}</h3>
           <div className="flex items-center gap-2 shrink-0">
             {headerExtra}
-            <button onClick={dong} aria-label={t("Đóng")} className="focus-ring w-10 h-10 sm:w-8 sm:h-8 rounded-[var(--radius-btn)] hover:bg-[var(--color-subtle)] text-[var(--color-text-faint)] hover:text-[var(--color-text-body)]">
+            <button onClick={dong} aria-label={t("Đóng")} className="gd-pop-x focus-ring w-10 h-10 sm:w-8 sm:h-8 rounded-[var(--radius-btn)] hover:bg-[var(--color-subtle)] text-[var(--color-text-faint)] hover:text-[var(--color-text-body)]">
               ✕
             </button>
           </div>
         </div>
         <div className="overflow-y-auto p-5 flex-1"><ChanDongContext.Provider value={dangKyChan}>{children}</ChanDongContext.Provider></div>
         {/* pb cong safe-area (2026-09-29): tren iPhone nut o chan Drawer khong bi thanh Home che/de sat. */}
-        {footer && <div className="border-t border-[var(--color-border-soft)] bg-[var(--surface)] px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shrink-0">{footer}</div>}
+        {footer && <div className="gd-pop-chan border-t border-[var(--color-border-soft)] bg-[var(--surface)] px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shrink-0">{footer}</div>}
       </div>
     </>,
     document.body,

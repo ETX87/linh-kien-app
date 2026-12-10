@@ -260,6 +260,8 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 - v1.612 (đợt 5): không còn hộp của trình duyệt — mọi xác nhận dùng `xacNhan()` (Promise<boolean>), mọi hỏi lý do dùng `nhapChu()` (Promise<string|null>)
   ở `components/ui/XacNhan.tsx`, hộp kiểu Apple (phủ mờ, hộp bo 20, Huỷ + Đồng ý; câu xoá / gỡ / huỷ / tắt / đăng xuất / rút lại / từ chối → nút đỏ; điện thoại = tấm đáy),
   áp CẢ giao diện cũ lẫn mới. Ô chọn `<select>` ở giao diện mới: nền xám không viền, mũi tên mảnh, focus vòng xanh.
+- v1.613 (đợt 6): mọi popup (`Modal`) + tấm trượt (`Drawer`) ở giao diện mới một kiểu — tiêu đề kính mờ 17px, nút đóng tròn 30px, bo 20; điện thoại popup = tấm đáy
+  (bo 22 trên, thanh kéo). Lớp phủ không đặt hiệu ứng mờ trực tiếp (mờ bằng lớp con) để gợi ý `datalist` trong popup vẫn hiện. Thẻ số trên điện thoại lưới 2 cột.
 
 ## Thông báo đẩy (Web Push) — khoá VAPID & tự kiểm khoá
 

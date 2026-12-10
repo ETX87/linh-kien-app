@@ -860,15 +860,15 @@ html.gd-moi .kpi-card > span:first-child:not(.kpi-icon) {
 html.gd-moi .kpi-card .kpi-accent {
   color: var(--ink-400) !important;
 }
-/* hang the: luoi tu xuong hang */
-html.gd-moi .gdm-scroll :is(.flex, .grid):has(> .kpi-card),
-html.gd-moi .gdm-scroll :is(.flex, .grid):has(> * > .kpi-card:only-child) {
+/* hang the: luoi tu xuong hang (may tinh .gdm-scroll + dien thoai .gdm-mmain - v1.613 sua: dien thoai truoc bi bop con 29px) */
+html.gd-moi :is(.gdm-scroll, .gdm-mmain) :is(.flex, .grid):has(> .kpi-card),
+html.gd-moi :is(.gdm-scroll, .gdm-mmain) :is(.flex, .grid):has(> * > .kpi-card:only-child) {
   display: grid !important;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important;
   gap: 10px !important;
 }
-html.gd-moi .gdm-scroll :is(.flex, .grid):has(> .kpi-card) > .kpi-card,
-html.gd-moi .gdm-scroll :is(.flex, .grid):has(> * > .kpi-card:only-child) > * {
+html.gd-moi :is(.gdm-scroll, .gdm-mmain) :is(.flex, .grid):has(> .kpi-card) > .kpi-card,
+html.gd-moi :is(.gdm-scroll, .gdm-mmain) :is(.flex, .grid):has(> * > .kpi-card:only-child) > * {
   min-width: 0 !important;
   width: auto !important;
   max-width: none !important;
@@ -943,4 +943,102 @@ html.gd-moi select:not([multiple]):focus {
 }
 html.gd-moi select:disabled {
   opacity: 0.55;
+}
+
+/* ---------------- v1.613 (ra soat muc 12-J): POPUP (Modal, 99 cho) + TAM TRUOT (Drawer) mot kieu ----------------
+   - Lop phu: KHONG dat backdrop-filter len chinh lop phu (la to tien cua hop -> Chromium khong hien goi y <datalist> trong popup,
+     loi da gap 2026-09-13, ghi chu o Modal.tsx). Mo nen bang ::before (con cua lop phu, KHONG la to tien cua hop).
+   - Tieu de kinh mo 17px 700; nut dong tron 30px nen xam; chan popup kinh mo.
+   - Dien thoai (< 768px): Modal thanh TAM DAY (bo 22 tren, thanh keo 36x5, safe-area). */
+html.gd-moi .gd-pop-phu {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(0, 0, 0, 0.28) !important;
+}
+html.gd-moi .gd-pop-phu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+html.gd-moi div.gd-pop-phu:not(:has(> *))::before {
+  z-index: 0;
+}
+html.gd-moi .gd-pop {
+  border-radius: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05), 0 18px 44px rgba(0, 0, 0, 0.16) !important;
+}
+html.gd-moi .gd-tam {
+  border-radius: 20px 0 0 20px;
+}
+html.gd-moi .gd-pop-dau {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom-color: rgba(0, 0, 0, 0.06) !important;
+}
+html.gd-moi .gd-pop-dau > h3 {
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  color: var(--ink-900);
+}
+html.gd-moi .gd-pop-x {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 50% !important;
+  background: rgba(0, 0, 0, 0.06) !important;
+  color: var(--ink-500) !important;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+}
+html.gd-moi .gd-pop-x:hover {
+  background: rgba(0, 0, 0, 0.1) !important;
+  color: var(--ink-900) !important;
+}
+html.gd-moi .gd-pop-chan {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-top-color: rgba(0, 0, 0, 0.06) !important;
+}
+@media (max-width: 767px) {
+  html.gd-moi div.gd-pop-phu:has(> .gd-pop) {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  html.gd-moi .gd-pop-phu > .gd-pop {
+    max-width: none !important;
+    width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom);
+    position: relative;
+  }
+  html.gd-moi .gd-pop-phu > .gd-pop::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.16);
+    z-index: 2;
+  }
+  html.gd-moi .gd-pop-phu > .gd-pop > .gd-pop-dau {
+    padding-top: 18px !important;
+  }
+  html.gd-moi .gd-tam {
+    border-radius: 0;
+  }
+}
+@media (max-width: 767px) {
+  html.gd-moi .gdm-mmain :is(.flex, .grid):has(> .kpi-card),
+  html.gd-moi .gdm-mmain :is(.flex, .grid):has(> * > .kpi-card:only-child) {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
+    gap: 8px !important;
+  }
 }

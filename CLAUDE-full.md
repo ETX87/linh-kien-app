@@ -2043,3 +2043,12 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   (`xacNhanDaCoHang` trong ThieuLkTab giờ trả Promise). Nhận diện câu nguy hiểm không dùng `` (JS không coi chữ có dấu là chữ).
 - `<select>` giao diện mới: CSS `html.gd-moi select:not([multiple])` cuối `gd/apple-man.css`.
 
+## Phương án rà soát — đợt 6 (09-10/12/2026) — v1.613
+
+- `Modal.tsx` / `Drawer.tsx` thêm class `gd-pop-phu` (lớp phủ), `gd-pop` (hộp), `gd-tam` (tấm trượt), `gd-pop-dau`, `gd-pop-x`, `gd-pop-chan`; CSS cuối `gd/apple-man.css`.
+- **Sửa lỗi ẩn**: `gd/apple.css` (v1.603) đặt `backdrop-filter` lên chính lớp phủ `.fixed.inset-0[bg overlay]` = tổ tiên của hộp → Chromium không hiện gợi ý `<datalist>`
+  trong popup (lỗi đã gặp 2026-09-13, xem ghi chú Modal.tsx). Nay `.gd-pop-phu { backdrop-filter:none }` + mờ bằng `::before` (z-index -1, không phải tổ tiên).
+- **Sửa lỗi v1.611**: luật thẻ số `min-width:0` làm thẻ trên điện thoại (vùng `.gdm-mmain`) bị bóp còn 29px → lưới áp cả `.gdm-mmain`, điện thoại `minmax(140px,1fr)`.
+- Đo điện thoại 375 × 812 và 390 × 844 qua 14 màn: không tràn ngang trang, không nút bị cắt chữ ở thanh trên / thanh đáy, không nút đáy khuất mà không có nút cuộn;
+  popup "Thêm lý do chậm" thành tấm đáy (bám đáy 812/812, rộng 375, bo 22 trên).
+

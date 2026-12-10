@@ -202,3 +202,10 @@ D (thẻ số một kiểu, lưới tự xuống hàng) · E (25 dòng mô tả 
 ### 12.8 Đã làm v1.612 — đợt 5
 F (ô chọn một kiểu iOS) · G (31 confirm + 5 prompt → hộp dùng chung `xacNhan` / `nhapChu`).
 
+### 12.9 Đã làm v1.613 — đợt 6
+J (popup + tấm trượt một kiểu, điện thoại = tấm đáy) · đo 375 / 390px 14 màn sạch · sửa lỗi lớp phủ mờ (mất gợi ý datalist) + thẻ số điện thoại bị bóp (v1.611).
+
+### 12.10 Tổng kết 6 đợt
+Đã xử lý A, B, C, D, E, F, G, J, K. Còn chờ anh chốt: **H** (51 bảng con Linh kiện thay thế + 3 bảng phụ Trang chủ + bảng tổng quan BC tốc độ — đang giữ ngoại lệ không lọc cột)
+và **I** (tiêu đề cột: đang giữ chữ thường 12px xám 600 theo bảng "Thành phần" của skill).
+

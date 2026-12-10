@@ -1225,3 +1225,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: thay 31 hộp xác nhận + 5 hộp hỏi lý do của trình duyệt bằng hộp dùng chung kiểu Apple (cả giao diện cũ); ô chọn `<select>` giao diện mới một kiểu iOS.
 - Kiểm thử: typecheck + build; local: Cài đặt › Loại đề xuất bấm ✕ → hộp "Xác nhận" kiểu Apple, nút Đồng ý đỏ, bấm Huỷ đóng, không xoá; ô chọn nền xám mũi tên mảnh.
 
+- **Đã lên bản thật** 09/12/2026 23:53 · v1.612 · commit `f73ea14`; `npm run deploy` (Version ID 5f78e9a4). Không có migration.
+
+## 10/12/2026 — v1.613: Phương án rà soát giao diện — đợt 6 (popup + điện thoại)
+
+- Yêu cầu (nguyên văn): "Làm cả 6 đợt" (đợt cuối).
+- Đã làm: 99 popup + 7 tấm trượt một kiểu Apple (tiêu đề kính mờ, nút đóng tròn, điện thoại thành tấm đáy); sửa 2 lỗi tìm ra khi rà: (1) hiệu ứng mờ của
+  giao diện mới đặt trên lớp phủ popup có thể làm mất danh sách gợi ý trong ô nhập popup; (2) thẻ số trên điện thoại bị bóp còn 29px (lỗi của v1.611).
+- Kiểm thử: typecheck + build; local 1440px popup bo 20, nút đóng tròn, lớp phủ không mờ trực tiếp; 375px + 390px: 14 màn không tràn, không cắt chữ; tấm đáy đúng; Trang chủ điện thoại thẻ 2 cột.
+- Còn lại: 2 câu cần anh chốt (bảng con không lọc cột; tiêu đề cột viết hoa hay không) — đang giữ nguyên hiện trạng; chưa thử trên máy thật.
+
