@@ -1310,3 +1310,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Dữ liệu: DDH-011219 hiện đã về "Chờ hàng" (Kho chuyển tay 14:14) — không cần sửa. Với công thức cũ lượt rà soát tới sẽ duyệt lại đơn này; công thức mới thì không.
 - Kiểm thử: typecheck BE + FE; chạy câu lệnh mới trên dữ liệu thật (chỉ đọc) + local API đối tác / kiểm tra phiếu đặt.
 - Còn lại: chưa rà lại các đơn đã tự duyệt trước đây theo công thức cũ.
+
+- **Đã lên bản thật** 11/12/2026 · v1.619 · commit `10f8551`; `npm run deploy` (Version ID 97291982). Không có migration. (Đẩy GitHub bằng tài khoản smarttradevp-lgtm cho riêng lệnh push — tài khoản gh đang chọn là tài khoản khác không có quyền.)
