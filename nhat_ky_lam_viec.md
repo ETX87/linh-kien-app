@@ -1297,3 +1297,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: trigger ghi mọi lần đổi cờ / chỉnh sửa vào nhật ký linh kiện (cũ → mới, ai, lúc nào); mục "Lịch sử chỉnh sửa" trong chi tiết linh kiện (Bảng giá).
 - Kiểm thử: typecheck BE + FE, đủ bản dịch EN / ID; local bật / tắt liên tục nhiều cờ, hệ thống đổi, giao diện. Lần thử đầu lộ lỗi 2 lần sửa cùng giây ghi "Hệ thống" → đã sửa.
 - Còn lại: chưa thử trên điện thoại.
+
+- **Đã lên bản thật** 11/12/2026 · v1.618 · commit `0c25df1`; migration 0141 remote (chạy TRƯỚC deploy) + `npm run deploy` (Version ID d1a20717).
