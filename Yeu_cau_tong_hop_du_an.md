@@ -84,6 +84,9 @@ vẫn hoạt động) → Tác nghiệp duyệt tổng (đồng ý/từ chối) 
 
 ### A5. Danh mục linh kiện, BOM, linh kiện thay thế
 
+- **VAT (%) theo từng linh kiện** (chốt 11/12/2026): mặc định 8%, mã 2013080187 = 10%; chỉ Kế toán + Admin sửa; dùng cho % thuế GTGT
+  / đơn giá chưa thuế khi tải file import MISA (mẫu Bán hàng). → ✅ Đã làm (v1.617).
+
 - **Không dùng giá nhập tay mỗi đơn** — dựng danh mục linh kiện chuẩn (mã + tên + giá bán),
   hiện **tổng giá đề xuất** ngay lúc lên đơn dựa vào danh mục; **Tác nghiệp là người chốt và sửa lại
   số tiền cho chuẩn**, lập phiếu số tiền cần chuyển cho KTV **trước** bước tạo mã xuất kho. *(Nguồn

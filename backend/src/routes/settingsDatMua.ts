@@ -244,6 +244,23 @@ settingsDatMua.patch("/linh-kien/:ma/khong-kiem-ton", async (c) => {
   return c.json({ ok: true });
 });
 
+// PATCH /linh-kien/:ma/thue-vat - { thue_vat: number } (2026-12-11, v1.617, migration 0140): % VAT cua LK dung khi tai file
+// import MISA mau "Ban hang" (lib/misaExport.ts). CHI Ke toan + Admin sua. Cot noi bo (khong cham ngay_cap_nhat).
+settingsDatMua.patch("/linh-kien/:ma/thue-vat", async (c) => {
+  const u = c.get("user");
+  if (!u.la_ke_toan && u.vai_tro !== "Admin") return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const ma = c.req.param("ma");
+  const body = await c.req.json<{ thue_vat?: number }>();
+  const v = body.thue_vat;
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 100) return c.json({ error: "INVALID_BODY" }, 400);
+  const r = await c.env.DB.prepare("UPDATE linh_kien SET thue_vat = ?, thue_vat_nguoi = ?, thue_vat_luc = ? WHERE ma_linh_kien = ?")
+    .bind(Math.round(v * 100) / 100, u.email, nowVN(), ma)
+    .run();
+  if (!r.meta.changes) return c.json({ error: "NOT_FOUND" }, 404);
+  await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
+  return c.json({ ok: true });
+});
+
 // PATCH /linh-kien/:ma/gia-tri-cong-no - { gia_tri_cong_no: number|null } - route RIENG (khong dung
 // chung PATCH /linh-kien/:ma o tren) vi truong nay CO CHU DICH KHONG dong cham ngay_cap_nhat/
 // nguoi_cap_nhat - theo yeu cau nguoi dung "cột này nội bộ app linh kiện, khi chỉnh sửa thay đổi

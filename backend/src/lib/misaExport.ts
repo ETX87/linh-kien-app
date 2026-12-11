@@ -138,6 +138,7 @@ interface RawLine {
   ma_lk: string;
   ten_lk: string | null;
   don_vi: string | null;
+  thue_vat: number | null; // % VAT cua LK (migration 0140) - mau Ban hang
   loai_de_xuat: string | null;
   so_luong: number | null;
   don_gia: number | null;
@@ -350,7 +351,7 @@ export async function buildMisaExportSheets(env: Env, pxkIds: string[], forceTem
       `SELECT
          pxk.id as pxk_id, ddh.id as ddh_id,
          pxk.ma_xuat_kho as pxk_ma_xuat_kho, pxk.ngay_tao as pxk_ngay_tao, pxk.loai_don as pxk_loai_don,
-         ddh.ma_lk, COALESCE(ddh.ten_lk_snapshot, lk.ten_linh_kien) as ten_lk, lk.don_vi,
+         ddh.ma_lk, COALESCE(ddh.ten_lk_snapshot, lk.ten_linh_kien) as ten_lk, lk.don_vi, lk.thue_vat,
          ddh.loai_de_xuat, COALESCE(ddh.so_luong_thuc_xuat, ddh.so_luong_de_xuat) as so_luong,
          COALESCE(ddh.gia_chot, ddh.gia_de_xuat) as don_gia, ddh.ma_yeu_cau_su_co, ddh.ma_lada, ddh.bh_don_vi_id, ddh.chinh_sach,
          (SELECT group_concat(case_id, ' ') FROM dat_don_case WHERE dat_don_hang_id = ddh.id) as ma_ycsc_bo_sung, ddh.tt_mail_duyet, ddh.tt_khach_hang,
@@ -509,11 +510,13 @@ export async function buildMisaExportSheets(env: Env, pxkIds: string[], forceTem
                 : ghep(maKhoDong, "xuất", ldx ?? "", "cho", tenNguoi, line.ma_yeu_cau_su_co ? `theo MYC ${line.ma_yeu_cau_su_co}` : ""));
       // Cot "Người nhận hàng" don HỖ TRỢ 0 ĐỒNG (+ KÊNH MT): them TT khách hàng phia sau Ten MISA (chot 2026-10-05).
       const nguoiNhanHangCot = hoTro0d && ttKhachHang ? ghep(tenMisa, `(${ttKhachHang})`) : tenMisa;
-      const phanTramThueGTGT = tinhGiaThanhCo ? 8 : 0;
-      // Don gia CHUA thue 8% = don gia thuc te * 100 / 108 (lam tron 2 so le - cung do chinh xac voi Tien
+      // % VAT theo TUNG LK (v1.617, migration 0140 - Ke toan/Admin sua o Danh muc LK; mac dinh 8, thieu du lieu -> 8).
+      const vat = line.thue_vat != null && Number.isFinite(line.thue_vat) ? line.thue_vat : 8;
+      const phanTramThueGTGT = tinhGiaThanhCo ? vat : 0;
+      // Don gia CHUA thue = don gia thuc te * 100 / (100 + VAT) (lam tron 2 so le - cung do chinh xac voi Tien
       // thue GTGT); Thanh tien/Tien thue tinh lai tu don gia nay.
       const donGiaThucTe = tienBang0 ? 0 : tienDong != null && soLuong ? tienDong / soLuong : donGia;
-      const donGiaChuaThue = donGiaThucTe != null ? lam2((donGiaThucTe * 100) / 108) : null;
+      const donGiaChuaThue = donGiaThucTe != null ? lam2((donGiaThucTe * 100) / (100 + vat)) : null;
       const thanhTienChuaThue = soLuong != null && donGiaChuaThue != null ? lam2(soLuong * donGiaChuaThue) : null;
       const row: DonDatHangRow = {
         ngayDonHang: ngayHachToan,
@@ -532,7 +535,7 @@ export async function buildMisaExportSheets(env: Env, pxkIds: string[], forceTem
         donGia: tinhGiaThanhCo ? donGiaChuaThue : null,
         thanhTien: tinhGiaThanhCo ? thanhTienChuaThue : null,
         phanTramThueGTGT,
-        tienThueGTGT: tinhGiaThanhCo && thanhTienChuaThue != null ? lam2(thanhTienChuaThue * 0.08) : 0,
+        tienThueGTGT: tinhGiaThanhCo && thanhTienChuaThue != null ? lam2((thanhTienChuaThue * vat) / 100) : 0,
         // v1.471: 1 = danh sach ma CRM (Ma YCSC + bo sung), 2 = danh sach Ma Lada - KHONG dien TT+Mail duyet (da nam o Dien giai don HỖ TRỢ).
         truongMoRong1: maCrm.join(" "),
         truongMoRong2: maLada.join(" "),

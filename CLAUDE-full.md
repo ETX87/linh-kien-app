@@ -857,6 +857,14 @@ và "Nhập tại kho" (Chuyển kho); dòng TRỪ CÔNG NỢ vẫn trừ kho KT
 `xuat_kho`). Chi tiết PXK chỉ hiện nút mẫu ĐỀ XUẤT (`misaTemplateDeXuat` = `resolveMisaTemplateDeXuat`), nút mũi tên ▸ mở 2 mẫu còn
 lại (`moMauMisaKhac` theo id phiếu); không có mẫu đề xuất thì hiện cả 3. Nút tải gộp ở danh sách PXK vẫn hiện đủ 3.
 
+**VAT theo từng linh kiện** (2026-12-11, v1.617, migration `0140` — "thêm trong mục quản lý danh sách linh kiện cột chiết khấu VAT: cho phép sửa,
+mặc định tất cả 8%. riêng mã "2013080187" = 10%. cho phép kế toán, Admin sửa VAT. => VAT này áp dụng khi tải file import misa"):
+cột `linh_kien.thue_vat REAL NOT NULL DEFAULT 8` (+ `thue_vat_nguoi`, `thue_vat_luc`), cột nội bộ — KHÔNG chạm `ngay_cap_nhat` (không đẩy DVBH / Sửa chữa).
+Sửa: `PATCH /api/settings/linh-kien/:ma/thue-vat` `{ thue_vat }` (0–100, làm tròn 2 số lẻ), CHỈ `la_ke_toan` hoặc Admin (FE `canSuaVat`,
+ô `OVat` ngay trên bảng Danh mục — Enter / rời ô lưu, Esc trả lại, chặn lan phím để không mở tấm chi tiết). `misaExport.ts` đọc `lk.thue_vat`
+(null → 8): mẫu Bán hàng `phanTramThueGTGT = vat`, đơn giá chưa thuế = thực tế × 100 / (100 + vat), tiền thuế = thành tiền × vat / 100 (trước cố định 8 / 108).
+Mẫu CN, hỗ trợ và Chuyển kho giữ thuế 0. Gộp dòng (`khoaGop`) có mã LK trong khoá nên 1 dòng gộp luôn cùng 1 VAT. Cột hiện trong Xuất Excel danh mục; KTV không thấy cột.
+
 **Mẫu đề xuất + diễn giải MISA theo file "Diễn giải hệ thống misa.xlsx"** (chốt 2026-10-05, `lib/misaExport.ts`, migration `0068`):
 `resolveTemplate` BỎ quy tắc "phiếu công nợ luôn Chuyển kho" — theo `settings_loai_de_xuat.loai_file_xuat_misa` (CÔNG NỢ / HỖ TRỢ * /
 TG12 = `xuat_kho` "CN, hỗ trợ"; chưa cài: công nợ → Chuyển kho, mua → Bán hàng; trả hàng LUÔN Chuyển kho; TRỪ CÔNG NỢ chỉ Bán hàng /

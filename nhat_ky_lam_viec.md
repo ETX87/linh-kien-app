@@ -1276,3 +1276,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Còn lại: chưa thử trên điện thoại.
 
 - **Đã lên bản thật** 10/12/2026 · v1.616 · commit `0e56a27`; `npm run deploy` (Version ID cfbf247d). Không có migration.
+
+## 11/12/2026 — v1.617: Cột "VAT (%)" trong danh mục linh kiện, áp vào file import MISA
+
+- Yêu cầu (nguyên văn): "thêm trong mục quản lý danh sách linh kiện cột chiết khấu VAT: cho phép sửa, mặc định tất cả 8%. riêng mã "2013080187" = 10%.
+  cho phép kế toán, Admin sửa VAT. => VAT này áp dụng khi tải file import misa".
+- Đã làm: migration 0140 thêm cột VAT cho linh kiện (mọi mã 8, mã 2013080187 = 10, mã mới tự 8). Bảng giá › Danh mục có cột "VAT (%)": Kế toán / Admin sửa ngay
+  trên ô (Enter hoặc rời ô để lưu, 0–100), vai trò khác chỉ xem. File import MISA mẫu Bán hàng: % thuế GTGT, đơn giá chưa thuế, tiền thuế tính theo VAT của từng mã
+  (trước cố định 8%). Mẫu CN, hỗ trợ / Chuyển kho không đổi.
+- Kiểm thử: typecheck BE + FE; local: sửa ô VAT trên bảng (lưu 200, không mở nhầm tấm chi tiết), nhập 150 bị chặn; tải MISA Bán hàng 1 phiếu (150.000đ / 3 cái):
+  VAT 10 → đơn giá chưa thuế 45.454,55, thuế 13.636,37; VAT 8 → 46.296,30, thuế 11.111,11.
+- Còn lại: chưa thử bằng tài khoản Kế toán thật (đã kiểm quyền bằng code).

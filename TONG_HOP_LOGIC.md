@@ -48,6 +48,10 @@ Giá chốt tay luôn thắng. **Linh kiện B2B** (v1.575): luôn Giá KTV (ch�
 Đình tủ ×85%; có yêu cầu hóa đơn / KH chuyển khoản về công ty / KH lẻ / công nợ đối tác = giá niêm yết. Dự phòng chỉ cho MUA DỰ TRỮ trong hạn mức. Backend là nguồn
 duy nhất tính tiền (`tinhToanPxk`), form tạo đơn có bản sao để xem trước.
 
+**VAT khi tải file import MISA** (v1.617): mỗi linh kiện có cột "VAT (%)" ở Bảng giá › Danh mục (mặc định 8, mã 2013080187 = 10). Chỉ Kế toán + Admin sửa
+(sửa ngay trên bảng, 0–100). Chỉ áp cho mẫu **Bán hàng**: % thuế GTGT = VAT của mã, Đơn giá chưa thuế = đơn giá thực tế × 100 / (100 + VAT), Tiền thuế =
+Thành tiền × VAT / 100. Mẫu CN, hỗ trợ / Chuyển kho không đổi (thuế 0). Mã mới tạo tự nhận 8. Không ảnh hưởng tiền đơn / phiếu trong app.
+
 ## 5. Phiếu xuất kho & tiền
 
 `Dang tao phieu` (chờ chuyển tiền / chờ mã HĐ) → `Cho ke toan` (Kế toán nhập Mã MISA) → `Da chot xong don xuat` → `Dang gui KTV` →

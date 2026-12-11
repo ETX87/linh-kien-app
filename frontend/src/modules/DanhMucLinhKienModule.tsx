@@ -647,6 +647,8 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
   const canSua = canWrite || canXetDuyet;
   // Cong tac "Đặc thù" nhanh (2026-10-02) - them TN + Ke toan, khop backend PATCH /settings/linh-kien/:ma/dac-thu.
   const canDacThu = canSua || !!authUser?.la_tac_nghiep || !!authUser?.la_ke_toan;
+  // "VAT (%)" (v1.617, migration 0140) - CHI Ke toan + Admin, khop backend PATCH /settings/linh-kien/:ma/thue-vat.
+  const canSuaVat = !!authUser?.la_ke_toan || authUser?.vai_tro === "Admin";
   // "Đồng bộ Gia88" thủ công (them 2026-09-12, phan hoi "thêm nút đồng bộ thủ công cho admin trong
   // danh mục linh kiện") - GATE RIENG theo Admin (khac canWrite o tren dung quan_ly_danh_muc_lk) vi
   // backend routes/gia88Sync.ts CHI cho Admin (requireRole("Admin"), khong nhan quan_ly_danh_muc_lk) -
@@ -912,6 +914,16 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
       qc.invalidateQueries({ queryKey: ["settings-linh-kien"] });
     },
     onError: () => addToast("Không thể cập nhật kiểm tra tồn kho."),
+  });
+  // "VAT (%)" (v1.617) - % thue GTGT dung khi tai file import MISA mau "Bán hàng".
+  const suaVat = useMutation({
+    mutationFn: ({ ma, thue_vat }: { ma: string; thue_vat: number }) =>
+      api.patch(`/settings/linh-kien/${encodeURIComponent(ma)}/thue-vat`, { thue_vat }),
+    onSuccess: (_r, v) => {
+      addToast(`${v.ma}: VAT ${v.thue_vat}% — áp dụng khi tải file import MISA`);
+      qc.invalidateQueries({ queryKey: ["settings-linh-kien"] });
+    },
+    onError: () => addToast("Không thể cập nhật VAT."),
   });
   const togglePart = useMutation({
     mutationFn: ({ ma, bat_tat }: { ma: string; bat_tat: boolean }) => api.patch(`/settings/linh-kien/${ma}`, { bat_tat }),
@@ -1188,6 +1200,18 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
     },
     { key: "gia_ban", header: "Giá NY", render: (p) => <span className="font-mono font-semibold text-[var(--green-700)]"><Money>{fmtVND(p.gia_ban)}</Money></span> },
     { key: "gia_tri_cong_no", header: "Giá KTV", render: (p) => <span className="font-mono text-xs">{p.gia_tri_cong_no != null ? <Money>{fmtVND(p.gia_tri_cong_no)}</Money> : "—"}</span> },
+    {
+      key: "thue_vat",
+      header: "VAT (%)",
+      render: (p) =>
+        canSuaVat ? (
+          <span onClick={(e) => e.stopPropagation()} className="inline-block">
+            <OVat ma={p.ma_linh_kien} giaTri={p.thue_vat ?? 8} onLuu={(v) => suaVat.mutate({ ma: p.ma_linh_kien, thue_vat: v })} />
+          </span>
+        ) : (
+          <span className="font-mono text-xs">{p.thue_vat ?? 8}%</span>
+        ),
+    },
     { key: "gia_du_phong", header: "Giá dự phòng", render: (p) => <span className="font-mono text-xs">{p.gia_du_phong != null ? <Money>{fmtVND(p.gia_du_phong)}</Money> : "—"}</span> },
     { key: "gia_eu", header: "Giá EU", render: (p) => <span className="font-mono text-xs">{p.gia_eu != null ? <Money>{fmtVND(p.gia_eu)}</Money> : "—"}</span> },
     {
@@ -1355,6 +1379,7 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
                 ngay_tao: "Ngày tạo",
                 gia_ban: "Giá NY",
                 gia_tri_cong_no: "Giá KTV",
+                thue_vat: "VAT (%)",
                 gia_du_phong: "Giá dự phòng",
                 gia_eu: "Giá EU",
                 don_vi: "Phân loại",
@@ -1947,5 +1972,37 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
         onDoiMa={setViewingMa}
       />
     </div>
+  );
+}
+
+// O sua "VAT (%)" ngay tren bang (v1.617) - luu khi roi o / Enter neu gia tri doi; Esc tra ve gia tri cu.
+function OVat({ ma, giaTri, onLuu }: { ma: string; giaTri: number; onLuu: (v: number) => void }) {
+  const [nhap, setNhap] = useState(String(giaTri));
+  useEffect(() => setNhap(String(giaTri)), [giaTri]);
+  const luu = () => {
+    const v = Number(nhap.replace(",", "."));
+    if (nhap.trim() === "" || !Number.isFinite(v) || v < 0 || v > 100) {
+      setNhap(String(giaTri));
+      return;
+    }
+    if (v !== giaTri) onLuu(v);
+  };
+  return (
+    <span className="inline-flex items-center gap-0.5">
+      <input
+        aria-label={`VAT ${ma}`}
+        inputMode="decimal"
+        value={nhap}
+        onChange={(e) => setNhap(e.target.value)}
+        onBlur={luu}
+        onKeyDown={(e) => {
+          e.stopPropagation(); // dong bang co phim Enter mo tam chi tiet - khong de lan len
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          if (e.key === "Escape") setNhap(String(giaTri));
+        }}
+        className="w-12 rounded-[6px] border border-[var(--color-border-soft)] bg-[var(--color-surface)] px-1.5 py-0.5 text-right font-mono text-xs"
+      />
+      <span className="text-xs text-[var(--ink-500)]">%</span>
+    </span>
   );
 }
