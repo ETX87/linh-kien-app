@@ -1287,3 +1287,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck BE + FE; local: sửa ô VAT trên bảng (lưu 200, không mở nhầm tấm chi tiết), nhập 150 bị chặn; tải MISA Bán hàng 1 phiếu (150.000đ / 3 cái):
   VAT 10 → đơn giá chưa thuế 45.454,55, thuế 13.636,37; VAT 8 → 46.296,30, thuế 11.111,11.
 - Còn lại: chưa thử bằng tài khoản Kế toán thật (đã kiểm quyền bằng code).
+
+- **Đã lên bản thật** 11/12/2026 · v1.617 · commit `eae3f7f`; migration 0140 remote (6.769 mã 8%, mã 2013080187 = 10%) + `npm run deploy` (Version ID 40b99991).
