@@ -124,7 +124,7 @@ const LUONG_DAT_HANG: Luong = {
       ten: "Kiểm tra tồn kho công ty",
       loai: "tu_dong",
       ai: "Hệ thống",
-      moTa: "Tồn kho công ty theo KHU VỰC CỦA ĐƠN (file MISA mới nhất − SL các đơn khác đang giữ hàng), trừ dần theo thứ tự tạo: đơn trước đủ, đơn sau thiếu.",
+      moTa: "Tồn kho công ty theo KHU VỰC CỦA ĐƠN (file MISA mới nhất − SL các đơn đang giữ hàng mà MISA chưa trừ: tạo sau lần import, hoặc Kế toán chưa chốt xuất trước lần import; tính cả đơn khu vực khác dùng chung kho), trừ dần theo thứ tự tạo: đơn trước đủ, đơn sau thiếu.",
       tiepTheo: ["Đủ hàng → Đã duyệt (tự động) + vào phiếu", "Thiếu + đơn có tiền → Chờ thanh toán", "Thiếu + không có tiền → Chờ hàng + mở ticket"],
       tuDong: ["Lý do ghi vào lịch sử đơn kèm khu vực kho đã kiểm (vd “Kho MB1 còn 0, cần 2”).", "Form tạo đơn gợi ý LK tương đương còn hàng (chip “x123”) + phương án tách dòng."],
     },

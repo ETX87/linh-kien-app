@@ -1299,3 +1299,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Còn lại: chưa thử trên điện thoại.
 
 - **Đã lên bản thật** 11/12/2026 · v1.618 · commit `0c25df1`; migration 0141 remote (chạy TRƯỚC deploy) + `npm run deploy` (Version ID d1a20717).
+
+## 11/12/2026 — v1.619: Sửa tồn khả dụng kho công ty (tự duyệt khi kho đã hết)
+
+- Yêu cầu (nguyên văn): "sao mã linh kiện này kho HCM 18, hôm nay đã xuất hết 18 mà vẫn tự động duyệt có hàng".
+- Nguyên nhân: máy chỉ trừ đơn cùng khu vực và tạo SAU lần import tồn. 2 đơn (16 + 2) tạo trước lần import 08:38 nhưng 09:56 / 10:04 Kế toán mới chốt xuất MISA, và 1 đơn
+  thuộc MN3 dùng chung kho 6803 → máy tưởng còn 18 → tự duyệt DDH-011219.
+- Đã sửa: 1 công thức dùng chung — trừ cả đơn Kế toán chưa chốt MISA trước lần import và đơn khu vực khác dùng chung kho; rà soát hàng về chia tồn theo nhóm kho.
+  Áp cho tạo đơn, tự xác nhận hàng về, gợi ý Kho đủ hàng, gợi ý miền khác, API tồn kho đối tác. Sửa nhãn lý do rà soát gây hiểu nhầm.
+- Dữ liệu: DDH-011219 hiện đã về "Chờ hàng" (Kho chuyển tay 14:14) — không cần sửa. Với công thức cũ lượt rà soát tới sẽ duyệt lại đơn này; công thức mới thì không.
+- Kiểm thử: typecheck BE + FE; chạy câu lệnh mới trên dữ liệu thật (chỉ đọc) + local API đối tác / kiểm tra phiếu đặt.
+- Còn lại: chưa rà lại các đơn đã tự duyệt trước đây theo công thức cũ.

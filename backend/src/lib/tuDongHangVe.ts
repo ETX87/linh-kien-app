@@ -1,6 +1,6 @@
 import type { Env } from "../types";
 import { nowVN } from "./vnTime";
-import { getMocTonKhoCongTy, KHONG_KIEM_TON_SQL, TON_KHONG_KIEM } from "./tonKhoCongTy";
+import { DON_GIU_HANG_SQL, getMocTonKhoCongTy, KHONG_KIEM_TON_SQL, mocSql, NHOM_KHO_SQL, TON_KHONG_KIEM } from "./tonKhoCongTy";
 import { baoNguoiTaoDon, duyetDonKhiHangVe } from "./tuDongDuyet";
 
 // TU DONG XAC NHAN HANG VE cho don thieu hang khi ton kho cong ty duoc cap nhat (chot 2026-10-28, v1.411 - "Khi hệ thống cập nhật hàng về kho
@@ -48,31 +48,29 @@ export async function donHangVeTheoUuTien(db: D1Database): Promise<{ chon: DonHa
        ),
        cap AS (SELECT DISTINCT ma_lk, kv FROM cho),
        ton AS (
-         SELECT c.ma_lk, c.kv, CASE WHEN ${KHONG_KIEM_TON_SQL("c.ma_lk")} THEN ${TON_KHONG_KIEM} ELSE
+         SELECT c.ma_lk, c.kv, ${NHOM_KHO_SQL("c.kv")} AS nhom, CASE WHEN ${KHONG_KIEM_TON_SQL("c.ma_lk")} THEN ${TON_KHONG_KIEM} ELSE
            COALESCE((SELECT SUM(t.cuoi_ky) FROM kho_cong_ty_ton_kho t JOIN kho_cong_ty k ON k.ma = t.kho_ma
                      JOIN kho_cong_ty_khu_vuc x ON x.kho_ma = k.ma
                      WHERE k.bat_tat = 1 AND x.khu_vuc_ma = c.kv AND t.ma_hang = c.ma_lk), 0)
            - COALESCE((SELECT SUM(d.so_luong_de_xuat) FROM dat_don_hang d
-                       WHERE d.ma_lk = c.ma_lk AND COALESCE(d.khu_vuc_chon, d.khu_vuc_ma) = c.kv AND d.loai_don IN ('mua', 'cong_no')
-                         AND instr(COALESCE(d.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') = 0
-                         AND d.trang_thai_hien_tai NOT IN ('TN tu choi', 'Da huy', 'Cho hang')
-                         AND (? IS NULL OR d.ngay_tao > ?)), 0) END AS kha_dung
+                       WHERE ${DON_GIU_HANG_SQL("d", "c.ma_lk", "c.kv", mocSql(moc))}
+                         AND d.trang_thai_hien_tai <> 'Cho hang'), 0) END AS kha_dung
          FROM cap c
        )
-       SELECT c.id, c.ma_lk, c.kv, c.sl, c.khieu_nai, c.uu_tien, t.kha_dung
+       SELECT c.id, c.ma_lk, c.kv, t.nhom, c.sl, c.khieu_nai, c.uu_tien, t.kha_dung
        FROM cho c JOIN ton t ON t.ma_lk = c.ma_lk AND t.kv = c.kv
        WHERE t.kha_dung > 0
        ORDER BY c.khieu_nai DESC, substr(c.ngay_tao, 1, 10), c.uu_tien DESC, c.ngay_tao, c.id`,
     )
-    .bind(moc, moc)
-    .all<DonHangVeTuDong & { sl: number; kha_dung: number }>();
+    .all<DonHangVeTuDong & { nhom: string; sl: number; kha_dung: number }>();
   // Cap phat lan luot theo thu tu uu tien tren phan ton con lai cua tung (ma, khu vuc).
   const conLai = new Map<string, number>();
   const khoa = new Set<string>();
   const chon: DonHangVeTuDong[] = [];
   const choPhuongAn: DonChoPhuongAn[] = [];
   for (const r of results) {
-    const key = `${r.ma_lk}|${r.kv}`;
+    // Theo NHOM KHO (khong theo khu vuc): khu vuc cung kho chia chung phan ton con lai (v1.619).
+    const key = `${r.ma_lk}|${r.nhom}`;
     if (khoa.has(key)) continue;
     const ton = conLai.has(key) ? conLai.get(key)! : r.kha_dung;
     if (r.sl <= ton) {

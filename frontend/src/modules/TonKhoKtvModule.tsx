@@ -904,7 +904,7 @@ function KhoCongTyContent() {
     <div className="space-y-3">
       <div className="text-xs text-[var(--ink-500)]">
         Danh sách kho vật lý của công ty - dùng để tự động duyệt (bỏ qua bước chờ TN duyệt) đơn mua/công nợ khi khu vực của KTV còn đủ tồn. Tồn kho gốc nhập <b>chung 1 file</b> với tab "Tồn kho KTV" (cùng nút "Import tồn kho MISA").
-        <Tooltip text={`Tồn chốt = Tồn gốc (lần import gần nhất) trừ Tồn phát sinh (tổng SL các đơn cùng mã hàng, cùng khu vực, tạo sau lần import đó, chưa bị huỷ/từ chối) - cộng gộp mọi kho đang bật cùng phục vụ 1 khu vực.`} />
+        <Tooltip text={`Tồn chốt = Tồn gốc (lần import gần nhất, cộng gộp mọi kho đang bật phục vụ khu vực) trừ SL các đơn cùng mã đang giữ hàng mà file MISA chưa trừ: đơn tạo sau lần import, hoặc tạo trước nhưng Kế toán chưa chốt xuất MISA trước lần import đó; tính cả đơn của khu vực khác dùng chung kho; chưa bị huỷ/từ chối.`} />
       </div>
       {canManage && (
         <LenDay chinh>

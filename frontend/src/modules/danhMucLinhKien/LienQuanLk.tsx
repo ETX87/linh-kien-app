@@ -91,7 +91,7 @@ export function TonKhoLkTab({ ma, ktvXem }: { ma: string; ktvXem: boolean }) {
   return (
     <div className="space-y-5">
       <div className="text-xs text-[var(--ink-500)]">
-        Theo file tồn kho MISA Kế toán import lúc <b>{data.phien_ban_ton_kho ? fmtDateTime(data.phien_ban_ton_kho) : "—"}</b> — chưa trừ các đơn tạo sau thời điểm này.
+        Theo file tồn kho MISA Kế toán import lúc <b>{data.phien_ban_ton_kho ? fmtDateTime(data.phien_ban_ton_kho) : "—"}</b> — số gốc trong file, chưa trừ các đơn đang giữ hàng mà Kế toán chưa chốt xuất MISA (máy tự trừ khi duyệt đơn).
       </div>
       <div>
         <SectionTitle>Kho công ty · tổng {fmtSl(tongTonCongTy(data))}</SectionTitle>

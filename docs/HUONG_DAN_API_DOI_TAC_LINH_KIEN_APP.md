@@ -642,7 +642,7 @@ nguyên bản trong file MISA).
 | Trường | Mô tả |
 |---|---|
 | `ton_goc` | Tổng tồn cuối kỳ của mọi kho công ty phục vụ khu vực (file MISA import gần nhất) |
-| `dang_giu` | SL các đơn Mua / Công nợ cùng mã + cùng khu vực tạo SAU lần import, chưa từ chối/hủy (kể cả đơn đang chờ duyệt / chờ hàng) |
+| `dang_giu` | SL các đơn Mua / Công nợ cùng mã, chưa từ chối/hủy (kể cả đơn đang chờ duyệt / chờ hàng) mà file tồn chưa trừ: tạo SAU lần import, hoặc tạo trước nhưng Kế toán chưa chốt xuất MISA trước lần import. Tính đơn của MỌI khu vực dùng chung kho với khu vực này (từ 11/12/2026, v1.619) |
 | `cho_hang` | Phần trong `dang_giu` thuộc đơn đang "Chờ hàng" |
 | `kha_dung` | = `ton_goc − dang_giu`; **có thể âm** khi đã đặt vượt tồn ghi nhận. Đơn mới đủ hàng khi `kha_dung ≥ số lượng đặt` |
 

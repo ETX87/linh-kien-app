@@ -234,7 +234,8 @@ settingsDatMua.patch("/linh-kien/:ma/khong-kiem-ton", async (c) => {
           .bind(ma)
           .all<{ id: string }>();
         for (const d of results) await danhGiaLaiDonChoThanhToan(env, db, d.id, u.email, `linh kiện ${ma} chuyển sang không kiểm tra tồn kho`);
-        await tuDongXacNhanHangVe(env, db, u.email, `linh kiện ${ma} không kiểm tra tồn kho`);
+        // Ra soat CHUNG moi don "Cho hang" (khong chi ma nay) -> nhan ghi ro la ra soat, tranh doc nham la don cua ma khac "khong kiem ton" (v1.619).
+        await tuDongXacNhanHangVe(env, db, u.email, `rà soát hàng về sau khi bật "không kiểm tra tồn kho" cho mã ${ma}`);
         await bumpVersions(db, ["dat_mua_lk"]);
       } catch (e) {
         console.error("khong-kiem-ton xet lai don", e);

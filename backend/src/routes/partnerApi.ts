@@ -5,7 +5,7 @@ import { buildCaseTimeline } from "../lib/partnerTimeline";
 import { docLienQuanLk } from "../lib/linhKienLienQuan";
 import { dsAnhLk } from "../lib/anhLinhKien";
 import { docCongNoTongHop, SL_HO_TRO_0D_SQL } from "../lib/congNoKtv";
-import { donChoHangDuTonKho, getMocTonKhoCongTy } from "../lib/tonKhoCongTy";
+import { DON_GIU_HANG_SQL, donChoHangDuTonKho, getMocTonKhoCongTy, mocSql } from "../lib/tonKhoCongTy";
 import { ktvChinhCuaEmailSql } from "../lib/ktvChinh";
 import { TRANG_THAI_PXK_DON_SQL } from "../lib/trangThaiDonPxk";
 import { ganRouteDatHang } from "./partnerDatHang";
@@ -413,8 +413,8 @@ partnerApi.get("/v1/thieu-hang", async (c) => {
 
 // GET /api/partner/v1/ton-kho-kha-dung?ma=A,B[&khu_vuc=MB1,MN1] - TON KHA DUNG kho cong ty theo (ma LK, khu vuc) = dung so app dung
 // de tu duyet don (lib/tonKhoCongTy.ts computeTonKhoChot): ton_goc = tong cuoi ky MOI kho cong ty dang bat phuc vu khu vuc (file MISA
-// import gan nhat) - dang_giu = SL don Mua/Cong no (khong TRỪ CÔNG NỢ) tao SAU moc import, chua tu choi/huy, cung ma + cung khu vuc
-// cua don (gom ca don "Cho hang" - so rieng o cho_hang). kha_dung co the AM (da dat vuot ton). `ma` bat buoc (<= 200). Khu vuc = cac
+// import gan nhat) - dang_giu = SL don Mua/Cong no dang giu hang ma MISA chua tru (DON_GIU_HANG_SQL, lib/tonKhoCongTy.ts - v1.619: ca don
+// tao truoc moc chua chot MISA + don khu vuc khac CUNG kho; gom ca don "Cho hang" - so rieng o cho_hang). kha_dung co the AM (da dat vuot ton). `ma` bat buoc (<= 200). Khu vuc = cac
 // khu vuc co kho cong ty dang bat (mac dinh tat ca).
 partnerApi.get("/v1/ton-kho-kha-dung", async (c) => {
   const db = c.env.DB;
@@ -433,15 +433,12 @@ partnerApi.get("/v1/ton-kho-kha-dung", async (c) => {
        FROM kho_cong_ty_ton_kho t JOIN kho_cong_ty k ON k.ma = t.kho_ma JOIN kho_cong_ty_khu_vuc x ON x.kho_ma = k.ma
        WHERE k.bat_tat = 1 AND t.ma_hang IN (SELECT ma FROM mas) GROUP BY t.ma_hang, x.khu_vuc_ma
      ),
+     -- Don dang giu hang: cong thuc dung chung DON_GIU_HANG_SQL (v1.619 - tru ca don khu vuc khac CUNG kho + don chua chot MISA truoc moc).
      giu AS (
-       SELECT d.ma_lk AS ma, COALESCE(d.khu_vuc_chon, d.khu_vuc_ma) AS kv, SUM(d.so_luong_de_xuat) AS sl,
+       SELECT m.ma, kvs.kv, SUM(d.so_luong_de_xuat) AS sl,
               SUM(CASE WHEN d.trang_thai_hien_tai = 'Cho hang' THEN d.so_luong_de_xuat ELSE 0 END) AS cho
-       FROM dat_don_hang d
-       WHERE d.ma_lk IN (SELECT ma FROM mas) AND d.loai_don IN ('mua', 'cong_no')
-         AND instr(COALESCE(d.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') = 0
-         AND d.trang_thai_hien_tai NOT IN ('TN tu choi', 'Da huy')
-         AND (? IS NULL OR d.ngay_tao > ?)
-       GROUP BY d.ma_lk, COALESCE(d.khu_vuc_chon, d.khu_vuc_ma)
+       FROM mas m CROSS JOIN kvs JOIN dat_don_hang d ON ${DON_GIU_HANG_SQL("d", "m.ma", "kvs.kv", mocSql(moc))}
+       GROUP BY m.ma, kvs.kv
      )
      SELECT m.ma AS ma_linh_kien, kvs.kv AS khu_vuc_ma, kvt.ten AS khu_vuc_ten,
             COALESCE(goc.sl, 0) AS ton_goc, COALESCE(giu.sl, 0) AS dang_giu, COALESCE(giu.cho, 0) AS cho_hang,
@@ -451,7 +448,7 @@ partnerApi.get("/v1/ton-kho-kha-dung", async (c) => {
      LEFT JOIN goc ON goc.ma = m.ma AND goc.kv = kvs.kv
      LEFT JOIN giu ON giu.ma = m.ma AND giu.kv = kvs.kv
      ORDER BY m.ma, kvt.stt, kvs.kv`,
-  ).bind(JSON.stringify(mas), ...(khuVuc.length ? [JSON.stringify(khuVuc)] : []), moc, moc).all();
+  ).bind(JSON.stringify(mas), ...(khuVuc.length ? [JSON.stringify(khuVuc)] : [])).all();
   return c.json({ phien_ban_ton_kho: moc, rows: results });
 });
 

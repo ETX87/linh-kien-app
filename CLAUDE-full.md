@@ -2120,3 +2120,17 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Migration ghi 1 dòng "lần đổi gần nhất trước khi có nhật ký" từ các cặp cột người / giờ cũ.
 - Kiểm thử local: bật / tắt Không kiểm tồn 4 lần trong 1–2 giây + Cho phép giá 0 2 lần → đúng người từng dòng; hệ thống đổi Cấm bán → "Hệ thống"; hệ thống đổi giá
   → không ghi; VAT 8% → 10%; giá trị công nợ 123.456 → 1.500.000; `nguoi_sua_cuoi` về NULL sau mỗi lần; giao diện hiện đúng.
+
+## Sửa công thức tồn khả dụng kho công ty (11/12/2026) — v1.619
+
+- Yêu cầu: "sao mã linh kiện này kho HCM 18, hôm nay đã xuất hết 18 mà vẫn tự động duyệt có hàng" (mã 2013070090, đơn DDH-011219 tự duyệt 11:47 + 12:00).
+- Dữ liệu: file MISA import 08:38 → kho 6803 = 18. DDH-011191 (16, MN2, tạo 08:11, Kế toán chốt 10:04) + DDH-011025 (2, MN3, tạo 10/12, chốt 09:56) — tồn thật = 0.
+  Công thức cũ: chỉ trừ đơn CÙNG khu vực + TẠO SAU mốc import → trừ 0 → khả dụng 18 → duyệt DDH-011219 (2). Lượt rà soát chạy vì bật "không kiểm tồn" mã
+  3004093092 (`tuDongXacNhanHangVe` rà soát CHUNG mọi đơn "Chờ hàng"; nhãn lý do cũ ghi "linh kiện 3004093092 không kiểm tra tồn kho" gây hiểu nhầm).
+- Sửa (`lib/tonKhoCongTy.ts`): `mocSql`, `CHUA_TRU_TRONG_MISA_SQL` (tạo sau mốc HOẶC chưa có phiếu (không hủy) có `chot_ke_toan_luc` ≤ mốc; mọi phiếu đã chốt đều có
+  giờ chốt — đã kiểm dữ liệu thật), `KV_CUNG_KHO_SQL` (khu vực chung ≥ 1 kho đang bật), `NHOM_KHO_SQL` (chữ ký nhóm kho để cấp phát chung), `DON_GIU_HANG_SQL`.
+  Thay 5 bản tự viết: `computeTonKhoPhatSinh`, `donChoHangDuTonKho` (chia theo nhóm kho), `tuDongHangVe.donHangVeTheoUuTien` (khoá cấp phát `ma|nhom`),
+  `datMuaLinhKien.ts tonKhoMienKhac`, `partnerApi.ts /v1/ton-kho-kha-dung`. Tồn kho KTV (`tonKhoKtv`, `congNoKtv`) KHÔNG đổi (mốc riêng của KTV).
+- Nhãn rà soát khi bật không kiểm tồn: "rà soát hàng về sau khi bật "không kiểm tra tồn kho" cho mã X".
+- Đối chiếu dữ liệu thật (chỉ đọc): 2013070090 / MN2 cũ khả dụng 18 → mới 0 (giữ DDH-011191 + DDH-011025). Danh sách ứng viên hàng về: cũ 6 (trong đó DDH-011219 sẽ
+  bị duyệt lại lần nữa), mới 4 (bỏ DDH-011219, DDH-011192); 14,7 ms. `donChoHangDuTonKho` 38 ms. Local: API đối tác + gợi ý miền khác chạy đúng (MN1 = MN2 dùng chung kho).

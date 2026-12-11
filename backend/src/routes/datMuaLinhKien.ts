@@ -32,7 +32,7 @@ import { lookupLada, ladaPreview, isLikelyLadaId, type LadaPreview } from "../li
 import { sendPushToUser } from "../lib/webPush";
 import { computeCongNoChot } from "../lib/congNoKtv";
 import { computeMocDuPhongHienTai } from "../lib/duPhongKtv";
-import { computeTonKhoChot, donChoHangDuTonKho, getMocTonKhoCongTy } from "../lib/tonKhoCongTy";
+import { computeTonKhoChot, DON_GIU_HANG_SQL, donChoHangDuTonKho, getMocTonKhoCongTy, mocSql } from "../lib/tonKhoCongTy";
 import { tachDonChoHang } from "../lib/tachDon";
 import { bundleAutoApprovedIntoPxk } from "../lib/pxkAutoBundle";
 import { taiTinhPxk, taiTinhPxkMoCuaKtv, laTruCongNo, tongNgayKtv, tienUocTinhChoDon, laKhTraGop, khongTinhCongNo, laMuaCongNoDoiTac, laCongNoSuaChua, chuanMaDonBh, laMaDonBhApp, laTruCongNoSuaChua, laTraHangSuaChua, laDonSuaChua, laMuaHangSuaChua, loaiDeXuatTheoDonBh, laPhiDichVu } from "../lib/pxkRecalculate";
@@ -2718,9 +2718,7 @@ async function tonKhoMienKhac(
          (SELECT COALESCE(SUM(t.cuoi_ky), 0) FROM kho_cong_ty_ton_kho t JOIN kho_cong_ty k ON k.ma = t.kho_ma
             JOIN kho_cong_ty_khu_vuc x ON x.kho_ma = k.ma WHERE k.bat_tat = 1 AND x.khu_vuc_ma = kv.ma AND t.ma_hang = m.value)
          - (SELECT COALESCE(SUM(d.so_luong_de_xuat), 0) FROM dat_don_hang d
-            WHERE d.ma_lk = m.value AND COALESCE(d.khu_vuc_chon, d.khu_vuc_ma) = kv.ma AND d.loai_don IN ('mua', 'cong_no')
-              AND instr(COALESCE(d.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') = 0 AND d.trang_thai_hien_tai NOT IN ('TN tu choi', 'Da huy')
-              AND (?2 IS NULL OR d.ngay_tao > ?2)) AS ton
+            WHERE ${DON_GIU_HANG_SQL("d", "m.value", "kv.ma", mocSql(moc))}) AS ton
        FROM khu_vuc kv, json_each(?1) m
        WHERE kv.ma != ?3 AND COALESCE(kv.bat_tat, 1) = 1
          AND EXISTS (SELECT 1 FROM kho_cong_ty_khu_vuc a JOIN kho_cong_ty ka ON ka.ma = a.kho_ma WHERE ka.bat_tat = 1 AND a.khu_vuc_ma = kv.ma)
@@ -2728,7 +2726,7 @@ async function tonKhoMienKhac(
                          JOIN kho_cong_ty_khu_vuc b ON b.kho_ma = a.kho_ma WHERE a.khu_vuc_ma = kv.ma AND b.khu_vuc_ma = ?3)
        ORDER BY kv.stt, kv.ma`,
     )
-    .bind(JSON.stringify(maThieu), moc, khuVuc)
+    .bind(JSON.stringify(maThieu), null, khuVuc) // ?2 khong con dung (moc nam trong DON_GIU_HANG_SQL, v1.619)
     .all<{ khu_vuc: string; ten: string | null; ma_lk: string; ton: number }>();
   for (const { i } of thieu) {
     const ma = dongs[i].ma_lk;

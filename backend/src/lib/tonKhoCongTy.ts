@@ -14,6 +14,45 @@ export async function getMocTonKhoCongTy(db: D1Database): Promise<string | null>
   return row?.updated_at ?? null;
 }
 
+// ===== CONG THUC "DON DANG GIU HANG" DUNG CHUNG (2026-12-11, v1.619 - bug ma 2013070090: kho 6803 = 18, da duyet 16 + 2, van tu duyet them 2) =====
+// Truoc day moi noi tu viet: tru don CUNG khu vuc + TAO SAU moc import. Sai 2 cho:
+//  (1) Don tao TRUOC moc nhung Ke toan CHUA chot xuat MISA truoc moc -> file ton MISA van con tinh hang cua don do -> phai tru.
+//      Nay: don chua bi MISA tru = tao sau moc HOAC chua co phieu (khong huy) Ke toan chot (chot_ke_toan_luc) truoc / dung moc.
+//  (2) 1 kho cong ty phuc vu NHIEU khu vuc (6803 = MN1/MN2/MN3/B2B_MN...) -> don cua khu vuc khac CUNG kho cung lay hang -> phai tru.
+//      Nay: tru don cua moi khu vuc dung chung it nhat 1 kho (dang bat) voi khu vuc dang xet (than trong: khu vuc nhieu kho tru du).
+// Sua 1 cho nay la doi ca he: tao don (computeTonKhoChot), "Kho đủ hàng" (donChoHangDuTonKho), tu xac nhan hang ve (tuDongHangVe.ts),
+// goi y mien khac (datMuaLinhKien.ts tonKhoMienKhac), API ton kho doi tac (partnerApi.ts).
+
+/** Moc import (chuoi gio VN tu DB) -> literal SQL an toan ('YYYY-MM-DD HH:MM:SS' hoac NULL) - tranh dem lai so tham so bind. */
+export function mocSql(moc: string | null): string {
+  return moc && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?/.test(moc) ? `'${moc.replace(/'/g, "")}'` : "NULL";
+}
+
+/** Don `d` (alias dat_don_hang) ma file ton MISA tai moc CHUA tru hang (xem (1) o tren). `moc` = ket qua mocSql(). */
+export const CHUA_TRU_TRONG_MISA_SQL = (d: string, moc: string) => `(${moc} IS NULL OR ${d}.ngay_tao > ${moc} OR NOT EXISTS (
+    SELECT 1 FROM phieu_xuat_kho_dong mx JOIN phieu_xuat_kho mp ON mp.id = mx.phieu_xuat_kho_id
+    WHERE mx.dat_don_hang_id = ${d}.id AND mp.trang_thai_hien_tai NOT IN ('Dang tao phieu', 'Cho ke toan', 'Ke toan huy')
+      AND COALESCE(mp.chot_ke_toan_luc, '') <= ${moc}))`;
+
+/** Cac khu vuc dung chung it nhat 1 kho cong ty dang bat voi khu vuc `kv` (bieu thuc SQL) - dung voi IN (...). Xem (2) o tren. */
+export const KV_CUNG_KHO_SQL = (kv: string) => `(SELECT x2.khu_vuc_ma FROM kho_cong_ty_khu_vuc x1
+    JOIN kho_cong_ty k1 ON k1.ma = x1.kho_ma AND k1.bat_tat = 1
+    JOIN kho_cong_ty_khu_vuc x2 ON x2.kho_ma = x1.kho_ma
+    WHERE x1.khu_vuc_ma = ${kv})`;
+
+/** Chu ky nhom kho cua khu vuc `kv` (danh sach kho dang bat, sap xep) - khu vuc cung nhom kho chia CHUNG 1 phan ton khi cap phat
+ * lan luot (tuDongHangVe / donChoHangDuTonKho), tranh 2 khu vuc cung kho moi ben tuong con nguyen ton. */
+export const NHOM_KHO_SQL = (kv: string) => `COALESCE((SELECT group_concat(kho_ma, ',') FROM (SELECT x.kho_ma FROM kho_cong_ty_khu_vuc x
+    JOIN kho_cong_ty k ON k.ma = x.kho_ma AND k.bat_tat = 1 WHERE x.khu_vuc_ma = ${kv} ORDER BY x.kho_ma)), '#' || ${kv})`;
+
+/** Dieu kien day du "don `d` dang giu hang kho cong ty cua ma `ma` o khu vuc `kv`, chua bi MISA tru" (chua loai don "Cho hang"). */
+export const DON_GIU_HANG_SQL = (d: string, ma: string, kv: string, moc: string) => `${d}.ma_lk = ${ma}
+    AND COALESCE(${d}.khu_vuc_chon, ${d}.khu_vuc_ma) IN ${KV_CUNG_KHO_SQL(kv)}
+    AND ${d}.loai_don IN ('mua', 'cong_no')
+    AND instr(COALESCE(${d}.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') = 0
+    AND ${d}.trang_thai_hien_tai NOT IN ('TN tu choi', 'Da huy')
+    AND ${CHUA_TRU_TRONG_MISA_SQL(d, moc)}`;
+
 // "Ton goc" = tong cuoi_ky cua MOI kho_cong_ty dang bat (bat_tat=1) duoc gan Khu vuc nay, cho dung
 // 1 ma hang.
 export async function computeTonKhoGoc(db: D1Database, khuVucMa: string, maLk: string): Promise<number> {
@@ -40,15 +79,12 @@ export async function computeTonKhoPhatSinh(
 ): Promise<number> {
   const row = await db
     .prepare(
+      // "TRỪ CÔNG NỢ" lay tu ton kho CUA KTV, khong giu hang kho cong ty (chot 2026-09-28, lib/tonKhoKtv.ts) - nam trong DON_GIU_HANG_SQL.
       `SELECT COALESCE(SUM(ddh.so_luong_de_xuat), 0) as gia_tri
        FROM dat_don_hang ddh
-       WHERE ddh.ma_lk = ? AND COALESCE(ddh.khu_vuc_chon, ddh.khu_vuc_ma) = ? AND ddh.loai_don IN ('mua', 'cong_no')
-         -- "TRỪ CÔNG NỢ" lay tu ton kho CUA KTV, khong giu hang kho cong ty (chot 2026-09-28, lib/tonKhoKtv.ts)
-         AND instr(COALESCE(ddh.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') = 0
-         AND ddh.trang_thai_hien_tai NOT IN ('TN tu choi', 'Da huy')
-         AND (? IS NULL OR ddh.ngay_tao > ?)${truocDon ? " AND (ddh.ngay_tao < ? OR (ddh.ngay_tao = ? AND ddh.id < ?))" : ""}`,
+       WHERE ${DON_GIU_HANG_SQL("ddh", "?", "?", mocSql(mocTonKho))}${truocDon ? " AND (ddh.ngay_tao < ? OR (ddh.ngay_tao = ? AND ddh.id < ?))" : ""}`,
     )
-    .bind(maLk, khuVucMa, mocTonKho, mocTonKho, ...(truocDon ? [truocDon.ngay_tao, truocDon.ngay_tao, truocDon.id] : []))
+    .bind(maLk, khuVucMa, ...(truocDon ? [truocDon.ngay_tao, truocDon.ngay_tao, truocDon.id] : []))
     .first<{ gia_tri: number }>();
   return row?.gia_tri ?? 0;
 }
@@ -98,23 +134,21 @@ export async function donChoHangDuTonKho(db: D1Database): Promise<Set<string>> {
        ),
        cap AS (SELECT DISTINCT ma_lk, kv FROM cho),
        ton AS (
-         SELECT c.ma_lk, c.kv, CASE WHEN ${KHONG_KIEM_TON_SQL("c.ma_lk")} THEN ${TON_KHONG_KIEM} ELSE
+         SELECT c.ma_lk, c.kv, ${NHOM_KHO_SQL("c.kv")} AS nhom, CASE WHEN ${KHONG_KIEM_TON_SQL("c.ma_lk")} THEN ${TON_KHONG_KIEM} ELSE
            COALESCE((SELECT SUM(t.cuoi_ky) FROM kho_cong_ty_ton_kho t JOIN kho_cong_ty k ON k.ma = t.kho_ma
                      JOIN kho_cong_ty_khu_vuc x ON x.kho_ma = k.ma
                      WHERE k.bat_tat = 1 AND x.khu_vuc_ma = c.kv AND t.ma_hang = c.ma_lk), 0)
            - COALESCE((SELECT SUM(d.so_luong_de_xuat) FROM dat_don_hang d
-                       WHERE d.ma_lk = c.ma_lk AND COALESCE(d.khu_vuc_chon, d.khu_vuc_ma) = c.kv AND d.loai_don IN ('mua', 'cong_no')
-                         AND instr(COALESCE(d.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') = 0
-                         AND d.trang_thai_hien_tai NOT IN ('TN tu choi', 'Da huy', 'Cho hang')
-                         AND (? IS NULL OR d.ngay_tao > ?)), 0) END AS kha_dung
+                       WHERE ${DON_GIU_HANG_SQL("d", "c.ma_lk", "c.kv", mocSql(moc))}
+                         AND d.trang_thai_hien_tai <> 'Cho hang'), 0) END AS kha_dung
          FROM cap c
        ),
        luy_ke AS (
-         SELECT id, ma_lk, kv, SUM(sl) OVER (PARTITION BY ma_lk, kv ORDER BY ngay_tao, id ROWS UNBOUNDED PRECEDING) AS lk FROM cho
+         SELECT c.id, c.ma_lk, c.kv, SUM(c.sl) OVER (PARTITION BY c.ma_lk, t.nhom ORDER BY c.ngay_tao, c.id ROWS UNBOUNDED PRECEDING) AS lk
+         FROM cho c JOIN ton t ON t.ma_lk = c.ma_lk AND t.kv = c.kv
        )
        SELECT l.id FROM luy_ke l JOIN ton USING (ma_lk, kv) WHERE l.lk <= ton.kha_dung`,
     )
-    .bind(moc, moc)
     .all<{ id: string }>();
   return new Set(results.map((r) => r.id));
 }

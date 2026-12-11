@@ -39,6 +39,10 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
   LK B2B, HỖ TRỢ 0 ĐỒNG, trả góp TG12, đơn sửa chữa không xét trần.
 - Còn lại kiểm **tồn kho công ty theo khu vực của đơn** (FIFO theo thời gian tạo): đủ → tự duyệt + vào phiếu; thiếu + có tiền → **Chờ thanh toán**
   (vào phiếu, KTV chuyển tiền trước); thiếu + không tiền → **Chờ hàng** + ticket thiếu hàng. LK "không kiểm tra tồn kho" luôn coi là đủ.
+- **Tồn khả dụng** (v1.619, dùng chung cho tạo đơn, tự xác nhận hàng về, gợi ý "Kho đủ hàng", gợi ý miền khác, API tồn kho đối tác — 1 công thức ở
+  `lib/tonKhoCongTy.ts`): tổng tồn file MISA mới nhất của mọi kho đang bật phục vụ khu vực − SL các đơn Mua / Công nợ (không TRỪ CÔNG NỢ, chưa từ chối / hủy)
+  mà file chưa trừ: đơn tạo sau lần import, **hoặc tạo trước nhưng Kế toán chưa chốt xuất MISA trước lần import**; tính đơn của **mọi khu vực dùng chung kho**
+  (vd kho 6803 phục vụ MN1 / MN2 / MN3 / B2B_MN…). Khi rà soát hàng về, các khu vực cùng nhóm kho chia chung phần tồn còn lại.
 - Mọi quyết định tự động ghi lý do vào lịch sử đơn; giao diện giải thích "đang ở đâu, chờ ai" bằng luồng quy trình ngang.
 
 - **Nhật ký chỉnh sửa linh kiện** (v1.618): mọi lần đổi cờ Bật / tắt mã, LK đặc thù, Only sửa chữa, Không kiểm tra tồn kho, Cho phép giá 0, Cấm bán, Thuế VAT,
