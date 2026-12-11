@@ -1289,3 +1289,11 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Còn lại: chưa thử bằng tài khoản Kế toán thật (đã kiểm quyền bằng code).
 
 - **Đã lên bản thật** 11/12/2026 · v1.617 · commit `eae3f7f`; migration 0140 remote (6.769 mã 8%, mã 2013080187 = 10%) + `npm run deploy` (Version ID 40b99991).
+
+## 11/12/2026 — v1.618: Nhật ký bật / tắt + chỉnh sửa từng linh kiện (migration 0141)
+
+- Yêu cầu (nguyên văn): "danh sách linh kiện bổ sung thêm log chỉnh sửa tắt bật các chức năng. như mã "3004093092" này bị bật không kiểm tồn kho mà không biết ai bật/tắt".
+- Tra dữ liệu thật: mã 3004093092 chỉ còn lần đổi cuối (Không kiểm tồn về Tắt, 11/12 12:00:46) — lần bật trước đó đã bị ghi đè, không truy lại được.
+- Đã làm: trigger ghi mọi lần đổi cờ / chỉnh sửa vào nhật ký linh kiện (cũ → mới, ai, lúc nào); mục "Lịch sử chỉnh sửa" trong chi tiết linh kiện (Bảng giá).
+- Kiểm thử: typecheck BE + FE, đủ bản dịch EN / ID; local bật / tắt liên tục nhiều cờ, hệ thống đổi, giao diện. Lần thử đầu lộ lỗi 2 lần sửa cùng giây ghi "Hệ thống" → đã sửa.
+- Còn lại: chưa thử trên điện thoại.

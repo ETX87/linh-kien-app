@@ -102,6 +102,9 @@ vẫn hoạt động) → Tác nghiệp duyệt tổng (đồng ý/từ chối) 
   → ✅ Đã làm (`ThayTheGoiY` trong `TaoDonTab`/`TaoDonMobileScreen`, xem `3. Ke hoach trien khai...`
   bước 2).
 
+- **Nhật ký bật / tắt & chỉnh sửa từng linh kiện** (chủ hệ thống 11/12/2026: "danh sách linh kiện bổ sung thêm log chỉnh sửa tắt bật các chức năng…
+  không biết ai bật/tắt"): ghi ai đổi cài đặt nào, cũ → mới, lúc nào; xem trong chi tiết linh kiện. → ✅ Đã làm (v1.618).
+
 ### A6. Liên kết với hệ DVBH gốc (case sự cố)
 
 - Mọi đơn linh kiện **có thể tuỳ chọn gắn 1 mã yêu cầu sự cố (case)** liên quan (không bắt

@@ -3408,5 +3408,8 @@ const tuDien: Record<string, string> = {
   "Mở lại phiếu": "Reopen slip",
   "↩ Mở lại phiếu": "↩ Reopen slip",
   "Hạn mở lại: {a}": "Reopen until: {a}",
+  "Lịch sử chỉnh sửa": "Change history",
+  "Chưa có thay đổi nào được ghi lại.": "No changes recorded yet.",
+  "▾ Xem tất cả ({n})": "▾ View all ({n})",
 };
 export default tuDien;

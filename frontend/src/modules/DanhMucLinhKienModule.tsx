@@ -32,6 +32,7 @@ import { useBoTimLk, useLichSuLk, diemHayDat } from "../lib/useTimLinhKien";
 import { ToDam } from "../components/ui/ToDam";
 import { TimLkBox, TuKhoaLkSection, DongNghiaTab } from "./danhMucLinhKien/TimLkBox";
 import { TRANG_THAI_MA, TrangThaiMaBadge, XetDuyetMaSection } from "./danhMucLinhKien/XetDuyetMaLk";
+import { LichSuCaiDatLk } from "./danhMucLinhKien/LichSuCaiDatLk";
 import { NhomLkBadge, NhomLkNhanh } from "./danhMucLinhKien/NhomLk";
 import { NHOM_LK_LABEL, NHOM_LK_LIST, doanNhomLk, type NhomLk } from "../lib/nhomLk";
 import { PhanLoaiNhanh } from "./danhMucLinhKien/PhanLoaiNhanh";
@@ -515,6 +516,8 @@ function PartDetailDrawer({
           </div>
 
           {!ktvXem && <XetDuyetMaSection part={part} parts={parts} canXetDuyet={canXetDuyetMa} choPhepGiaTam={canXetDuyet} onDoiMa={onDoiMa} />}
+
+          {!ktvXem && <LichSuCaiDatLk part={part} />}
 
           {!ktvXem && <TuKhoaLkSection ma={part.ma_linh_kien} canSua={canEdit || canXetDuyet} />}
 

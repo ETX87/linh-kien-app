@@ -2102,3 +2102,21 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - FE `PhieuXuatKhoTab.tsx`: footer riêng cho phiếu "Ke toan huy" khi có `mo_lai` — ô lý do + nút + "Hạn mở lại"; không mở được thì hiện lý do. Xác nhận báo trước tiền lấy lại.
 - Kiểm thử local: quỹ còn đủ (lấy lại 4.300.000đ, phiếu khớp như trước) · quỹ đã tự trả phiếu khác (về Chờ mã HĐ + chờ KTV chuyển) · hủy kiểu lỗi → PHIEU_TRONG ·
   quá 24h → QUA_HAN_MO_LAI, Admin mở được · mở lần 2 → INVALID_STATE · thiếu lý do → MISSING_GHI_CHU · giao diện bấm thật.
+
+## Nhật ký bật / tắt + chỉnh sửa cài đặt linh kiện (11/12/2026) — v1.618, migration 0141
+
+- Yêu cầu: "danh sách linh kiện bổ sung thêm log chỉnh sửa tắt bật các chức năng. như mã "3004093092" này bị bật không kiểm tồn kho mà không biết ai bật/tắt".
+- Trước: chỉ có cặp cột người / giờ LẦN ĐỔI GẦN NHẤT (`khong_kiem_ton_nguoi/_luc`, `cho_phep_gia_0_*`, `thue_vat_*`, `nguoi_cap_nhat`) → lần trước bị ghi đè.
+- Ghi: trigger `trg_linh_kien_log_cai_dat` (AFTER UPDATE linh_kien) → `linh_kien_log` hanh_dong `'Doi cai dat'`, ghi_chu "<Tên>: cũ → mới". 13 lệnh INSERT riêng
+  (D1 giới hạn số nhánh UNION — "too many terms in compound SELECT"). Cờ (bat_tat, dac_thu, chi_sua_chua, khong_kiem_ton, cho_phep_gia_0, cam_ban, thue_vat,
+  phan_loai_dac_thu, nhom_lk) ghi mọi lần đổi; gia_ban / gia_tri_cong_no / don_vi / ghi_chu chỉ khi có người (`nguoi_sua_cuoi`). Số tiền dạng 1.500.000;
+  `printf` của SQLite biến NULL thành 0 → dùng CASE "(trống)".
+- Người sửa: cột mới `linh_kien.nguoi_sua_cuoi`. MỌI route người dùng đặt = email trong CÙNG câu UPDATE (settingsDatMua: sửa LK, đặc thù, gia-0, khong-kiem-ton,
+  thue-vat, gia-tri-cong-no, xác nhận / cập nhật chờ duyệt / từ chối / giá tạm, upsert nhập hàng loạt; lkSettings: sửa + upsert; linhKienXetDuyet gộp / đổi mã).
+  Trigger ghi xong tự đặt về NULL → đường quên đặt hiện "Hệ thống", không gán nhầm người trước. Dự phòng: cờ có cột người riêng dùng cột đó khi `_luc` vừa đổi
+  (không đủ khi 2 lần sửa cùng 1 giây — vì vậy route vẫn phải đặt `nguoi_sua_cuoi`). **Thêm route mới sửa linh_kien → nhớ đặt `nguoi_sua_cuoi`.**
+- Đọc: `GET /settings/linh-kien/:ma/lich-su-cai-dat` (300 dòng mới nhất); `/xet-duyet` loại `'Doi cai dat'`. FE `danhMucLinhKien/LichSuCaiDatLk.tsx` (mục "Lịch sử chỉnh
+  sửa" dưới "Xét duyệt mã" trong chi tiết LK, ẩn với KTV; 3 dòng + "▾ Xem tất cả"; khoá query gồm các cột cài đặt → bật / tắt xong tự tải lại).
+- Migration ghi 1 dòng "lần đổi gần nhất trước khi có nhật ký" từ các cặp cột người / giờ cũ.
+- Kiểm thử local: bật / tắt Không kiểm tồn 4 lần trong 1–2 giây + Cho phép giá 0 2 lần → đúng người từng dòng; hệ thống đổi Cấm bán → "Hệ thống"; hệ thống đổi giá
+  → không ghi; VAT 8% → 10%; giá trị công nợ 123.456 → 1.500.000; `nguoi_sua_cuoi` về NULL sau mỗi lần; giao diện hiện đúng.

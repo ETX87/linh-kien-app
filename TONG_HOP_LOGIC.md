@@ -41,6 +41,10 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
   (vào phiếu, KTV chuyển tiền trước); thiếu + không tiền → **Chờ hàng** + ticket thiếu hàng. LK "không kiểm tra tồn kho" luôn coi là đủ.
 - Mọi quyết định tự động ghi lý do vào lịch sử đơn; giao diện giải thích "đang ở đâu, chờ ai" bằng luồng quy trình ngang.
 
+- **Nhật ký chỉnh sửa linh kiện** (v1.618): mọi lần đổi cờ Bật / tắt mã, LK đặc thù, Only sửa chữa, Không kiểm tra tồn kho, Cho phép giá 0, Cấm bán, Thuế VAT,
+  Phân loại đặc thù, Nhóm LK được ghi tự động (cũ → mới, ai, lúc nào) — kể cả hệ thống đổi (ghi "Hệ thống"). Giá bán, giá trị công nợ, phân loại, ghi chú chỉ ghi
+  khi NGƯỜI sửa (đồng bộ gia88 / app Sửa chữa không ghi). Xem ở Bảng giá › chi tiết linh kiện › "Lịch sử chỉnh sửa". Trước 11/12/2026 chỉ còn lần đổi gần nhất.
+
 ## 4. Giá & chiết khấu
 
 Giá chốt tay luôn thắng. **Linh kiện B2B** (v1.575): luôn Giá KTV (chưa có Giá KTV → giá niêm yết), không áp bậc thang 200–500k / Đình tủ / giá dự phòng; đơn có yêu cầu hóa đơn, KH chuyển khoản, KH lẻ vẫn giá niêm yết; tiền B2B vẫn cộng vào tổng ngày để xét mốc cho LK khác. **Phí dịch vụ** (LK có tên "phí dịch vụ", vd mã 10002 / 1002 — 150.000đ): lúc tạo đơn KTV được nhập số tiền thực tế

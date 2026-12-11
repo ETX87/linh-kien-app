@@ -142,8 +142,8 @@ export async function chuyenMaLk(
     db.prepare("DELETE FROM cong_no_0d_lk WHERE ma_linh_kien = ?").bind(A),
     db.prepare("UPDATE linh_kien SET ma_chuan = ? WHERE ma_chuan = ?").bind(B, A),
     db
-      .prepare("UPDATE linh_kien SET trang_thai_ma = ?, ma_chuan = ?, bat_tat = 0, nguoi_cap_nhat = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
-      .bind(TT_MA.DA_DOI, B, a.nguoi, now, A),
+      .prepare("UPDATE linh_kien SET trang_thai_ma = ?, ma_chuan = ?, bat_tat = 0, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
+      .bind(TT_MA.DA_DOI, B, a.nguoi, a.nguoi, now, A),
     logLk(db, { ma: A, hanhDong: a.hanhDong, maCu: A, maMoi: B, tenCu: a.tenNguon, tenMoi: a.taoMoi?.ten ?? null, ghiChu: a.ghiChu, soDon: a.soDon, nguoi: a.nguoi }),
   );
   if (a.taoMoi) stmts.push(logLk(db, { ma: B, hanhDong: a.taoMoi.giuChoDuyet ? "Cap nhat" : "Xac nhan", maCu: A, maMoi: B, tenCu: a.tenNguon, tenMoi: a.taoMoi.ten, soDon: a.soDon, nguoi: a.nguoi }));

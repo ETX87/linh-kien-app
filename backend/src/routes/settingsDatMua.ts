@@ -162,9 +162,9 @@ settingsDatMua.patch("/linh-kien/:ma", suaLinhKienRoles, async (c) => {
     nhom_lk: chuanNhomLk(body.nhom_lk) ?? existing.nhom_lk,
   };
   await c.env.DB.prepare(
-    "UPDATE linh_kien SET bat_tat = ?, don_vi = ?, ghi_chu = ?, anh_demo = ?, dac_thu = ?, chi_sua_chua = ?, phan_loai_dac_thu = ?, nhom_lk = ?, nguoi_cap_nhat = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?",
+    "UPDATE linh_kien SET bat_tat = ?, don_vi = ?, ghi_chu = ?, anh_demo = ?, dac_thu = ?, chi_sua_chua = ?, phan_loai_dac_thu = ?, nhom_lk = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?",
   )
-    .bind(next.bat_tat, next.don_vi, next.ghi_chu, next.anh_demo, next.dac_thu, next.chi_sua_chua, next.phan_loai_dac_thu, next.nhom_lk, user.email, nowVN(), ma)
+    .bind(next.bat_tat, next.don_vi, next.ghi_chu, next.anh_demo, next.dac_thu, next.chi_sua_chua, next.phan_loai_dac_thu, next.nhom_lk, user.email, user.email, nowVN(), ma)
     .run();
 
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
@@ -182,10 +182,10 @@ settingsDatMua.patch("/linh-kien/:ma/dac-thu", async (c) => {
   const body = await c.req.json<{ dac_thu?: boolean }>();
   if (typeof body.dac_thu !== "boolean") return c.json({ error: "INVALID_BODY" }, 400);
   const r = await c.env.DB.prepare(
-    `UPDATE linh_kien SET dac_thu = ?, phan_loai_dac_thu = CASE WHEN ? = 1 THEN phan_loai_dac_thu ELSE NULL END, nguoi_cap_nhat = ?, ngay_cap_nhat = ?
+    `UPDATE linh_kien SET dac_thu = ?, phan_loai_dac_thu = CASE WHEN ? = 1 THEN phan_loai_dac_thu ELSE NULL END, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ?
      WHERE ma_linh_kien = ?`,
   )
-    .bind(body.dac_thu ? 1 : 0, body.dac_thu ? 1 : 0, u.email, nowVN(), ma)
+    .bind(body.dac_thu ? 1 : 0, body.dac_thu ? 1 : 0, u.email, u.email, nowVN(), ma)
     .run();
   if (!r.meta.changes) return c.json({ error: "NOT_FOUND" }, 404);
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
@@ -202,8 +202,8 @@ settingsDatMua.patch("/linh-kien/:ma/gia-0", async (c) => {
   const ma = c.req.param("ma");
   const body = await c.req.json<{ cho_phep_gia_0?: boolean }>();
   if (typeof body.cho_phep_gia_0 !== "boolean") return c.json({ error: "INVALID_BODY" }, 400);
-  const r = await c.env.DB.prepare("UPDATE linh_kien SET cho_phep_gia_0 = ?, cho_phep_gia_0_nguoi = ?, cho_phep_gia_0_luc = ? WHERE ma_linh_kien = ?")
-    .bind(body.cho_phep_gia_0 ? 1 : 0, u.email, nowVN(), ma)
+  const r = await c.env.DB.prepare("UPDATE linh_kien SET cho_phep_gia_0 = ?, cho_phep_gia_0_nguoi = ?, nguoi_sua_cuoi = ?, cho_phep_gia_0_luc = ? WHERE ma_linh_kien = ?")
+    .bind(body.cho_phep_gia_0 ? 1 : 0, u.email, u.email, nowVN(), ma)
     .run();
   if (!r.meta.changes) return c.json({ error: "NOT_FOUND" }, 404);
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
@@ -220,8 +220,8 @@ settingsDatMua.patch("/linh-kien/:ma/khong-kiem-ton", async (c) => {
   const body = await c.req.json<{ khong_kiem_ton?: boolean }>();
   if (typeof body.khong_kiem_ton !== "boolean") return c.json({ error: "INVALID_BODY" }, 400);
   const db = c.env.DB;
-  const r = await db.prepare("UPDATE linh_kien SET khong_kiem_ton = ?, khong_kiem_ton_nguoi = ?, khong_kiem_ton_luc = ? WHERE ma_linh_kien = ?")
-    .bind(body.khong_kiem_ton ? 1 : 0, u.email, nowVN(), ma)
+  const r = await db.prepare("UPDATE linh_kien SET khong_kiem_ton = ?, khong_kiem_ton_nguoi = ?, nguoi_sua_cuoi = ?, khong_kiem_ton_luc = ? WHERE ma_linh_kien = ?")
+    .bind(body.khong_kiem_ton ? 1 : 0, u.email, u.email, nowVN(), ma)
     .run();
   if (!r.meta.changes) return c.json({ error: "NOT_FOUND" }, 404);
   await refreshHash(db, "linh_kien", "linh_kien", "ma_linh_kien");
@@ -253,8 +253,8 @@ settingsDatMua.patch("/linh-kien/:ma/thue-vat", async (c) => {
   const body = await c.req.json<{ thue_vat?: number }>();
   const v = body.thue_vat;
   if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 100) return c.json({ error: "INVALID_BODY" }, 400);
-  const r = await c.env.DB.prepare("UPDATE linh_kien SET thue_vat = ?, thue_vat_nguoi = ?, thue_vat_luc = ? WHERE ma_linh_kien = ?")
-    .bind(Math.round(v * 100) / 100, u.email, nowVN(), ma)
+  const r = await c.env.DB.prepare("UPDATE linh_kien SET thue_vat = ?, thue_vat_nguoi = ?, nguoi_sua_cuoi = ?, thue_vat_luc = ? WHERE ma_linh_kien = ?")
+    .bind(Math.round(v * 100) / 100, u.email, u.email, nowVN(), ma)
     .run();
   if (!r.meta.changes) return c.json({ error: "NOT_FOUND" }, 404);
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
@@ -274,8 +274,8 @@ settingsDatMua.patch("/linh-kien/:ma/gia-tri-cong-no", linhKienWriteRoles, async
   const ma = c.req.param("ma");
   if (!ma) return c.json({ error: "INVALID_PARAM" }, 400);
   const body = await c.req.json<{ gia_tri_cong_no: number | null }>();
-  const result = await c.env.DB.prepare("UPDATE linh_kien SET gia_tri_cong_no = ? WHERE ma_linh_kien = ?")
-    .bind(body.gia_tri_cong_no ?? null, ma)
+  const result = await c.env.DB.prepare("UPDATE linh_kien SET gia_tri_cong_no = ?, nguoi_sua_cuoi = ? WHERE ma_linh_kien = ?")
+    .bind(body.gia_tri_cong_no ?? null, c.get("user").email, ma)
     .run();
   if ((result.meta.changes ?? 0) === 0) return c.json({ error: "NOT_FOUND" }, 404);
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
@@ -349,11 +349,22 @@ settingsDatMua.get("/linh-kien/:ma/lien-quan", async (c) => {
   });
 });
 
+// GET /linh-kien/:ma/lich-su-cai-dat (2026-12-11, v1.618, migration 0141) - nhat ky bat / tat + chinh sua cai dat cua 1 ma
+// (trigger trg_linh_kien_log_cai_dat ghi vao linh_kien_log, hanh_dong 'Doi cai dat'). Moi nhat truoc.
+settingsDatMua.get("/linh-kien/:ma/lich-su-cai-dat", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, ghi_chu, nguoi_thuc_hien, thoi_gian FROM linh_kien_log
+     WHERE ma_linh_kien = ? AND hanh_dong = 'Doi cai dat' ORDER BY thoi_gian DESC, id DESC LIMIT 300`,
+  ).bind(c.req.param("ma")).all();
+  return c.json({ log: results });
+});
+
 settingsDatMua.get("/linh-kien/:ma/xet-duyet", async (c) => {
   const ma = c.req.param("ma");
   const [{ results: log }, soDon] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT * FROM linh_kien_log WHERE ma_linh_kien = ? OR ma_linh_kien IN (SELECT ma_linh_kien FROM linh_kien WHERE ma_chuan = ?)
+      `SELECT * FROM linh_kien_log WHERE (ma_linh_kien = ? OR ma_linh_kien IN (SELECT ma_linh_kien FROM linh_kien WHERE ma_chuan = ?))
+         AND hanh_dong <> 'Doi cai dat'
        ORDER BY id DESC LIMIT 100`,
     ).bind(ma, ma).all(),
     demDonDungLk(c.env.DB, ma),
@@ -382,8 +393,8 @@ settingsDatMua.post("/linh-kien/:ma/xac-nhan", xetDuyetMaRoles, async (c) => {
   if (maMoi === ma) {
     const now = nowVN();
     await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE linh_kien SET ten_linh_kien = ?, don_vi = ?, trang_thai_ma = ?, nguoi_cap_nhat = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
-        .bind(tenMoi, phanLoai, TT_MA.DA_XAC_NHAN, user.email, now, ma),
+      c.env.DB.prepare("UPDATE linh_kien SET ten_linh_kien = ?, don_vi = ?, trang_thai_ma = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
+        .bind(tenMoi, phanLoai, TT_MA.DA_XAC_NHAN, user.email, user.email, now, ma),
       ...(tenMoi !== lk.ten_linh_kien ? [c.env.DB.prepare("UPDATE dat_don_hang SET ten_lk_snapshot = ? WHERE ma_lk = ?").bind(tenMoi, ma)] : []),
       logLk(c.env.DB, { ma, hanhDong: "Xac nhan", tenCu: lk.ten_linh_kien, tenMoi: tenMoi !== lk.ten_linh_kien ? tenMoi : null, soDon, nguoi: user.email }),
     ]);
@@ -418,8 +429,8 @@ settingsDatMua.post("/linh-kien/:ma/cap-nhat-cho-duyet", xetDuyetMaRoles, async 
   if (maMoi === ma) {
     const now = nowVN();
     await c.env.DB.batch([
-      c.env.DB.prepare("UPDATE linh_kien SET ten_linh_kien = ?, nguoi_cap_nhat = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ? AND trang_thai_ma = ?")
-        .bind(tenMoi, user.email, now, ma, TT_MA.CHO),
+      c.env.DB.prepare("UPDATE linh_kien SET ten_linh_kien = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ? AND trang_thai_ma = ?")
+        .bind(tenMoi, user.email, user.email, now, ma, TT_MA.CHO),
       c.env.DB.prepare("UPDATE dat_don_hang SET ten_lk_snapshot = ? WHERE ma_lk = ?").bind(tenMoi, ma),
       logLk(c.env.DB, { ma, hanhDong: "Cap nhat", tenCu: lk.ten_linh_kien, tenMoi, soDon, nguoi: user.email }),
     ]);
@@ -471,8 +482,8 @@ settingsDatMua.post("/linh-kien/:ma/tu-choi", xetDuyetMaRoles, async (c) => {
   const soDon = await demDonDungLk(c.env.DB, ma);
   if (soDon.con_hieu_luc > 0) return c.json({ error: "CON_DON_DANG_DUNG", so_don: soDon.con_hieu_luc }, 409);
   await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE linh_kien SET trang_thai_ma = ?, bat_tat = 0, nguoi_cap_nhat = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
-      .bind(TT_MA.TU_CHOI, user.email, nowVN(), ma),
+    c.env.DB.prepare("UPDATE linh_kien SET trang_thai_ma = ?, bat_tat = 0, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
+      .bind(TT_MA.TU_CHOI, user.email, user.email, nowVN(), ma),
     logLk(c.env.DB, { ma, hanhDong: "Tu choi", ghiChu: lyDo, soDon: soDon.tong, nguoi: user.email }),
   ]);
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
@@ -498,8 +509,8 @@ settingsDatMua.post("/linh-kien/:ma/gia-tam", muaHangRoles, async (c) => {
   if (Number.isNaN(giaBan) || Number.isNaN(giaKtv)) return c.json({ error: "GIA_KHONG_HOP_LE" }, 400);
   const fmt = (v: number | null) => (v == null ? "trống" : v.toLocaleString("vi-VN"));
   await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE linh_kien SET gia_ban = ?, gia_tri_cong_no = ?, nguoi_cap_nhat = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
-      .bind(giaBan, giaKtv, user.email, nowVN(), ma),
+    c.env.DB.prepare("UPDATE linh_kien SET gia_ban = ?, gia_tri_cong_no = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
+      .bind(giaBan, giaKtv, user.email, user.email, nowVN(), ma),
     logLk(c.env.DB, {
       ma, hanhDong: "Gia tam", nguoi: user.email,
       ghiChu: `Giá NY ${fmt(lk.gia_ban)} → ${fmt(giaBan)}; Giá KTV ${fmt(lk.gia_tri_cong_no)} → ${fmt(giaKtv)}`,
@@ -719,6 +730,7 @@ settingsDatMua.post("/linh-kien/bulk-import", linhKienWriteRoles, async (c) => {
        phan_loai_dac_thu = COALESCE(excluded.phan_loai_dac_thu, linh_kien.phan_loai_dac_thu),
        nhom_lk = COALESCE(excluded.nhom_lk, linh_kien.nhom_lk),
        nguoi_cap_nhat = excluded.nguoi_cap_nhat,
+       nguoi_sua_cuoi = excluded.nguoi_cap_nhat,
        ngay_cap_nhat = excluded.ngay_cap_nhat`;
 
   const statements: D1PreparedStatement[] = [];

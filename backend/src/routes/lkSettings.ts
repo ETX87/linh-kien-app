@@ -64,7 +64,8 @@ lkSettings.post("/danh-muc", quanLyDanhMuc, async (c) => {
      ON CONFLICT(ma_linh_kien) DO UPDATE SET
        ten_linh_kien = excluded.ten_linh_kien,
        don_vi = excluded.don_vi, ghi_chu = excluded.ghi_chu, anh_demo = excluded.anh_demo, dac_thu = excluded.dac_thu,
-       chi_sua_chua = excluded.chi_sua_chua, nguoi_cap_nhat = excluded.nguoi_cap_nhat, ngay_cap_nhat = excluded.ngay_cap_nhat
+       chi_sua_chua = excluded.chi_sua_chua, nguoi_cap_nhat = excluded.nguoi_cap_nhat, nguoi_sua_cuoi = excluded.nguoi_cap_nhat,
+       ngay_cap_nhat = excluded.ngay_cap_nhat
      RETURNING *`,
   )
     .bind(body.ma_linh_kien.trim(), body.ten_linh_kien.trim(), body.don_vi?.trim() || null, body.ghi_chu?.trim() || null, body.anh_demo?.trim() || null, body.dac_thu ? 1 : 0, body.chi_sua_chua ? 1 : 0, user.email, nowVN())
@@ -93,9 +94,9 @@ lkSettings.patch("/danh-muc/:ma", quanLyDanhMuc, async (c) => {
   };
 
   await c.env.DB.prepare(
-    "UPDATE linh_kien SET don_vi = ?, ghi_chu = ?, anh_demo = ?, bat_tat = ?, dac_thu = ?, chi_sua_chua = ?, nguoi_cap_nhat = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?",
+    "UPDATE linh_kien SET don_vi = ?, ghi_chu = ?, anh_demo = ?, bat_tat = ?, dac_thu = ?, chi_sua_chua = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?",
   )
-    .bind(next.don_vi, next.ghi_chu, next.anh_demo, next.bat_tat, next.dac_thu, next.chi_sua_chua, user.email, nowVN(), ma)
+    .bind(next.don_vi, next.ghi_chu, next.anh_demo, next.bat_tat, next.dac_thu, next.chi_sua_chua, user.email, user.email, nowVN(), ma)
     .run();
 
   return c.json({ ok: true });
