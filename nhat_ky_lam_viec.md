@@ -1323,3 +1323,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck; local app này ↔ khovan local ↔ app Bảo hành local (cấu hình tạm không trỏ bản thật): 2 API trả đúng, khovan rà soát áp đúng trạng thái
   (KTV đã nhận / Hàng trừ kho → Đã kết thúc, TN đã duyệt → Đã nhận), tạo bổ sung phiếu đang mở, khu vực TRA- theo PXK / mã sự cố. D1 local khôi phục sau khi thử.
 - Rủi ro đã nêu: khoá chiều app này → khovan chưa thử từ 07/12; Kế toán duyệt trả hàng bị chặn nếu khovan lỗi → theo dõi ngay sau deploy, lỗi thì đặt lại "1".
+- Lên bản thật 14/12/2026: Worker dc4a7a1e (`KHOVAN_TAM_DUNG="0"`); app này gọi vào khovan thành công 09:52 (khoá đúng). khovan rà soát: thêm bổ sung phiếu xuất / TRA- lỡ lúc tạm dừng, lần 2 = 0 sửa; 43 việc Kho đang mở đều có trên khovan (18 TRA- tồn 11/11–20/11 bị khovan ẩn lưu trữ).
