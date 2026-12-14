@@ -27,7 +27,7 @@ import { docCongNoDoiTac } from "./congNoDoiTac";
 import { nextSequentialId } from "./idCounter";
 import { bundleAutoApprovedIntoPxk } from "./pxkAutoBundle";
 import { goDonKhoiPxk, pxkChuaDonChuaDuyet, TN_DOI_TRONG_PXK_SQL } from "./pxkTuHuy";
-import { pushThieuLkToKhovan, buildWorkUrl } from "./khovanPushClient";
+import { buildWorkUrl } from "./khovanPushClient";
 import { notifyWorkflowTask, emailsForRoleOrQC, MUA_CONG_NO_ROLES } from "./taskNotify";
 import { sendPushToUser } from "./webPush";
 import { phanBoQuy, phanBoQuyNguoi, thongBaoHoanQuyPhieuHuy } from "./quyKtv";
@@ -449,10 +449,7 @@ export async function moTicketChoHangTuDong(
     .first<{ ma_lk: string; ten_lk_snapshot: string | null; so_luong_de_xuat: number; nguoi_tao: string; email_gs: string | null }>();
   const viec = (async () => {
     if (!don) return;
-    await pushThieuLkToKhovan(
-      env, thieuLkId, `Thiếu LK ${don.ten_lk_snapshot ?? don.ma_lk} (tự động, của ${don.nguoi_tao})`, "Thiếu linh kiện - chờ Kho tìm nguồn hàng",
-      buildWorkUrl(env, thieuLkId),
-    );
+    // 14/12/2026: báo khovan qua hàng đợi khovan_outbox (trigger trên thieu_lk_log, lib/khovanOutbox.ts) — bỏ pushThieuLkToKhovan (tạo "đơn hàng" cũ).
     const emailGsList = don.email_gs ? [don.email_gs] : [];
     await notifyWorkflowTask(env, db, {
       // Kho chi xu ly 1 nhom LK (Karofi / B2B, 2026-10-16): chi bao Kho dung nhom LK cua don.

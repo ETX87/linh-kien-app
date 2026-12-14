@@ -17,7 +17,7 @@ import { thongTinThung } from "../lib/thongTinThung";
 import { sendPushToUser } from "../lib/webPush";
 import { buildMisaExportSheets, resolveMisaTemplateDeXuat, MISA_TEMPLATES, type MisaTemplate } from "../lib/misaExport";
 import { notifyWorkflowTask, emailsForRoleOrQC, pastActorsFor, emailGsListForPxk, PXK_ROLES } from "../lib/taskNotify";
-import { pushPxkToKhovan, notifyPxkAdvancedViaApp, buildWorkUrl } from "../lib/khovanPushClient";
+import { pushPxkToKhovan, buildWorkUrl } from "../lib/khovanPushClient";
 import { pushHoaDonPxkSangDvbh } from "../lib/hoaDonDvbh";
 import { timLoaiChietKhauTheoTen, gonTenLoaiChietKhau, choPhepDoiLoaiChietKhau } from "../lib/loaiChietKhau";
 import { taiTinhPxk, taiTinhPxkMoCuaKtv, tinhToanPxk, laTruCongNo, laTraHangSuaChua, type PxkCalculation } from "../lib/pxkRecalculate";
@@ -2521,9 +2521,8 @@ phieuXuatKho.post("/:id/log", async (c) => {
   // cho app khovan") - route nay la duong session (Google OAuth) DUY NHAT xu ly 4 trang thai Kho nay,
   // khac han routes/partnerKho.ts (khovan tu goi vao, khong can bao nguoc vi chinh no la nguon). Best-
   // effort, khong chan thao tac cua Kho neu khovan dang loi/down.
-  if (!keToanTruKho && (target === "Dang gui KTV" || target === "Hang tru kho" || target === "Kho da ket thuc" || target === "Kho da nhan hang tra")) {
-    c.executionCtx.waitUntil(notifyPxkAdvancedViaApp(c.env, id, `Đã xác nhận "${target}" trực tiếp trên hệ thống Đặt mua linh kiện`));
-  }
+  // 14/12/2026 (E5): thay notifyPxkAdvancedViaApp (chỉ báo handed_over, không kèm bước, chỉ 4 bước Kho) bằng hàng đợi khovan_outbox — trigger trên
+  // phieu_xuat_kho.trang_thai_hien_tai, lib/khovanOutbox.ts báo trạng thái hiện tại + bước (KTV đã nhận, hàng trừ kho, Kế toán huỷ…) sau request.
 
   // Phieu CHI gom dong "TRỪ CÔNG NỢ" (chot 2026-09-29): hang da o kho CUA KTV, khong co giao vat ly -> Ke toan chot xong
   // thi he thong tu "Hang tru kho" thay Kho (khong day sang khovan, khong bao viec cho Kho). Phieu lan dong khac: nhu cu.

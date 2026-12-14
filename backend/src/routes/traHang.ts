@@ -12,7 +12,7 @@ import { bumpVersions } from "../lib/dataVersions";
 import { scopeDatMuaNguoiTao, khuVucSetWhereSql, phuTrachGsSet, duocDoiKhuVucDon } from "../lib/scopeDatMua";
 import { notifyWorkflowTask, emailsForRoleOrQC, pastActorsFor, TRA_HANG_ROLES, type ViecMoiRoleCol } from "../lib/taskNotify";
 import { nextSequentialId } from "../lib/idCounter";
-import { pushTraHangToKhovan, notifyTraHangQcRejected, notifyTraHangReceivedViaApp, buildWorkUrl } from "../lib/khovanPushClient";
+import { pushTraHangToKhovan, buildWorkUrl } from "../lib/khovanPushClient";
 import { bundleAutoApprovedIntoPxk } from "../lib/pxkAutoBundle";
 import { batDauTaiVideo, hoanTatVideo, VIDEO_TOI_DA_BYTE } from "../lib/googleDrive";
 import { goDonKhoiPxk } from "../lib/pxkTuHuy";
@@ -652,16 +652,13 @@ export async function applyTraHangLog(
   // nam vat ly o kho, bao nguoc khovan de hien dung trang thai cuoi thay vi de nguyen "Da nhan"
   // gay hieu nham da xong viec (chot 08/09/2026: xu ly thu cong ngoai he thong, khong tu tao luot
   // xuat tra lai KTV). Best-effort, khong chan hanh dong dong don.
-  if ((nextTrangThai === "Tu choi" || nextTrangThai === "Da huy") && ddh.ma_thung_tra) {
-    c.executionCtx.waitUntil(notifyTraHangQcRejected(c.env, ddh.ma_thung_tra, ghiChu?.trim() || "Đơn trả hàng bị đóng sau khi hàng đã về kho"));
-  }
+  // 14/12/2026 (E7): bỏ notifyTraHangQcRejected — trước đây báo "QC từ chối" cả khi đơn bị huỷ / từ chối TRƯỚC khi hàng về kho. Nay hàng đợi
+  // khovan_outbox (trigger trên dat_don_hang.trang_thai_hien_tai, lib/khovanOutbox.ts dichTra) báo đúng: đã qua Kho → qc_rejected, chưa → cancelled.
 
   // Kho xac nhan da NHAN thung hang tra THANG tren linh-kien-app qua link (them 2026-09-09, thay the
   // cho chan cung PHAI_XAC_NHAN_QUA_KHOVAN da bo o tren) - bao nguoc khovan cap nhat dung trang thai,
   // khong de nguyen "pending" gay hieu nham chua ai xu ly. Best-effort.
-  if (trangThaiHienTai === "Cho kho xac nhan" && nextTrangThai === "Cho QC xac nhan" && ddh.ma_thung_tra) {
-    c.executionCtx.waitUntil(notifyTraHangReceivedViaApp(c.env, ddh.ma_thung_tra, `Kho đã xác nhận nhận hàng trực tiếp trên hệ thống Đặt mua linh kiện`));
-  }
+  // 14/12/2026: bỏ notifyTraHangReceivedViaApp — hàng đợi khovan_outbox báo "received" (xem trên).
 
   // Duyet xong (QC dong y, hoac TN duyet don ton buoc cu) -> tu gom vao phieu tra hang "Dang tao phieu" cua nguoi nhan (tao moi neu
   // chua co), bao TN len ma don hang / gui Ke toan (2026-10-14).

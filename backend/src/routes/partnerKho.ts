@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { Env } from "../types";
 import { khoaKhop } from "../lib/baoVe";
 import { laUrlHttp } from "../lib/anhUpload";
@@ -11,6 +11,11 @@ import { taiAppUserTheoEmail } from "../middleware/loadUser";
 import { applyTraHangLog } from "./traHang";
 import { buildWorkUrl, SQL_DON_TRA } from "../lib/khovanPushClient";
 import { mienXuatHieuLucSql } from "../lib/mienXuat";
+import { SQL_TRA_QUA_KHO } from "../lib/khovanOutbox";
+import { SQL_TLK, banTinTlk, banTinThb, TLK_DANG_MO, THB_DANG_MO, type DongTlk } from "../lib/khovanThieuHang";
+import { docThb, thbChuyenHopLe, thbGhiBuoc, pushThieuHangBhToSuachua } from "../lib/thieuHangBh";
+import { chuanNgayDuKien, loiNgayDuKien } from "../lib/ngayDuKien";
+import { applyThieuLkLog } from "./datMuaLinhKien";
 
 // Nguyen tac "Kho chi thao tac qua app kho van" (chot 2026-09-07): nhan vien Kho khong
 // con dang nhap/thao tac truc tiep trong app nay nua - cac buoc thuoc vai tro Kho trong
@@ -91,7 +96,7 @@ partnerKho.get("/ra-soat/trang-thai", async (c) => {
       `SELECT p.id, p.trang_thai_hien_tai AS trang_thai, p.loai_don, p.ma_van_don, p.ma_misa AS pxk, ${mienXuatHieuLucSql("p")} AS mien_pxk
          FROM phieu_xuat_kho p WHERE p.id IN (${ph(pxk)})`).bind(...pxk).all() : { results: [] },
     tra.length ? c.env.DB.prepare(
-      `SELECT d.ma_thung_tra AS id, d.trang_thai_hien_tai AS trang_thai, ${SQL_DON_TRA("d")}
+      `SELECT d.ma_thung_tra AS id, d.trang_thai_hien_tai AS trang_thai, ${SQL_DON_TRA("d")}, MAX(${SQL_TRA_QUA_KHO("d")}) AS qua_kho
          FROM dat_don_hang d WHERE d.loai_don = 'tra_hang' AND d.ma_thung_tra IN (${ph(tra)}) GROUP BY d.ma_thung_tra`).bind(...tra).all() : { results: [] },
   ]);
   return c.json({ don: [...a.results, ...b.results] });
@@ -286,6 +291,98 @@ partnerKho.post("/phieu-xuat-kho/:id/log", async (c) => {
   }
 
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json({ ok: true });
+});
+
+// ==== THIẾU HÀNG qua khovan (14/12/2026, khovan KE_HOACH_THONG_BAO_THIEU_HANG.md L1–L4 — Đợt 2) ====
+// Kho xử lý ticket thiếu LK (TLK) / thiếu hàng bảo hành (THB) ngay trên khovan. Chạy ĐÚNG luật Kho bấm trên app này (applyThieuLkLog /
+// thbChuyenHopLe + thbGhiBuoc) với tài khoản Kho THẬT (actor_email) — lịch sử / SLA / KPI ghi đúng người. Bước Mua hàng / TN / Kế toán bị chặn.
+// Báo khovan trạng thái mới: tự qua hàng đợi khovan_outbox (trigger). NTH (KTV báo nhận thiếu): đợt sau.
+const TLK_BUOC_KHO = ["Kho da tiep nhan", "Kho da cap nhat", "Da co hang", "Kho xac nhan hang da ve", "Kho tu choi sai TT", "Cho mua hang"] as const;
+const THB_BUOC_KHO = ["Kho da tiep nhan", "Cho mua hang", "Kho xac nhan hang da ve", "Kho tu choi"] as const;
+
+async function nguoiKho(c: Context<{ Bindings: Env }>, email?: string) {
+  if (!email?.trim()) return { error: "MISSING_ACTOR_EMAIL" } as const;
+  const user = await taiAppUserTheoEmail(c.env.DB, email.trim().toLowerCase());
+  if ("error" in user) return { error: "UNKNOWN_ACTOR", detail: user.error } as const;
+  if (!user.la_kho && user.vai_tro !== "Admin") return { error: "ACTOR_KHONG_PHAI_KHO" } as const;
+  return { user } as const;
+}
+
+// GET /thieu-hang/cho-kho?cap_nhat_tu= — L1: ticket TLK + THB ĐANG MỞ phần Kho / Mua hàng; có cap_nhat_tu (giờ VN "YYYY-MM-DD HH:MM:SS")
+// thì thêm cả ticket đã ĐÓNG có thay đổi sau mốc đó (khovan kéo đối chiếu đóng phiếu lệch). Cùng khuôn bản tin với lúc đẩy.
+partnerKho.get("/thieu-hang/cho-kho", async (c) => {
+  const tu = (c.req.query("cap_nhat_tu") || "").trim();
+  const docLuc = new Date().toISOString();
+  const moTlk = JSON.stringify(TLK_DANG_MO), moThb = JSON.stringify(THB_DANG_MO);
+  const [a, b] = await Promise.all([
+    c.env.DB.prepare(SQL_TLK(`(l.trang_thai IN (SELECT value FROM json_each(?1))${tu ? " OR l.ngay_xu_ly > ?2" : ""})`) + " ORDER BY t.id LIMIT 3000")
+      .bind(...(tu ? [moTlk, tu] : [moTlk])).all<DongTlk>(),
+    c.env.DB.prepare(`SELECT id FROM thieu_hang_bh WHERE trang_thai IN (SELECT value FROM json_each(?1))${tu ? " OR ngay_cap_nhat > ?2" : ""} ORDER BY id LIMIT 3000`)
+      .bind(...(tu ? [moThb, tu] : [moThb])).all<{ id: string }>(),
+  ]);
+  const thb = await docThb(c.env.DB, b.results.map((r) => r.id));
+  return c.json({ items: [...a.results.map((r) => banTinTlk(c.env, r, docLuc)), ...thb.map((r) => banTinThb(c.env, r, docLuc))], doc_luc: docLuc });
+});
+
+// GET /thieu-hang/:loai/:id — L2: chi tiết 1 ticket + nhật ký (mới nhất trước).
+partnerKho.get("/thieu-hang/:loai/:id", async (c) => {
+  const loai = c.req.param("loai").toUpperCase(), id = c.req.param("id");
+  const docLuc = new Date().toISOString();
+  if (loai === "TLK") {
+    const r = await c.env.DB.prepare(SQL_TLK("t.id = ?")).bind(id).first<DongTlk>();
+    if (!r) return c.json({ error: "NOT_FOUND" }, 404);
+    const { results: log } = await c.env.DB.prepare(
+      "SELECT l.trang_thai, l.nguoi_xu_ly, u.ten AS nguoi_ten, l.ngay_xu_ly, l.ghi_chu FROM thieu_lk_log l LEFT JOIN users u ON u.email = l.nguoi_xu_ly WHERE l.thieu_lk_id = ? ORDER BY l.id DESC",
+    ).bind(id).all();
+    return c.json({ item: banTinTlk(c.env, r, docLuc), log });
+  }
+  if (loai === "THB") {
+    const [r] = await docThb(c.env.DB, [id]);
+    if (!r) return c.json({ error: "NOT_FOUND" }, 404);
+    const { results: log } = await c.env.DB.prepare(
+      "SELECT l.trang_thai, l.nguoi_xu_ly, u.ten AS nguoi_ten, l.ngay_xu_ly, l.ghi_chu FROM thieu_hang_bh_log l LEFT JOIN users u ON u.email = l.nguoi_xu_ly WHERE l.thieu_hang_bh_id = ? ORDER BY l.id DESC",
+    ).bind(id).all();
+    return c.json({ item: banTinThb(c.env, r, docLuc), log });
+  }
+  return c.json({ error: "INVALID_LOAI" }, 400);
+});
+
+// POST /thieu-lk/:id/log — L3 { trang_thai ∈ bước Kho, ghi_chu?, ngay_du_kien_co_hang?, ma_lk_tuong_duong?, actor_email } → applyThieuLkLog.
+partnerKho.post("/thieu-lk/:id/log", async (c) => {
+  type Body = { trang_thai?: string; ghi_chu?: string; ngay_du_kien_co_hang?: string; ma_lk_tuong_duong?: string; actor_email?: string };
+  const body = await c.req.json<Body>().catch(() => ({}) as Body);
+  if (!(TLK_BUOC_KHO as readonly string[]).includes(body.trang_thai ?? "")) return c.json({ error: "BUOC_KHONG_PHAI_CUA_KHO" }, 400);
+  const nk = await nguoiKho(c, body.actor_email);
+  if ("error" in nk) return c.json(nk, 400);
+  c.set("user", nk.user);
+  const kq = await applyThieuLkLog(c, c.req.param("id"), body.trang_thai!, body.ghi_chu, body.ngay_du_kien_co_hang, undefined, body.ma_lk_tuong_duong);
+  if ("error" in kq) return c.json({ error: kq.error, ...(kq.message ? { message: kq.message } : {}) }, kq.status);
+  c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json({ ok: true });
+});
+
+// POST /thieu-hang-bh/:id/log — L4 { trang_thai ∈ bước Kho, ghi_chu?, ngay_du_kien?, actor_email } → thbChuyenHopLe + thbGhiBuoc + báo app Bảo hành.
+partnerKho.post("/thieu-hang-bh/:id/log", async (c) => {
+  type Body = { trang_thai?: string; ghi_chu?: string; ngay_du_kien?: string; actor_email?: string };
+  const body = await c.req.json<Body>().catch(() => ({}) as Body);
+  const id = c.req.param("id");
+  const den = body.trang_thai ?? "";
+  if (!(THB_BUOC_KHO as readonly string[]).includes(den)) return c.json({ error: "BUOC_KHONG_PHAI_CUA_KHO" }, 400);
+  const nk = await nguoiKho(c, body.actor_email);
+  if ("error" in nk) return c.json(nk, 400);
+  const ghiChu = (body.ghi_chu ?? "").trim().slice(0, 1000);
+  const ngay = chuanNgayDuKien(body.ngay_du_kien);
+  if (ngay && !/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return c.json({ error: "INVALID_NGAY" }, 400);
+  const loiNgay = loiNgayDuKien(ngay);
+  if (loiNgay) return c.json({ error: loiNgay }, 400);
+  const row = await c.env.DB.prepare("SELECT trang_thai FROM thieu_hang_bh WHERE id = ?").bind(id).first<{ trang_thai: string }>();
+  if (!row) return c.json({ error: "NOT_FOUND" }, 404);
+  if (!thbChuyenHopLe(row.trang_thai, den, { kho: true, muaHang: false })) return c.json({ error: "INVALID_TRANSITION", trang_thai: row.trang_thai }, 400);
+  if (den === "Kho tu choi" && !ghiChu) return c.json({ error: "MISSING_LY_DO_TU_CHOI" }, 400);
+  const ok = await thbGhiBuoc(c.env.DB, id, row.trang_thai, den, nk.user.email, { ghi_chu: ghiChu || null, ...(ngay ? { ngay_du_kien: ngay } : {}) });
+  if (!ok) return c.json({ error: "STATE_CHANGED" }, 409);
+  c.executionCtx.waitUntil(pushThieuHangBhToSuachua(c.env, [id]));
   return c.json({ ok: true });
 });
 

@@ -2144,3 +2144,24 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - `routes/partnerKho.ts` (khoá `KHOVAN_PARTNER_API_KEY`): `GET /ra-soat/trang-thai?ids=` (id phiếu xuất + mã TRA-, ≤ 50) → `{ don: [{ id, trang_thai, loai_don?, ma_van_don?,
   pxk, mien_pxk, ma_su_co?, khu_vuc_ma? }] }`; `GET /ra-soat/dang-mo` → phiếu xuất "Da chot xong don xuat" + TRA- "Cho kho xac nhan" (cùng tên / ghi chú / loai_don /
   work_url như lúc đẩy). Bảng ánh xạ trạng thái nằm ở khovan `src/lib/raSoatDem.ts`.
+
+## Đẩy thiếu hàng + báo trạng thái sang khovan qua hàng đợi (14/12/2026) — Đợt 2 kế hoạch khovan
+
+- Yêu cầu (phiên khovan, chủ hệ thống duyệt `KE_HOACH_THONG_BAO_THIEU_HANG.md` bên repo khovan): "tiếp tục" Đợt 2 → chốt: gộp phần nhận của khovan
+  (khovan làm bảng `thieu_hang` + `POST /api/v1/thieu-hang` cùng đợt, phát hành khovan TRƯỚC app này), E5 = 1 hàm chung đọc trạng thái, làm TLK + THB
+  trước, NTH (Kho xác nhận thiếu — chạm quỹ KTV) để đợt sau.
+- Cơ chế: migration `0142_khovan_outbox` — trigger trên `thieu_lk_log` (INSERT), `thieu_lk` (ngày dự kiến / EO / eo_ve_du), `thieu_hang_bh` (INSERT / UPDATE),
+  `phieu_xuat_kho` (trang_thai_hien_tai / ma_van_don), `dat_don_hang` (trang_thai_hien_tai, chỉ loai_don tra_hang có ma_thung_tra) ghi `khovan_outbox(loai, ma, ts)`.
+  Lý do trigger: TLK ghi log ở ~16 chỗ (nhiều hàm chỉ có db), phiếu / TRA- đổi trạng thái ở ~40 chỗ — trigger bắt mọi chỗ kể cả chỗ thêm sau.
+- `lib/khovanOutbox.ts` `xaKhovanOutbox`: middleware `/api/*` sau mỗi request không phải GET (waitUntil) + cron mỗi giờ. Đọc tối đa 100 dòng, báo, xoá đúng
+  phiên bản ts đã xử lý; lỗi mạng / 5xx / 401 giữ lại; 404 (khovan không có đơn) bỏ. `KHOVAN_TAM_DUNG="1"` → không xả (hàng đợi giữ nguyên).
+  Ánh xạ `dichPxk` / `dichTra` PHẢI khớp khovan `lib/raSoatDem.ts`. `qua_kho` = có `tra_hang_log` 'Cho QC xac nhan' (KHÔNG phải dat_don_hang_log).
+- `lib/khovanThieuHang.ts`: khuôn bản tin TLK / THB (`SQL_TLK`, `banTinTlk`, `banTinThb`, tập "đang mở" `TLK_DANG_MO` / `THB_DANG_MO`), `baoKhovanThieuHang`.
+- API khovan gọi (`routes/partnerKho.ts`, khoá `X-Khovan-Key`): L1 `GET /thieu-hang/cho-kho`, L2 `GET /thieu-hang/:loai/:id`, L3 `POST /thieu-lk/:id/log`
+  (bước: Kho da tiep nhan / Kho da cap nhat / Da co hang / Kho xac nhan hang da ve / Kho tu choi sai TT / Cho mua hang; `applyThieuLkLog` nay export),
+  L4 `POST /thieu-hang-bh/:id/log` (Kho da tiep nhan / Cho mua hang / Kho xac nhan hang da ve / Kho tu choi). `actor_email` phải là tài khoản có cờ Kho
+  (hoặc Admin) — sai → `UNKNOWN_ACTOR` / `ACTOR_KHONG_PHAI_KHO`; bước khác → `BUOC_KHONG_PHAI_CUA_KHO`. `ra-soat/trang-thai` trả thêm `qua_kho` cho TRA-.
+- Bỏ: `pushThieuLkToKhovan` (2 chỗ gọi), `notifyPxkAdvancedViaApp`, `notifyTraHangQcRejected` (E7: trước đây báo "QC từ chối" cả khi huỷ trước khi về kho),
+  `notifyTraHangReceivedViaApp`. Hàm cũ vẫn còn trong `khovanPushClient.ts` (không ai gọi).
+- Kiểm thử local (app này ↔ khovan local qua cấu hình tạm KHÔNG có binding remote; dữ liệu local khôi phục sau khi thử): xem `nhat_ky_lam_viec.md` 14/12/2026.
+

@@ -38,6 +38,7 @@ import { runGia88SyncWithState } from "./lib/gia88Sync";
 import { runEtxNhanSuSyncWithState } from "./lib/etxNhanSuSync";
 import { chanGhiTuSiteKhac, gioiHanTanSuat, headerBaoMatApi } from "./lib/baoVe";
 import { layCuaSoThongTin } from "./lib/cuaSoThongTin";
+import { xaKhovanOutbox } from "./lib/khovanOutbox";
 
 // He doc lap "Dat mua linh kien" - tach tu he DVBH goc (xem CLAUDE.md muc "Nguon goc tach he
 // thong"). CO 1 cron job DUY NHAT (them 2026-08-28, xem `scheduled` o duoi) - dong bo danh ba KTV/
@@ -61,6 +62,14 @@ app.use("*", async (c, next) => {
 app.use("/api/*", headerBaoMatApi);
 app.use("/api/*", gioiHanTanSuat);
 app.use("/api/*", chanGhiTuSiteKhac);
+// 14/12/2026 (khovan Đợt 2, migration 0142): sau mỗi request GHI → xả hàng đợi báo khovan (thiếu hàng TLK / THB, trạng thái phiếu xuất / thùng TRA-)
+// chạy nền, không chặn phản hồi. Cron mỗi giờ xả bù (lib/khovanOutbox.ts).
+app.use("/api/*", async (c, next) => {
+  await next();
+  if (c.req.method !== "GET" && c.req.method !== "HEAD" && c.req.method !== "OPTIONS") {
+    try { c.executionCtx.waitUntil(xaKhovanOutbox(c.env)); } catch { /* không có ExecutionContext — bỏ qua */ }
+  }
+});
 
 // Cua so thong tin eOffice (2026-11-24): khong can dang nhap - hien ca o man dang nhap.
 app.get("/api/cua-so", async (c) => c.json(await layCuaSoThongTin(c.env.CUA_SO_KHOA)));
@@ -114,6 +123,8 @@ export default {
   scheduled: async (event: ScheduledEvent, env: Env, ctx: ExecutionContext) => {
     ganEnvToanCuc(env);
     ctx.waitUntil(runDvbhSync(env, env.DB));
+    // Xả bù hàng đợi báo khovan (14/12/2026, lib/khovanOutbox.ts) - mỗi giờ.
+    ctx.waitUntil(xaKhovanOutbox(env).then((kq) => { if (kq.xu_ly || kq.con) console.log("[khovanOutbox]", JSON.stringify(kq)); }));
     // Qua han SLA tung buoc -> ghi nhan vi pham + gan the khi het han giai trinh (lib/viPham.ts) - moi gio.
     // v1.554: quet xong -> day anh chup du ca "Cho giai trinh" len App Nhiem vu eOffice (lib/congNhiemVu.ts).
     ctx.waitUntil(quetViPham(env).then(() => dayCongNhiemVu(env)).then(() => undefined).catch((err) => console.error("[quetViPham]", err)));

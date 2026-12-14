@@ -1324,3 +1324,18 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   (KTV đã nhận / Hàng trừ kho → Đã kết thúc, TN đã duyệt → Đã nhận), tạo bổ sung phiếu đang mở, khu vực TRA- theo PXK / mã sự cố. D1 local khôi phục sau khi thử.
 - Rủi ro đã nêu: khoá chiều app này → khovan chưa thử từ 07/12; Kế toán duyệt trả hàng bị chặn nếu khovan lỗi → theo dõi ngay sau deploy, lỗi thì đặt lại "1".
 - Lên bản thật 14/12/2026: Worker dc4a7a1e (`KHOVAN_TAM_DUNG="0"`); app này gọi vào khovan thành công 09:52 (khoá đúng). khovan rà soát: thêm bổ sung phiếu xuất / TRA- lỡ lúc tạm dừng, lần 2 = 0 sửa; 43 việc Kho đang mở đều có trên khovan (18 TRA- tồn 11/11–20/11 bị khovan ẩn lưu trữ).
+
+## 14/12/2026 — Đợt 2 kế hoạch khovan: đẩy thiếu hàng + báo trạng thái qua hàng đợi + API Kho xử lý thiếu hàng (chưa phát hành, sẽ là v1.621)
+
+- Yêu cầu (phiên khovan): "tiếp tục" (Đợt 2 kế hoạch `KE_HOACH_THONG_BAO_THIEU_HANG.md`) → chốt 3 câu: "Gộp phần nhận của khovan", "1 hàm chung đọc trạng thái",
+  "TLK + THB trước, NTH sau".
+- Đã làm: migration `0142_khovan_outbox` (bảng hàng đợi + 6 trigger); `lib/khovanOutbox.ts` (xả hàng đợi: phiếu xuất / TRA- báo trạng thái kèm bước — E5, E7;
+  TLK / THB đẩy sang `POST /api/v1/thieu-hang` — L0); `lib/khovanThieuHang.ts`; middleware `/api/*` + cron mỗi giờ gọi xả; API L1–L4 trong `routes/partnerKho.ts`;
+  `ra-soat/trang-thai` thêm `qua_kho`; bỏ 4 lệnh báo rời cũ; export `applyThieuLkLog`.
+- Kiểm thử (local, app này ↔ khovan local, cấu hình tạm không có binding remote): L1 trả 23 ticket mở; L3 Kho tiếp nhận TLK → khovan có bản sao "Kho da tiep nhan",
+  miền MB, ngày dự kiến; chặn bước không phải Kho / người không có tài khoản / thiếu giải trình; L4 THB tiếp nhận → khovan miền MN; chặn bước Mua hàng /
+  từ chối thiếu lý do; phiếu xuất "KTV da nhan" → khovan handed_over + bước ktv_da_nhan + mã vận đơn; TRA- "Tu choi" chưa qua Kho → huỷ, đã qua QC → qc_rejected
+  (phát hiện + sửa lúc thử: dấu "đã qua Kho" nằm ở `tra_hang_log`, không phải `dat_don_hang_log`); bản tin cũ hơn bị khovan bỏ qua; hàng đợi xả hết.
+  Typecheck backend qua. D1 local khôi phục (đơn DDH-000001/2, PXK-000002, TLK-000012, THB thử).
+- Việc còn dở: phát hành SAU khovan (khovan có API nhận trước): migration 0142 lên D1 thật + bump `APP_VERSION` 1.621 + deploy; NTH qua khovan; khovan Đợt 3 (màn Thiếu hàng).
+

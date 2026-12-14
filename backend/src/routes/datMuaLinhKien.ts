@@ -44,7 +44,7 @@ import { tenNguoiSql as tenNguoiDaySql, tenNguoiNullSql, tenNguoiMap } from "../
 import { TRANG_THAI_PXK_DON_SQL, THANH_TOAN_DON_SQL } from "../lib/trangThaiDonPxk";
 import { TU_HUY_DUOC_SQL, TN_DOI_TRONG_PXK_SQL, GS_HUY_TRONG_PXK_SQL, MUA_HANG_CHO_HANG_DUOC_SQL, pxkGsHuyDuoc, pxkDuocTuHuy, pxkTnDoiDuoc, pxkChuaDonChuaDuyet, goDonKhoiPxk, laVanPhong, danhDauVanPhongTacDong } from "../lib/pxkTuHuy";
 import { notifyWorkflowTask, emailsForRoleOrQC, pastActorsFor, MUA_CONG_NO_ROLES, TRA_HANG_ROLES, type ViecMoiRoleCol } from "../lib/taskNotify";
-import { pushThieuLkToKhovan, buildWorkUrl } from "../lib/khovanPushClient";
+import { buildWorkUrl } from "../lib/khovanPushClient";
 import { ANH_DA_GHI_NHAN_SQL } from "../lib/bangChungChuyenTien";
 import { quyVeMaChuan } from "../lib/linhKienXetDuyet";
 import { tachComboDong } from "../lib/lkCombo";
@@ -3869,15 +3869,7 @@ async function openThieuLkForDonHang(
     ),
   ]);
 
-  // Bao khovan (he Quan ly hang ve kho) biet ngay - xem giai thich day du o pushThieuLkToKhovan()
-  // trong lib/khovanPushClient.ts. Best-effort (waitUntil), khong chan tao ticket neu khovan loi/down.
-  const ddhRow = await c.env.DB.prepare("SELECT ma_lk, ten_lk_snapshot, nguoi_tao FROM dat_don_hang WHERE id = ?")
-    .bind(donHangId)
-    .first<{ ma_lk: string; ten_lk_snapshot: string | null; nguoi_tao: string }>();
-  if (ddhRow) {
-    const senderLabel = `Thiếu LK ${ddhRow.ten_lk_snapshot ?? ddhRow.ma_lk} (báo bởi ${user.email}, của ${ddhRow.nguoi_tao})`;
-    c.executionCtx.waitUntil(pushThieuLkToKhovan(c.env, thieuLkId, senderLabel, "Thiếu linh kiện - chờ Kho tìm nguồn hàng", buildWorkUrl(c.env, thieuLkId)));
-  }
+  // 14/12/2026: báo khovan qua hàng đợi khovan_outbox (trigger trên thieu_lk_log → lib/khovanOutbox.ts xả sau request) — bỏ pushThieuLkToKhovan.
 
   return { id: thieuLkId };
 }
@@ -6256,7 +6248,7 @@ datMuaLinhKien.post("/thieu-lk/:id/day-lai", async (c) => {
 // Logic dung chung cho 1 ticket thieu_lk - tach ra de route bulk-log tai su dung dung 1 cho (them
 // 2026-08-15, tieu chi UX #4), khong copy lai role-check/validate. Tra { error, status } khi khong
 // hop le, hoac { ok: true } khi thanh cong.
-async function applyThieuLkLog(
+export async function applyThieuLkLog(
   c: Context<{ Bindings: Env }>,
   id: string,
   trangThai: string,
