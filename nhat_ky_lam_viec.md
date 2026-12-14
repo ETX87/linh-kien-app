@@ -1338,4 +1338,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   (phát hiện + sửa lúc thử: dấu "đã qua Kho" nằm ở `tra_hang_log`, không phải `dat_don_hang_log`); bản tin cũ hơn bị khovan bỏ qua; hàng đợi xả hết.
   Typecheck backend qua. D1 local khôi phục (đơn DDH-000001/2, PXK-000002, TLK-000012, THB thử).
 - Việc còn dở: phát hành SAU khovan (khovan có API nhận trước): migration 0142 lên D1 thật + bump `APP_VERSION` 1.621 + deploy; NTH qua khovan; khovan Đợt 3 (màn Thiếu hàng).
+- Lên bản thật 14/12/2026 (chủ hệ thống "Phát hành luôn"): khovan v1.036 phát hành TRƯỚC (bảng `thieu_hang` + `POST /api/v1/thieu-hang`) → app này v1.621
+  (commit `ee1aa01`, migration `0142_khovan_outbox` lên D1 thật — 6 trigger có mặt, hàng đợi rỗng; Worker `32c5db58`). Tối 14/12 chưa có thay đổi nào → chưa
+  xác nhận chạy thật; sáng 15/12 kiểm `khovan_outbox` không ứ đọng + khovan có bản tin thiếu hàng.
 
