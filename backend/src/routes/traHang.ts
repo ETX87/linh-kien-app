@@ -570,6 +570,7 @@ export async function applyTraHangLog(
       `KTV ${ddh.nguoi_tao} trả hàng`,
       `Trả hàng "${ddh.ten_lk_snapshot} (x${ddh.so_luong_de_xuat})" - chờ Kho nhận, bàn giao QC`,
       buildWorkUrl(c.env, maThungTraMoi),
+      donHangId,
     );
     if (!pushResult.ok) return { error: "KHOVAN_PUSH_FAILED", status: 409 };
   }

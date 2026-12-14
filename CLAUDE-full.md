@@ -2134,3 +2134,13 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Nhãn rà soát khi bật không kiểm tồn: "rà soát hàng về sau khi bật "không kiểm tra tồn kho" cho mã X".
 - Đối chiếu dữ liệu thật (chỉ đọc): 2013070090 / MN2 cũ khả dụng 18 → mới 0 (giữ DDH-011191 + DDH-011025). Danh sách ứng viên hàng về: cũ 6 (trong đó DDH-011219 sẽ
   bị duyệt lại lần nữa), mới 4 (bỏ DDH-011219, DDH-011192); 14,7 ms. `donChoHangDuTonKho` 38 ms. Local: API đối tác + gợi ý miền khác chạy đúng (MN1 = MN2 dùng chung kho).
+
+## Bật lại đẩy sang khovan + API rà soát đêm (14/12/2026) — v1.620
+
+- Nguyên văn (phiên khovan): "Bật lại đẩy app Đặt LK sang khovan"; chốt "Rà soát đêm cả app LK"; "Các đơn trả thì ưu tiên lấy theo PXK và mã sự cố SCxxxx Tscxxxxx".
+- `KHOVAN_TAM_DUNG="0"` (wrangler.jsonc). Tắt lại = "1" + deploy (mọi lệnh đẩy / báo trạng thái + đồng bộ KTV sang khovan bỏ qua; `pushTraHangToKhovan` trả ok).
+- `lib/khovanPushClient.ts`: `SQL_DON_TRA(d)` = `ma_xuat_kho AS pxk, ma_yeu_cau_su_co AS ma_su_co, khu vực hiệu lực AS khu_vuc_ma, mienXuatHieuLuc(PXK) AS mien_pxk`;
+  `pushTraHangToKhovan` nhận thêm `donHangId` → gửi `export_slip_code`, `ma_su_co`, `sender_info.mien_pxk / khu_vuc_ma`. khovan tính khu vực: PXK → mã sự cố → KTV.
+- `routes/partnerKho.ts` (khoá `KHOVAN_PARTNER_API_KEY`): `GET /ra-soat/trang-thai?ids=` (id phiếu xuất + mã TRA-, ≤ 50) → `{ don: [{ id, trang_thai, loai_don?, ma_van_don?,
+  pxk, mien_pxk, ma_su_co?, khu_vuc_ma? }] }`; `GET /ra-soat/dang-mo` → phiếu xuất "Da chot xong don xuat" + TRA- "Cho kho xac nhan" (cùng tên / ghi chú / loai_don /
+  work_url như lúc đẩy). Bảng ánh xạ trạng thái nằm ở khovan `src/lib/raSoatDem.ts`.

@@ -1,4 +1,5 @@
 import type { Env } from "../types";
+import { khuVucHieuLucSql, mienXuatHieuLucSql } from "./mienXuat";
 
 // Link truy cap truc tiep 1 PXK/dong tra hang tren linh-kien-app theo ID (them 2026-09-09, xem
 // frontend/src/lib/pxkDeepLink.ts - dung LAI dung mau duong dan da lam cho PXK "/PMH-000001/"). Ham
@@ -77,9 +78,12 @@ export async function pushTraHangToKhovan(
   senderName: string,
   note: string,
   workUrl?: string | null,
+  // 14/12/2026: dong tra hang (dat_don_hang.id) -> gui kem PXK / mien kho xuat / ma su co / khu vuc KTV cho khovan tinh khu vuc MB-MN.
+  donHangId?: string | null,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (khovanTamDung(env)) return { ok: true };
   const url = `${env.KHOVAN_SYNC_BASE_URL.replace(/\/$/, "")}/api/v1/inbound/orders`;
+  const tt = donHangId ? await thongTinDonTra(env.DB, donHangId).catch(() => null) : null;
   try {
     const res = await env.KHOVAN_SYNC_SERVICE.fetch(url, {
       method: "POST",
@@ -87,7 +91,9 @@ export async function pushTraHangToKhovan(
       body: JSON.stringify({
         order_code: orderCode,
         sender_name: senderName,
-        sender_info: { loai_don: "tra_hang_qc", work_url: workUrl ?? undefined },
+        sender_info: { loai_don: "tra_hang_qc", work_url: workUrl ?? undefined, mien_pxk: tt?.mien_pxk ?? undefined, khu_vuc_ma: tt?.khu_vuc_ma ?? undefined },
+        export_slip_code: tt?.pxk ?? undefined,
+        ma_su_co: tt?.ma_su_co ?? undefined,
         note,
       }),
     });
@@ -171,4 +177,13 @@ export function notifyTraHangReceivedViaApp(env: Env, maThungTra: string, note: 
 // de khong con hien "cho xu ly" sai cho PXK nay nua.
 export function notifyPxkAdvancedViaApp(env: Env, orderCode: string, note: string): Promise<void> {
   return updateKhovanBoxStatus(env, orderCode, "handed_over", note);
+}
+
+// 14/12/2026 (khovan: "Các đơn trả thì ưu tiên lấy theo PXK và mã sự cố SCxxxx Tscxxxxx"): thong tin 1 dong tra hang de khovan hien / tim theo
+// PXK (ma_xuat_kho = phieu PTL- cua dong tra) + ma su co, va tinh khu vuc: mien kho xuat cua PXK -> (khovan hoi app Bao hanh theo ma su co) -> khu vuc KTV.
+export const SQL_DON_TRA = (d = "d") => `${d}.ma_xuat_kho AS pxk, ${d}.ma_yeu_cau_su_co AS ma_su_co, ${khuVucHieuLucSql(d)} AS khu_vuc_ma,
+  (SELECT ${mienXuatHieuLucSql("px")} FROM phieu_xuat_kho px WHERE px.id = ${d}.ma_xuat_kho) AS mien_pxk`;
+export async function thongTinDonTra(db: D1Database, donHangId: string) {
+  return db.prepare(`SELECT ${SQL_DON_TRA("d")} FROM dat_don_hang d WHERE d.id = ?`).bind(donHangId)
+    .first<{ pxk: string | null; ma_su_co: string | null; khu_vuc_ma: string | null; mien_pxk: string | null }>();
 }

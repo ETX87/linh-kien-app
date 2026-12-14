@@ -9,6 +9,8 @@ import { bumpVersions } from "../lib/dataVersions";
 import { mocGiaiDoanTraHangSql, quaHanGiaiDoanTraHang, traHangTuHuySql } from "../lib/hanLyDoCham";
 import { taiAppUserTheoEmail } from "../middleware/loadUser";
 import { applyTraHangLog } from "./traHang";
+import { buildWorkUrl, SQL_DON_TRA } from "../lib/khovanPushClient";
+import { mienXuatHieuLucSql } from "../lib/mienXuat";
 
 // Nguyen tac "Kho chi thao tac qua app kho van" (chot 2026-09-07): nhan vien Kho khong
 // con dang nhap/thao tac truc tiep trong app nay nua - cac buoc thuoc vai tro Kho trong
@@ -77,6 +79,51 @@ partnerKho.post("/phieu-xuat-kho/:id/dong-goi", async (c) => {
 // GET /ping - khovan "Kiểm tra kết nối": khoá đúng → 200, sai → 401 ở middleware.
 partnerKho.get("/ping", (c) => c.json({ ok: true, he: "linhkien" }));
 
+// ---- 14/12/2026: khovan ra soat nua dem (khovan src/lib/raSoatDem.ts) — bat lai day sang khovan cung ngay ----
+// GET /ra-soat/trang-thai?ids= — trang thai hien tai cua phieu xuat (id PXK/PMH/PCN/PTL) + thung tra hang (TRA-), toi da 50 ma / lan.
+partnerKho.get("/ra-soat/trang-thai", async (c) => {
+  const ids = (c.req.query("ids") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 50);
+  const tra = ids.filter((x) => x.toUpperCase().startsWith("TRA-"));
+  const pxk = ids.filter((x) => !x.toUpperCase().startsWith("TRA-"));
+  const ph = (a: string[]) => a.map(() => "?").join(",");
+  const [a, b] = await Promise.all([
+    pxk.length ? c.env.DB.prepare(
+      `SELECT p.id, p.trang_thai_hien_tai AS trang_thai, p.loai_don, p.ma_van_don, p.ma_misa AS pxk, ${mienXuatHieuLucSql("p")} AS mien_pxk
+         FROM phieu_xuat_kho p WHERE p.id IN (${ph(pxk)})`).bind(...pxk).all() : { results: [] },
+    tra.length ? c.env.DB.prepare(
+      `SELECT d.ma_thung_tra AS id, d.trang_thai_hien_tai AS trang_thai, ${SQL_DON_TRA("d")}
+         FROM dat_don_hang d WHERE d.loai_don = 'tra_hang' AND d.ma_thung_tra IN (${ph(tra)}) GROUP BY d.ma_thung_tra`).bind(...tra).all() : { results: [] },
+  ]);
+  return c.json({ don: [...a.results, ...b.results] });
+});
+
+// GET /ra-soat/dang-mo — viec Kho dang mo can co tren khovan: phieu xuat "Da chot xong don xuat" (cho Kho gui / nhan hang tra) + thung TRA- "Cho kho xac nhan".
+// Cung ten / ghi chu / loai don nhu luc day (phieuXuatKho.ts, traHang.ts) de khovan tao bo sung ma bi lo (vd 27/11–14/12 tam dung day).
+partnerKho.get("/ra-soat/dang-mo", async (c) => {
+  const [a, b] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT p.id, p.ma_misa AS pxk, p.loai_don, p.nguoi_nhan_hang, ${mienXuatHieuLucSql("p")} AS mien_pxk
+         FROM phieu_xuat_kho p WHERE p.trang_thai_hien_tai = 'Da chot xong don xuat' ORDER BY p.id`).all<Record<string, string | null>>(),
+    c.env.DB.prepare(
+      `SELECT d.ma_thung_tra AS id, d.nguoi_tao, d.ten_lk_snapshot, d.so_luong_de_xuat, ${SQL_DON_TRA("d")}
+         FROM dat_don_hang d WHERE d.loai_don = 'tra_hang' AND d.trang_thai_hien_tai = 'Cho kho xac nhan' AND d.ma_thung_tra IS NOT NULL
+        GROUP BY d.ma_thung_tra ORDER BY d.ma_thung_tra`).all<Record<string, string | number | null>>(),
+  ]);
+  const don = [
+    ...a.results.map((p) => ({
+      id: p.id, pxk: p.pxk, loai_don: p.loai_don, mien_pxk: p.mien_pxk, work_url: buildWorkUrl(c.env, String(p.id)),
+      ten: `Xuất kho ${p.pxk?.trim() || p.id}` + (p.nguoi_nhan_hang ? ` (giao ${p.nguoi_nhan_hang})` : ""),
+      note: p.loai_don === "tra_hang" ? "Trả hàng - chờ Kho xác nhận nhận hàng" : "Xuất kho - chờ Kho gửi/hàng trữ kho",
+    })),
+    ...b.results.map((d) => ({
+      id: d.id, pxk: d.pxk, ma_su_co: d.ma_su_co, khu_vuc_ma: d.khu_vuc_ma, mien_pxk: d.mien_pxk, loai_don: "tra_hang_qc",
+      work_url: buildWorkUrl(c.env, String(d.id)), ten: `KTV ${d.nguoi_tao} trả hàng`, email: d.nguoi_tao,
+      note: `Trả hàng "${d.ten_lk_snapshot} (x${d.so_luong_de_xuat})" - chờ Kho nhận, bàn giao QC`,
+    })),
+  ];
+  return c.json({ don });
+});
+
 // GET /tra-hang/cho-kho?q=&ktv= - dòng trả hàng "Cho kho xac nhan" có mã thùng TRA- (kể cả đơn quá 10 ngày "tự hủy" hiển thị -
 // hàng về muộn Kho vẫn xác nhận được như trên app). ktv = mã KTV (ktv_lien_he.ma_ktv) hoặc email; q = mã thùng / mã đơn / mã LK.
 partnerKho.get("/tra-hang/cho-kho", async (c) => {
@@ -86,15 +133,16 @@ partnerKho.get("/tra-hang/cho-kho", async (c) => {
   const binds: unknown[] = [];
   if (q) {
     const like = `%${q.replace(/[!%_]/g, (m) => "!" + m)}%`;
-    where.push("(d.ma_thung_tra LIKE ? ESCAPE '!' OR d.id LIKE ? ESCAPE '!' OR d.ma_lk LIKE ? ESCAPE '!')");
-    binds.push(like, like, like);
+    // 14/12/2026: tim them theo PXK (ma_xuat_kho) + ma su co SC… / TSC… (khovan: "Các đơn trả thì ưu tiên lấy theo PXK và mã sự cố").
+    where.push("(d.ma_thung_tra LIKE ? ESCAPE '!' OR d.id LIKE ? ESCAPE '!' OR d.ma_lk LIKE ? ESCAPE '!' OR d.ma_xuat_kho LIKE ? ESCAPE '!' OR d.ma_yeu_cau_su_co LIKE ? ESCAPE '!')");
+    binds.push(like, like, like, like, like);
   }
   if (ktv) {
     where.push("(d.nguoi_tao = ? OR d.nguoi_tao IN (SELECT k.email_dang_nhap FROM ktv_lien_he k WHERE k.ma_ktv = ?))");
     binds.push(ktv, ktv);
   }
   const { results } = await c.env.DB.prepare(
-    `SELECT d.id, d.ma_thung_tra, d.nguoi_tao, d.ma_lk, d.ten_lk_snapshot, d.so_luong_de_xuat, d.so_luong_thuc_xuat,
+    `SELECT d.id, d.ma_thung_tra, d.nguoi_tao, d.ma_lk, d.ten_lk_snapshot, d.so_luong_de_xuat, d.so_luong_thuc_xuat, d.ma_xuat_kho, d.ma_yeu_cau_su_co,
             (SELECT k.ma_ktv FROM ktv_lien_he k WHERE k.email_dang_nhap = d.nguoi_tao LIMIT 1) AS ma_ktv,
             COALESCE((SELECT k.ten_hien_thi FROM ktv_lien_he k WHERE k.email_dang_nhap = d.nguoi_tao LIMIT 1), (SELECT u.ten FROM users u WHERE u.email = d.nguoi_tao)) AS ten_ktv,
             ${mocGiaiDoanTraHangSql("d")} AS moc_giai_doan, ${traHangTuHuySql("d")} AS qua_10_ngay

@@ -1312,3 +1312,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Còn lại: chưa rà lại các đơn đã tự duyệt trước đây theo công thức cũ.
 
 - **Đã lên bản thật** 11/12/2026 · v1.619 · commit `10f8551`; `npm run deploy` (Version ID 97291982). Không có migration. (Đẩy GitHub bằng tài khoản smarttradevp-lgtm cho riêng lệnh push — tài khoản gh đang chọn là tài khoản khác không có quyền.)
+
+## 14/12/2026 — v1.620: bật lại đẩy sang khovan + API rà soát đêm + khu vực / PXK / mã sự cố đơn trả
+
+- Yêu cầu (nguyên văn, phiên khovan): "1. Bật lại đẩy app Đặt LK sang khovan" (chốt "Rà soát đêm cả app LK") + "các data về có thêm khu vực MB, MN" +
+  "Các đơn trả thì ưu tiên lấy theo PXK và mã sự cố SCxxxx Tscxxxxx" (chốt "Cả hai") → "Duyệt, làm theo".
+- Đã làm: `wrangler.jsonc` `KHOVAN_TAM_DUNG="0"`; `lib/khovanPushClient.ts` `pushTraHangToKhovan(..., donHangId)` gửi kèm PXK / mã sự cố / khu vực KTV / kho xuất PXK
+  (`SQL_DON_TRA`, `thongTinDonTra`); `routes/partnerKho.ts` API `GET /ra-soat/trang-thai`, `GET /ra-soat/dang-mo`, `tra-hang/cho-kho` tìm + trả thêm `ma_xuat_kho`,
+  `ma_yeu_cau_su_co`.
+- Kiểm thử: typecheck; local app này ↔ khovan local ↔ app Bảo hành local (cấu hình tạm không trỏ bản thật): 2 API trả đúng, khovan rà soát áp đúng trạng thái
+  (KTV đã nhận / Hàng trừ kho → Đã kết thúc, TN đã duyệt → Đã nhận), tạo bổ sung phiếu đang mở, khu vực TRA- theo PXK / mã sự cố. D1 local khôi phục sau khi thử.
+- Rủi ro đã nêu: khoá chiều app này → khovan chưa thử từ 07/12; Kế toán duyệt trả hàng bị chặn nếu khovan lỗi → theo dõi ngay sau deploy, lỗi thì đặt lại "1".
