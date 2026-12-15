@@ -1398,5 +1398,6 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   bản tin PXK "Da chot xong don xuat" gửi kèm `da_in`; `routes/partnerKho.ts` `POST /phieu-xuat-kho/:id/da-in-phieu` (khovan báo đã in / chưa in — chỉ khi phiếu chờ Kho gửi).
 - Kiểm thử (local, D1 thử riêng, khovan local): đổi cờ qua API → trigger → hàng đợi xả ngay → khovan "Đã in" + nhật ký "Hệ thống: App Đặt LK"; mã không có → 404. Chiều khovan → app này
   ở local bị lẫn Worker "linhkien" khác đang chạy cùng máy — API gọi trực tiếp chạy đúng. Typecheck.
-- Việc còn dở: phát hành (migration 0145 + `APP_VERSION` 1.626) TRƯỚC khovan v1.050.
+- Lên bản thật 15/12/2026: v1.626 (commit 27e2d20, migration 0145 lên D1 thật, Worker ece5ad34) TRƯỚC khovan v1.050. Bản tin cờ in do migration đẩy lúc khovan chưa có cột bị bỏ qua → sau khi khovan v1.050 lên, đưa lại 17 PXK đã in vào hàng đợi.
+- Việc còn dở: kiểm 1 phiếu xuất thật.
 
