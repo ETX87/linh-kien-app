@@ -1351,7 +1351,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn"): khovan v1.039 TRƯỚC → app này v1.622 (commit `3c0368d`, migration `0143_khovan_outbox_nth`
   lên D1 thật — 8 trigger `trg_kvo%`; Worker `1add921a`). Lúc phát hành 0 phiếu NTH "Cho kho kiem tra" → chưa có thao tác thật qua khovan.
 
-## 15/12/2026 — GS khu vực xác nhận máy từ kho (luồng mới từ khovan; chưa phát hành, sẽ là v1.623)
+## 15/12/2026 — v1.623: GS khu vực xác nhận máy từ kho (luồng mới từ khovan)
 
 - Yêu cầu (nguyên văn, phiên khovan): "thêm 1 luồng 'GS khu vực xác nhận' => thông tin tương tự bàn giao KTV SCVP. => đẩy sang app linh kiện thêm menu
   'Chờ giám sát xác nhận máy từ kho' => thêm SLA 8h + cảnh báo như các logic khác". Chốt: GS = GS chính khu vực của KTV (khovan hiện mặc định), không có
