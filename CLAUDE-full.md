@@ -2193,3 +2193,14 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   layout/navConfig.ts (mục `gs-may`, vai Giám sát), App.tsx (`?gs_may=`), gd/KhungApple.tsx (nhãn ngắn).
 - Kiểm thử: xem nhat_ky_lam_viec.md mục cùng ngày.
 
+## Nút ⧉ sao chép ID ở mọi vị trí (15/12/2026) — v1.625
+
+- Nguyên văn: "tất cả các vị trí có chứa ID đều thêm nút copy nhanh".
+- Trước: `gd/maCopy.ts` (v1.604) chỉ chạy trong `KhungApple` (giao diện mới `?gd=moi`, mặc định TẮT) → giao diện cũ không có nút nào; tấm trượt chi tiết
+  (`fixed inset-y-0`, vd chi tiết đơn) cũng bị bỏ sót vì vùng quét chỉ có `.fixed.inset-0`.
+- Đã làm: `batMaCopy()` gọi 1 lần ở `main.tsx` (bỏ khỏi `KhungApple`); `VUNG` thêm `main` (khung cũ) và `.fixed` (mọi popup / tấm trượt).
+  Luật mới `maNgoac`: chuỗi có chữ kết thúc bằng "(MÃ)" (mã có số, ≥ 4 ký tự, không phải tiền / ngày) → ⧉ chèn ở ĐẦU phần tử sâu nhất chứa chuỗi
+  (`data-kieu="dau"`, ô bảng cắt … ở cuối vẫn thấy nút; bỏ qua nếu nằm trong button / link). `code-link` "#PMH-000040" → chép "PMH-000040"
+  (dọn nút mồ côi so sánh cũng bỏ `#`, tránh gỡ / gắn lại mỗi lượt quét).
+- Kiểm (local, giao diện cũ + mới): Đơn hàng (mã LK trong ngoặc, bấm ⧉ → ✓, không mở dòng), tấm chi tiết đơn (DDH-…, PMH-…), Phiếu xuất 60 nút,
+  Thiếu hàng 40, Danh sách KTV 75, Quỹ 20, Hàng trả, Bảng giá, Công nợ; typecheck frontend.

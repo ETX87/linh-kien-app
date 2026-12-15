@@ -272,7 +272,8 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 - v1.604 "làm lại từng màn" (`gd/oDich.tsx`): component dùng chung TỰ CHUYỂN CHỖ ở giao diện mới, giao diện cũ vẽ tại chỗ như trước:
   `Tabs` cấp 1 → cột 2, cấp 2 → tab chữ thanh trên; `LenTren` (ô tìm / lọc / Excel) → thanh trên; `BoLocTren` → nút "≡ Bộ lọc (n)" mở tấm lọc;
   `LenDay` / `KhungHangLoat` (nút tác động, thao tác hàng loạt khi tick) → thanh đáy cố định (`chinh` = nút chính của màn, cụm khác hạ nút phụ);
-  `LenCot2` (menu phụ có số đếm) → cột 2; nút ⧉ sao chép tự gắn cạnh mọi mã / ID (`gd/maCopy.ts`). Bảng tải hết về máy lọc + sắp xếp trên tiêu đề:
+  `LenCot2` (menu phụ có số đếm) → cột 2; nút ⧉ sao chép tự gắn cạnh mọi mã / ID (`gd/maCopy.ts`, từ v1.625 chạy ở CẢ giao diện cũ lẫn mới, gọi 1 lần ở `main.tsx`;
+  quét trong nội dung trang + mọi popup / tấm trượt `.fixed`; mã trong ngoặc cuối "Tên LK (MÃ)" → ⧉ ở ĐẦU ô; `#PMH-…` chép bỏ `#`). Bảng tải hết về máy lọc + sắp xếp trên tiêu đề:
   `lib/useLocClient.tsx`. Bộ lọc chọn nhiều dùng chung `ChonNhieu` (= `KhuVucChipFilter`); backend nhận nhiều giá trị nối "|" (giữ tương thích 1 giá trị):
   `/users` vai_tro + khu_vuc, `/etx-nhan-su` tai_khoan, `/quy-ktv` email (mọi tab) + `ket_qua` (khoản chuyển) + loai (sổ quỹ) + nguon (tiền ngoài),
   `/khach-le` nhom, `/bao-cao-toc-do` nhom_id. Rà soát + phần còn lại: `docs/RA_SOAT_GIAO_DIEN_APPLE.md`.

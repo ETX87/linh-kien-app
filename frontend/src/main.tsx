@@ -13,6 +13,7 @@ import "./styles/tokens.css";
 import "./gd/cheDo";
 import "./gd/apple.css";
 import "./gd/apple-man.css";
+import { batMaCopy } from "./gd/maCopy";
 import { HopXacNhanGoc } from "./components/ui/XacNhan";
 import { NgonNguGate } from "./i18n";
 
@@ -51,3 +52,6 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Nut ⧉ sao chep canh moi ma / ID - chay o CA giao dien cu lan giao dien moi (v1.625, truoc chi giao dien moi).
+batMaCopy();

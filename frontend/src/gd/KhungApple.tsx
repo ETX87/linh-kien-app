@@ -13,7 +13,6 @@ import type { ViewAsRole } from "../auth/viewAsRoles";
 import { t, ChonNgonNgu } from "../i18n";
 import { doiCheDoGd } from "./cheDo";
 import { datDich, useCoNoiDung, useDich } from "./oDich";
-import { batMaCopy } from "./maCopy";
 
 // Ref o dich ON DINH (ham cap module) - ref inline doi moi lan render se goi null/el lien tuc.
 const refC2 = (el: HTMLDivElement | null) => datDich("c2", el);
@@ -193,7 +192,6 @@ export function KhungApple(p: KhungAppleProps) {
     return pushOverlayClose(() => setLuoiMo(false));
   }, [luoiMo]);
   useEffect(() => setLuoiMo(false), [active]);
-  useEffect(() => batMaCopy(), []);
   const oDay = useDich("day");
   const coDay = useCoNoiDung(oDay);
 

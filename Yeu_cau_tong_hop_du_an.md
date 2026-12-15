@@ -284,6 +284,8 @@ nếu có khác biệt với C1/C2 ở trên)
 - (09/12/2026) "giao diện vẫn chưa chuyển đổi hoàn toàn => rà soát lại từng màn hình… xác định các phân chưa đạt" → "Làm lại từng màn" → ✅ v1.604: rà soát
   `docs/RA_SOAT_GIAO_DIEN_APPLE.md`; 15 màn đã chuyển công cụ tìm / lọc lên thanh trên, nút tác động xuống thanh đáy, tab con lên cột 2, ⧉ cạnh mọi mã,
   lọc chọn nhiều; còn lọc cột bảng phân trang server.
+- (15/12/2026) "tất cả các vị trí có chứa ID đều thêm nút copy nhanh" → ✅ v1.625: ⧉ sao chép chạy ở cả giao diện cũ (mặc định) và mới,
+  cả trong tấm trượt chi tiết bên phải, mã trong ngoặc sau tên linh kiện; bấm ⧉ chỉ chép, không mở dòng.
 
 ---
 

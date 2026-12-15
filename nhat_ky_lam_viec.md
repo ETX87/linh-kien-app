@@ -1381,3 +1381,11 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck backend qua; chạy thử điều kiện lọc trên D1 thật (chỉ đọc) — đúng cú pháp, loại đúng ticket B2B.
 - Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn"): v1.624 (commit bump sau `49b43b4`, không migration, Worker `0c3d0649`).
   Lúc phát hành khovan còn 17 TLK B2B mở → kiểm 14:06 giờ VN: cả 17 đã đóng bên khovan ("Khong con ben he goc"), lượt kéo không báo lỗi / bỏ sót.
+
+## 15/12/2026 — v1.625: nút ⧉ sao chép ID ở mọi vị trí (cả giao diện cũ)
+
+- Yêu cầu (nguyên văn): "tất cả các vị trí có chứa ID đều thêm nút copy nhanh".
+- Đã làm: bộ quét `gd/maCopy.ts` chạy ở cả 2 giao diện (gọi ở `main.tsx`), quét thêm `<main>` khung cũ + mọi popup / tấm trượt `.fixed`;
+  nhận thêm mã trong ngoặc sau tên ("Remote dieu hoa Casper (LK-DEMO-003)") — ⧉ ở đầu ô; mã dạng "#PMH-…" chép bỏ dấu `#`.
+- Kiểm thử: local giao diện cũ + `?gd=moi`: Đơn hàng, tấm chi tiết đơn, Phiếu xuất, Thiếu hàng, KTV, Quỹ, Hàng trả, Bảng giá, Công nợ đều có ⧉;
+  bấm ⧉ đổi ✓, không mở chi tiết; nút không bị gỡ / gắn lại liên tục; typecheck frontend qua.
