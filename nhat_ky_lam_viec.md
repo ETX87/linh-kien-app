@@ -1370,3 +1370,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn"): v1.623 (commit `aa6b991`, migration `0144_gs_xac_nhan_may` lên D1 thật, Worker `73fe2043`) TRƯỚC → khovan v1.046.
   API mới có mặt (401 khi thiếu khoá / chưa đăng nhập); khovan đọc được 19 khu vực (14 có GS chính).
 - Việc còn dở: kiểm 1 phiếu thật; khovan mới biết khu vực của 58 KTV (đồng bộ KTV sang khovan chỉ gửi KTV vừa đổi) — cần đồng bộ lại toàn bộ KTV sang khovan để GS hiện sẵn.
+
+## 15/12/2026 — v1.624: TLK linh kiện B2B không đẩy sang khovan
+
+- Yêu cầu (nguyên văn): "đơn thiếu linh kiện của linh kiện b2b không cần đẩy sang app kho vận".
+- Đã làm: `lib/khovanThieuHang.ts` `SQL_TLK` bỏ ticket có `linh_kien.nhom_lk = 'b2b'` — dùng chung cho đẩy (hàng đợi khovan), API kéo `thieu-hang/cho-kho`
+  và chi tiết `thieu-hang/TLK/:id` (B2B → 404). Ticket B2B vẫn xử lý bình thường trên app này (Kho nhóm B2B). THB / NTH giữ nguyên.
+- Ảnh hưởng: lúc sửa có 17 TLK B2B còn mở (8 Chờ Kho, 2 Chờ mua, 7 Mua đã đặt) đang nằm bên khovan → lượt kéo đối chiếu kế tiếp sau phát hành
+  sẽ đóng chúng bên khovan ("Khong con ben he goc"), không báo "bỏ sót".
+- Kiểm thử: typecheck backend qua; chạy thử điều kiện lọc trên D1 thật (chỉ đọc) — đúng cú pháp, loại đúng ticket B2B.
+- Việc còn dở: phát hành v1.624 (chưa deploy).

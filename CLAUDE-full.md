@@ -2157,6 +2157,9 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   phiên bản ts đã xử lý; lỗi mạng / 5xx / 401 giữ lại; 404 (khovan không có đơn) bỏ. `KHOVAN_TAM_DUNG="1"` → không xả (hàng đợi giữ nguyên).
   Ánh xạ `dichPxk` / `dichTra` PHẢI khớp khovan `lib/raSoatDem.ts`. `qua_kho` = có `tra_hang_log` 'Cho QC xac nhan' (KHÔNG phải dat_don_hang_log).
 - `lib/khovanThieuHang.ts`: khuôn bản tin TLK / THB (`SQL_TLK`, `banTinTlk`, `banTinThb`, tập "đang mở" `TLK_DANG_MO` / `THB_DANG_MO`), `baoKhovanThieuHang`.
+- **TLK của linh kiện B2B không sang khovan** (15/12/2026, v1.624 — nguyên văn: *"đơn thiếu linh kiện của linh kiện b2b không cần đẩy sang app kho vận"*):
+  `SQL_TLK` thêm điều kiện `linh_kien.nhom_lk != 'b2b'` → bỏ ở cả đẩy, L1 `cho-kho` và L2 chi tiết (404). Phiếu B2B khovan đã có (17 phiếu mở lúc sửa)
+  được lượt kéo đối chiếu khovan đóng ("Khong con ben he goc"). LK chưa phân nhóm / không có trong danh mục vẫn đẩy. THB / NTH không đổi.
 - API khovan gọi (`routes/partnerKho.ts`, khoá `X-Khovan-Key`): L1 `GET /thieu-hang/cho-kho`, L2 `GET /thieu-hang/:loai/:id`, L3 `POST /thieu-lk/:id/log`
   (bước: Kho da tiep nhan / Kho da cap nhat / Da co hang / Kho xac nhan hang da ve / Kho tu choi sai TT / Cho mua hang; `applyThieuLkLog` nay export),
   L4 `POST /thieu-hang-bh/:id/log` (Kho da tiep nhan / Cho mua hang / Kho xac nhan hang da ve / Kho tu choi). `actor_email` phải là tài khoản có cờ Kho

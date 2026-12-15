@@ -43,7 +43,11 @@ export interface BanTinThieuHang {
   doc_luc: string;
 }
 
-/** Câu SELECT 1 dòng TLK đủ thông tin cho khovan (dùng chung cho đẩy + API L1/L2). `where` dùng alias t (thieu_lk), d (dat_don_hang). */
+/** Câu SELECT 1 dòng TLK đủ thông tin cho khovan (dùng chung cho đẩy + API L1/L2). `where` dùng alias t (thieu_lk), d (dat_don_hang).
+ *  BỎ TLK của linh kiện B2B (linh_kien.nhom_lk = 'b2b') — chốt chủ hệ thống 15/12/2026: "đơn thiếu linh kiện của linh kiện b2b không cần
+ *  đẩy sang app kho vận". Lọc ở ĐÂY nên cả 3 đường đều bỏ: đẩy (baoKhovanThieuHang), kéo danh sách (/thieu-hang/cho-kho) và chi tiết
+ *  (/thieu-hang/TLK/:id → 404) — phiếu B2B khovan đã có sẵn sẽ được lượt kéo đối chiếu đóng ("Khong con ben he goc"). LK không có trong
+ *  danh mục / chưa phân nhóm vẫn đẩy như cũ. B2B vẫn xử lý bình thường trên app này (Kho nhóm B2B). */
 export const SQL_TLK = (where: string) => `
   SELECT t.id, t.ly_do, t.ngay_tao, t.ngay_du_kien_co_hang, t.ma_eo_mua, t.eo_ve_du, t.dat_don_hang_id,
          d.ma_lk, d.ten_lk_snapshot, d.so_luong_de_xuat, d.nguoi_tao AS ktv_email, u.ten AS ktv_ten, ${khuVucHieuLucSql("d")} AS khu_vuc_ma, d.ma_yeu_cau_su_co,
@@ -52,7 +56,8 @@ export const SQL_TLK = (where: string) => `
     JOIN dat_don_hang d ON d.id = t.dat_don_hang_id
     LEFT JOIN users u ON u.email = d.nguoi_tao
     LEFT JOIN thieu_lk_log l ON l.id = (SELECT MAX(l2.id) FROM thieu_lk_log l2 WHERE l2.thieu_lk_id = t.id)
-   WHERE ${where}`;
+   WHERE (${where})
+     AND COALESCE((SELECT lk_nhom.nhom_lk FROM linh_kien lk_nhom WHERE lk_nhom.ma_linh_kien = d.ma_lk), '') != 'b2b'`;
 
 export type DongTlk = {
   id: string; ly_do: string | null; ngay_tao: string | null; ngay_du_kien_co_hang: string | null; ma_eo_mua: string | null; eo_ve_du: string | null;
