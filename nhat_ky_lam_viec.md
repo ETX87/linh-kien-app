@@ -1391,12 +1391,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   bấm ⧉ đổi ✓, không mở chi tiết; nút không bị gỡ / gắn lại liên tục; typecheck frontend qua.
 - Lên bản thật 15/12/2026: v1.625 (commit `092a18a`, không migration, Worker `ffca4615`).
 
-## 15/12/2026 — Đồng bộ cờ "Đã in phiếu" phiếu xuất với khovan (chưa phát hành, sẽ là v1.624)
+## 15/12/2026 — v1.626: Đồng bộ cờ "Đã in phiếu" phiếu xuất với khovan
 
 - Yêu cầu (nguyên văn, phiên khovan): "danh sách chờ gửi hàng, thêm trạng thái chờ in phiếu, đã in, đã gửi chờ nhận tương tự các hệ thống đổi trả, linh kiện" — chốt "Đồng bộ 2 chiều", "Chỉ đánh dấu".
 - Đã làm: migration 0145 (dựng lại trigger `trg_kvo_pxk` bắt thêm `da_in_phieu`; đưa 1 lần các PXK đang chờ Kho gửi mà đã in vào hàng đợi); `lib/khovanOutbox.ts`
   bản tin PXK "Da chot xong don xuat" gửi kèm `da_in`; `routes/partnerKho.ts` `POST /phieu-xuat-kho/:id/da-in-phieu` (khovan báo đã in / chưa in — chỉ khi phiếu chờ Kho gửi).
 - Kiểm thử (local, D1 thử riêng, khovan local): đổi cờ qua API → trigger → hàng đợi xả ngay → khovan "Đã in" + nhật ký "Hệ thống: App Đặt LK"; mã không có → 404. Chiều khovan → app này
   ở local bị lẫn Worker "linhkien" khác đang chạy cùng máy — API gọi trực tiếp chạy đúng. Typecheck.
-- Việc còn dở: phát hành (migration 0145 + `APP_VERSION` 1.624) TRƯỚC khovan v1.050.
+- Việc còn dở: phát hành (migration 0145 + `APP_VERSION` 1.626) TRƯỚC khovan v1.050.
 

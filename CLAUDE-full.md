@@ -2205,7 +2205,7 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Kiểm (local, giao diện cũ + mới): Đơn hàng (mã LK trong ngoặc, bấm ⧉ → ✓, không mở dòng), tấm chi tiết đơn (DDH-…, PMH-…), Phiếu xuất 60 nút,
   Thiếu hàng 40, Danh sách KTV 75, Quỹ 20, Hàng trả, Bảng giá, Công nợ; typecheck frontend.
 
-## Đồng bộ cờ "Đã in phiếu" phiếu xuất với khovan (15/12/2026) — v1.624
+## Đồng bộ cờ "Đã in phiếu" phiếu xuất với khovan (15/12/2026) — v1.626
 
 - Yêu cầu (nguyên văn, phiên khovan): "danh sách chờ gửi hàng, thêm trạng thái chờ in phiếu, đã in, đã gửi chờ nhận tương tự các hệ thống đổi trả, linh kiện" — chốt "Đồng bộ 2 chiều", "Chỉ đánh dấu".
 - `POST /api/khovan-partner/kho-action/phieu-xuat-kho/:id/da-in-phieu` { da_in } — mirror PATCH `/api/phieu-xuat-kho/:id/da-in-phieu`, chỉ khi `Da chot xong don xuat` (khác → 409).
