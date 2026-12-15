@@ -1379,4 +1379,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Ảnh hưởng: lúc sửa có 17 TLK B2B còn mở (8 Chờ Kho, 2 Chờ mua, 7 Mua đã đặt) đang nằm bên khovan → lượt kéo đối chiếu kế tiếp sau phát hành
   sẽ đóng chúng bên khovan ("Khong con ben he goc"), không báo "bỏ sót".
 - Kiểm thử: typecheck backend qua; chạy thử điều kiện lọc trên D1 thật (chỉ đọc) — đúng cú pháp, loại đúng ticket B2B.
-- Việc còn dở: phát hành v1.624 (chưa deploy).
+- Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn"): v1.624 (commit bump sau `49b43b4`, không migration, Worker `0c3d0649`).
+  Lúc phát hành khovan còn 17 TLK B2B mở → kiểm 14:06 giờ VN: cả 17 đã đóng bên khovan ("Khong con ben he goc"), lượt kéo không báo lỗi / bỏ sót.
