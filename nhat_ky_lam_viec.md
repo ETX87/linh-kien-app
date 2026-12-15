@@ -1389,3 +1389,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   nhận thêm mã trong ngoặc sau tên ("Remote dieu hoa Casper (LK-DEMO-003)") — ⧉ ở đầu ô; mã dạng "#PMH-…" chép bỏ dấu `#`.
 - Kiểm thử: local giao diện cũ + `?gd=moi`: Đơn hàng, tấm chi tiết đơn, Phiếu xuất, Thiếu hàng, KTV, Quỹ, Hàng trả, Bảng giá, Công nợ đều có ⧉;
   bấm ⧉ đổi ✓, không mở chi tiết; nút không bị gỡ / gắn lại liên tục; typecheck frontend qua.
+- Lên bản thật 15/12/2026: v1.625 (commit `092a18a`, không migration, Worker `ffca4615`).
