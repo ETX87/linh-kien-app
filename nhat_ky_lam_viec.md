@@ -1425,3 +1425,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - 15/12/2026 (chủ hệ thống "tạo key theo nguyên tắc tạo key trên etx87 rồi đặt"): đã tạo khoá `tpo_R1_…` ngẫu nhiên 32 byte, nạp `MUAHANG_TAO_PO_KEY` (Worker linhkien + GitHub secret ETX87/linh-kien-app)
   và `TAO_PO_KEY_LINHKIEN` (Worker muahang + GitHub secret ETX87/eo-mua-hang), bản lưu máy ở thư mục cha EO MUA HANG (ngoài git). Kiểm thật: nguồn linhkien được nhận, nguồn khác 403.
   Còn dở: Admin điền người duyệt mua mặc định; thử 1 ticket thật.
+- 15/12/2026 (chủ hệ thống "Đặt người này"): cấu hình `eo_tao_po.nguoi_duyet` trên D1 thật = người duyệt toàn bộ PO thiếu hàng 10–12/2026 (cũng là tài khoản Mua hàng duy nhất,
+  đang hoạt động bên App EO). Tính năng đã đủ điều kiện chạy thật; còn dở: theo dõi lần bấm thật đầu tiên.
