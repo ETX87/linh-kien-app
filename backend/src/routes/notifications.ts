@@ -1,3 +1,4 @@
+import { phamViGsx } from "../lib/gsXacNhanMay";
 import { traHangTuHuySql } from "../lib/hanLyDoCham";
 import { demHoanTienCanXuLy } from "../lib/phieuHoanTien";
 import { demNopTienCanXuLy } from "../lib/nopTienQuy";
@@ -113,6 +114,8 @@ export interface NotificationsCountPayload {
   viPhamCanGiaiTrinh?: number;
   // KTV nop tien vao quy cho Ke toan xac nhan (migration 0104) - Sidebar cong vao so muc "Quỹ & chuyển tiền".
   nopTienCanXuLy: number;
+  // GS khu vuc xac nhan may tu kho dang cho (migration 0144) - badge muc "Chờ GS xác nhận máy từ kho" (GS trong pham vi / Admin).
+  gsMayCho?: number;
 }
 
 function gsInClause(gsSet: Set<string> | null, ddhAlias: string): { sql: string; binds: string[] } | null {
@@ -463,8 +466,13 @@ notifications.get("/count", async (c) => {
         "SELECT COUNT(*) as n FROM vi_pham v WHERE v.trang_thai = 'Cho giai trinh' AND EXISTS (SELECT 1 FROM json_each(COALESCE(v.nguoi_phu_trach, '[]')) j WHERE j.value = ?)",
       ).bind(user.email).first<{ n: number }>()
     : null;
+  const pvGs = phamViGsx(user);
+  const gsRow = pvGs
+    ? await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM gs_xac_nhan_may g WHERE ${pvGs.sql} AND g.trang_thai = 'Cho GS xac nhan'`).bind(...pvGs.binds).first<{ n: number }>()
+    : null;
   const data: NotificationsCountPayload = {
     datMuaLk, ktvLogChuaDoc: row?.n ?? 0, lkChoXetDuyet: lkRow?.n ?? 0, hoanTienCanXuLy, nopTienCanXuLy, viPhamCanGiaiTrinh: vpRow?.n ?? 0,
+    gsMayCho: gsRow?.n ?? 0,
   };
   return c.json(data);
 });

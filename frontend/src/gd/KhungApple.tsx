@@ -47,6 +47,7 @@ const NHAN_NGAN: Record<string, string> = {
   "bao-cao-toc-do": "Tốc độ",
   "bc-kpis-thang": "KPIs",
   "vi-pham": "Vi phạm",
+  "gs-may": "GS xác nhận",
   "luong-he-thong": "Luồng",
   settings: "Cài đặt",
   users: "Người dùng",

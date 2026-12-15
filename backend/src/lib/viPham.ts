@@ -27,7 +27,7 @@ import { sendPushToUser } from "./webPush";
 import { traHangTuHuySql, TRA_HANG_TU_HUY_NGAY } from "./hanLyDoCham";
 
 export type BoPhan = "tbp" | "gs" | "tn" | "kho" | "mua_hang" | "ke_toan" | "qc";
-type Nguon = "dat_don_hang_log" | "tra_hang_log" | "thieu_lk_log" | "phieu_xuat_kho_log" | "khoan_chuyen_tien";
+type Nguon = "dat_don_hang_log" | "tra_hang_log" | "thieu_lk_log" | "phieu_xuat_kho_log" | "khoan_chuyen_tien" | "gs_xac_nhan_may";
 
 export interface BuocViPham {
   ma: string;
@@ -54,6 +54,8 @@ export const BUOC_VI_PHAM: BuocViPham[] = [
   { ma: "th_kho", ten: "Kho xác nhận (trả hàng)", loai: "tra_hang", nguon: "tra_hang_log", trangThai: "Cho kho xac nhan", boPhan: "kho", doiTuong: "don" },
   { ma: "th_qc", ten: "QC xác nhận (trả hàng)", loai: "tra_hang", nguon: "tra_hang_log", trangThai: "Cho QC xac nhan", boPhan: "qc", doiTuong: "don" },
   { ma: "th_tn", ten: "Duyệt tổng trả hàng (Kế toán thay TN)", loai: "tra_hang", nguon: "tra_hang_log", trangThai: "Cho TN duyet tong", boPhan: "tn", doiTuong: "don" },
+  // 15/12/2026 (migration 0144): GS khu vực xác nhận máy Kho nhận trên khovan — SLA 8 giờ làm việc. doi_tuong_id = mã phiếu khovan (GN-…).
+  { ma: "gs_xac_nhan_may", ten: "GS xác nhận máy từ kho", loai: "dat_hang", nguon: "gs_xac_nhan_may", trangThai: "Cho GS xac nhan", boPhan: "gs", doiTuong: "don" },
 ];
 export const BUOC_THEO_MA = new Map(BUOC_VI_PHAM.map((b) => [b.ma, b]));
 
@@ -75,7 +77,7 @@ export const LY_DO_TU_HUY_TRA_HANG = "Đơn tự hủy — KTV không gửi hàn
 export const LY_DO_KHONG_DUNG = "Ghi nhận không đúng / không thuộc trách nhiệm";
 
 // Trang thai THAT cua tung bang log (log chi-audit cua phieu - "Da luu ma MISA", "Da them don vao phieu"… - khong phai roi buoc).
-export const TRANG_THAI_THAT: Record<Exclude<Nguon, "khoan_chuyen_tien">, Set<string>> = {
+export const TRANG_THAI_THAT: Record<Exclude<Nguon, "khoan_chuyen_tien" | "gs_xac_nhan_may">, Set<string>> = {
   dat_don_hang_log: new Set(["Cho Tram duyet", "Cho TN duyet", "Cho TBP xac nhan", "TN da duyet", "TN tu choi", "Cho hang", "Da huy", "Cho GS duyet", "Cho thanh toan"]),
   tra_hang_log: new Set(["Cho ke toan duyet mem", "Cho kho xac nhan", "Cho QC xac nhan", "Cho TN duyet tong", "TN da duyet", "Tu choi", "Da huy"]),
   thieu_lk_log: new Set(["Cho kho xu ly", "Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat", "Mua hang tu choi", "Kho xac nhan hang da ve", "Kho tu choi sai TT", "Da huy bo", "Da ket thuc"]),
@@ -234,7 +236,7 @@ export function tachKhoang(fk: string, rows: LogRow[], that: Set<string>, mocDau
 
 async function quetNguonLog(
   db: D1Database,
-  nguon: Exclude<Nguon, "khoan_chuyen_tien">,
+  nguon: Exclude<Nguon, "khoan_chuyen_tien" | "gs_xac_nhan_may">,
   buocs: BuocViPham[],
   cfg: Map<string, CauHinhBuoc>,
   now: string,
@@ -377,6 +379,77 @@ async function quetChuyenTien(
     const han = tinhHan(k.moc, cfg.so_gio, !!cfg.tinh_cuoi_tuan);
     if ((k.ketThuc ?? now) <= han) continue;
     ungVien.push({ ...k, buoc, cfg, thucThe: tt });
+  }
+  return { ungVien, ghiMoc, dongMo };
+}
+
+/**
+ * GS xác nhận máy từ kho (15/12/2026, migration 0144): khoảng = phiếu vào "Cho GS xac nhan" (tao_luc) → GS xác nhận / từ chối.
+ * Kho huỷ (đổi phương án) không tính cho GS — vi phạm đang mở của lượt đó đóng lại. fk = mã phiếu khovan.
+ */
+async function quetGsMay(
+  db: D1Database,
+  buoc: BuocViPham,
+  cfg: CauHinhBuoc,
+  now: string,
+): Promise<{ ungVien: UngVien[]; ghiMoc: D1PreparedStatement | null; dongMo: D1PreparedStatement[] }> {
+  const mocCu = await docMoc(db, "gs_xac_nhan_may");
+  const maxId = (await db.prepare("SELECT MAX(id) AS m FROM gs_xac_nhan_may_log").first<{ m: number | null }>())?.m ?? 0;
+  const khoangs: Khoang[] = [];
+  const { results: dangCho } = await db
+    .prepare("SELECT id, ma_phieu, tao_luc FROM gs_xac_nhan_may WHERE trang_thai = 'Cho GS xac nhan'")
+    .all<{ id: string; ma_phieu: string; tao_luc: string }>();
+  for (const r of dangCho ?? []) {
+    khoangs.push({ fk: r.id, trangThai: buoc.trangThai, moc: r.tao_luc, ketThuc: null, trangThaiSau: null, nguoiXuLy: null, ghiChuKetThuc: null });
+  }
+  if (mocCu !== null && maxId > mocCu) {
+    const { results: daXuLy } = await db
+      .prepare(
+        `SELECT phieu_id, moc, luc, nguoi, trang_thai, ghi_chu FROM gs_xac_nhan_may_log
+         WHERE id > ? AND id <= ? AND trang_thai IN ('GS da xac nhan', 'GS tu choi')`,
+      )
+      .bind(mocCu, maxId)
+      .all<{ phieu_id: string; moc: string; luc: string; nguoi: string | null; trang_thai: string; ghi_chu: string | null }>();
+    for (const r of daXuLy ?? []) {
+      khoangs.push({ fk: r.phieu_id, trangThai: buoc.trangThai, moc: r.moc, ketThuc: r.luc, trangThaiSau: r.trang_thai, nguoiXuLy: r.nguoi, ghiChuKetThuc: r.ghi_chu });
+    }
+  }
+  const ghiMoc = lenhGhiMoc(db, "gs_xac_nhan_may", maxId, now);
+
+  const canPhieu = [...new Set(khoangs.map((k) => k.fk))];
+  const thucThe = new Map<string, ThucThe & { ma_phieu: string }>();
+  for (const khoi of chiaKhoi(canPhieu)) {
+    const { results } = await db
+      .prepare(
+        `SELECT id, ma_phieu, NULL AS dat_don_hang_id, NULL AS phieu_xuat_kho_id, khu_vuc_ma, NULL AS nguoi_nhan_hang, NULL AS loai_don,
+                tao_luc AS ngay_tao, email_gs, NULL AS nhom_lk
+           FROM gs_xac_nhan_may WHERE id IN (SELECT value FROM json_each(?))`,
+      )
+      .bind(JSON.stringify(khoi))
+      .all<ThucThe & { ma_phieu: string }>();
+    for (const r of results ?? []) thucThe.set(r.id, r);
+  }
+  // Vi phạm đang mở mà phiếu không còn chờ GS với đúng mốc đó (Kho huỷ / đổi phương án) → đóng ở thời điểm quét.
+  const conCho = new Set((dangCho ?? []).map((r) => `${r.ma_phieu}|${r.tao_luc}`));
+  const daDong = new Set(khoangs.filter((k) => k.ketThuc).map((k) => `${thucThe.get(k.fk)?.ma_phieu}|${k.moc}`));
+  const { results: mo } = await db
+    .prepare("SELECT id, doi_tuong_id, moc_vao FROM vi_pham WHERE buoc = ? AND ket_thuc_luc IS NULL")
+    .bind(buoc.ma)
+    .all<{ id: number; doi_tuong_id: string; moc_vao: string }>();
+  const dongMo = (mo ?? [])
+    .filter((v) => !conCho.has(`${v.doi_tuong_id}|${v.moc_vao}`) && !daDong.has(`${v.doi_tuong_id}|${v.moc_vao}`))
+    .map((v) =>
+      db.prepare("UPDATE vi_pham SET ket_thuc_luc = ?, trang_thai_sau = 'Kho huy yeu cau', cap_nhat_luc = ? WHERE id = ? AND ket_thuc_luc IS NULL").bind(now, now, v.id),
+    );
+
+  const ungVien: UngVien[] = [];
+  for (const k of khoangs) {
+    const tt = thucThe.get(k.fk);
+    if (!tt) continue;
+    const han = tinhHan(k.moc, cfg.so_gio, !!cfg.tinh_cuoi_tuan);
+    if ((k.ketThuc ?? now) <= han) continue;
+    // doi_tuong_id hiển thị = mã phiếu khovan (GN-…)
+    ungVien.push({ ...k, fk: tt.ma_phieu, buoc, cfg, thucThe: tt });
   }
   return { ungVien, ghiMoc, dongMo };
 }
@@ -556,6 +629,14 @@ export async function quetViPham(env: Env): Promise<KetQuaQuet> {
   const buocTien = dangBat.find((b) => b.nguon === "khoan_chuyen_tien");
   if (buocTien) {
     const kq = await quetChuyenTien(db, buocTien, cfg.get(buocTien.ma)!, now);
+    ungVien.push(...kq.ungVien);
+    if (kq.ghiMoc) lenhPhu.push(kq.ghiMoc);
+    lenhPhu.push(...kq.dongMo);
+  }
+
+  const buocGsMay = dangBat.find((b) => b.nguon === "gs_xac_nhan_may");
+  if (buocGsMay) {
+    const kq = await quetGsMay(db, buocGsMay, cfg.get(buocGsMay.ma)!, now);
     ungVien.push(...kq.ungVien);
     if (kq.ghiMoc) lenhPhu.push(kq.ghiMoc);
     lenhPhu.push(...kq.dongMo);

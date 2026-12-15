@@ -17,6 +17,7 @@ import { khoXuLyNhanThieu, type BodyKhoNth } from "./nhanThieu";
 import { docThb, thbChuyenHopLe, thbGhiBuoc, pushThieuHangBhToSuachua } from "../lib/thieuHangBh";
 import { chuanNgayDuKien, loiNgayDuKien } from "../lib/ngayDuKien";
 import { applyThieuLkLog } from "./datMuaLinhKien";
+import { TT_CHO, baoGsPhieuMoi } from "../lib/gsXacNhanMay";
 
 // Nguyen tac "Kho chi thao tac qua app kho van" (chot 2026-09-07): nhan vien Kho khong
 // con dang nhap/thao tac truc tiep trong app nay nua - cac buoc thuoc vai tro Kho trong
@@ -416,6 +417,84 @@ partnerKho.post("/nhan-thieu/:id/kho", async (c) => {
   if ("error" in nk) return c.json(nk, 400);
   c.set("user", nk.user);
   return khoXuLyNhanThieu(c, c.req.param("id"), { hanh_dong: body.hanh_dong, ghi_chu: body.ghi_chu, phuong_an: body.phuong_an, dong: body.dong });
+});
+
+// ---------- GS KHU VỰC XÁC NHẬN MÁY TỪ KHO (15/12/2026, migration 0144 — lib/gsXacNhanMay.ts) ----------
+
+// GET /gs-may/khu-vuc — danh sách khu vực + GS chính (khovan: hiện mặc định theo khu vực KTV, không có thì Kho chọn).
+partnerKho.get("/gs-may/khu-vuc", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT k.ma, k.ten, k.gs_email, (SELECT u.ten FROM users u WHERE u.email = k.gs_email) AS gs_ten FROM khu_vuc k ORDER BY k.ten`,
+  ).all<{ ma: string; ten: string | null; gs_email: string | null; gs_ten: string | null }>();
+  return c.json({ khu_vuc: results });
+});
+
+const chuoi = (v: unknown, max = 500) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+
+// POST /gs-may — tạo / cập nhật yêu cầu (khovan gọi lặp được: lúc tạo phiếu, đẩy lại, Sửa phiếu). Đã huỷ → mở lại lượt chờ mới.
+// Đã có kết quả GS (xác nhận / từ chối) → chỉ cập nhật thông tin hiển thị, không đổi trạng thái.
+partnerKho.post("/gs-may", async (c) => {
+  const b = await c.req.json<Record<string, unknown>>().catch(() => null);
+  const id = chuoi(b?.id, 64), ma = chuoi(b?.ma_phieu, 64);
+  if (!b || !id || !ma) return c.json({ error: "THIEU_ID" }, 400);
+  const khuVuc = chuoi(b.khu_vuc_ma, 50), emailGs = chuoi(b.email_gs, 200)?.toLowerCase() ?? null;
+  if (!khuVuc && !emailGs) return c.json({ error: "THIEU_GS", message: "Chưa chọn khu vực / GS" }, 422);
+  if (khuVuc && !(await c.env.DB.prepare("SELECT 1 FROM khu_vuc WHERE ma = ?").bind(khuVuc).first())) {
+    return c.json({ error: "KHU_VUC_KHONG_CO", message: `Khu vực ${khuVuc} không có bên app Đặt LK` }, 422);
+  }
+  const now = nowVN();
+  const cu = await c.env.DB.prepare("SELECT trang_thai FROM gs_xac_nhan_may WHERE id = ?").bind(id).first<{ trang_thai: string }>();
+  const moLai = !cu || cu.trang_thai === "Da huy";
+  const vals = [
+    ma, khuVuc, emailGs, chuoi(b.ktv_ma, 100), chuoi(b.nguoi_gui, 200), chuoi(b.loai_doi_tuong, 20), chuoi(b.hang, 20), chuoi(b.tinh_trang, 20),
+    chuoi(b.nhan_hang, 100), typeof b.so_thung === "number" ? b.so_thung : null, chuoi(b.dvvc, 100), chuoi(b.ma_van_chuyen, 100), chuoi(b.ma_yeu_cau, 400),
+    chuoi(b.ghi_chu, 2000), chuoi(b.mien, 5), chuoi(b.kho_nguoi_nhan, 200), chuoi(b.kho_nhan_luc, 40),
+  ];
+  const lenh: D1PreparedStatement[] = [];
+  if (!cu) {
+    lenh.push(c.env.DB.prepare(
+      `INSERT INTO gs_xac_nhan_may (id, ma_phieu, khu_vuc_ma, email_gs, ktv_ma, nguoi_gui, loai_doi_tuong, hang, tinh_trang, nhan_hang, so_thung, dvvc,
+         ma_van_chuyen, ma_yeu_cau, ghi_chu, mien, kho_nguoi_nhan, kho_nhan_luc, trang_thai, tao_luc, cap_nhat_luc)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(id, ...vals, TT_CHO, now, now));
+  } else {
+    lenh.push(c.env.DB.prepare(
+      `UPDATE gs_xac_nhan_may SET ma_phieu = ?, khu_vuc_ma = ?, email_gs = ?, ktv_ma = ?, nguoi_gui = ?, loai_doi_tuong = ?, hang = ?, tinh_trang = ?, nhan_hang = ?,
+         so_thung = ?, dvvc = ?, ma_van_chuyen = ?, ma_yeu_cau = ?, ghi_chu = ?, mien = ?, kho_nguoi_nhan = ?, kho_nhan_luc = ?, cap_nhat_luc = ?
+         ${moLai ? ", trang_thai = ?, tao_luc = ?, nguoi_xu_ly = NULL, xu_ly_luc = NULL, ly_do = NULL" : ""}
+       WHERE id = ?`).bind(...vals, now, ...(moLai ? [TT_CHO, now] : []), id));
+  }
+  if (moLai) lenh.push(c.env.DB.prepare("INSERT INTO gs_xac_nhan_may_log (phieu_id, trang_thai, moc, nguoi, ghi_chu, luc) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(id, TT_CHO, now, chuoi(b.kho_nguoi_nhan, 200), "Kho gửi yêu cầu xác nhận (khovan)", now));
+  await c.env.DB.batch(lenh);
+  if (moLai) c.executionCtx.waitUntil(baoGsPhieuMoi(c.env, { ma_phieu: ma, khu_vuc_ma: khuVuc, email_gs: emailGs, nguoi_gui: chuoi(b.nguoi_gui, 200) }));
+  return c.json({ ok: true, trang_thai: moLai ? TT_CHO : cu!.trang_thai });
+});
+
+// POST /gs-may/:id/huy — Kho đổi phương án khi GS chưa xử lý. Đã xác nhận / từ chối → 409.
+partnerKho.post("/gs-may/:id/huy", async (c) => {
+  const id = c.req.param("id");
+  const cu = await c.env.DB.prepare("SELECT trang_thai, tao_luc FROM gs_xac_nhan_may WHERE id = ?").bind(id).first<{ trang_thai: string; tao_luc: string }>();
+  if (!cu) return c.json({ ok: true, khong_co: true });
+  if (cu.trang_thai === "Da huy") return c.json({ ok: true });
+  if (cu.trang_thai !== TT_CHO) return c.json({ error: "DA_XU_LY", trang_thai: cu.trang_thai }, 409);
+  const now = nowVN();
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE gs_xac_nhan_may SET trang_thai = 'Da huy', cap_nhat_luc = ? WHERE id = ? AND trang_thai = ?").bind(now, id, TT_CHO),
+    c.env.DB.prepare("INSERT INTO gs_xac_nhan_may_log (phieu_id, trang_thai, moc, nguoi, ghi_chu, luc) VALUES (?, 'Da huy', ?, NULL, 'Kho đổi phương án (khovan)', ?)")
+      .bind(id, cu.tao_luc, now),
+  ]);
+  return c.json({ ok: true });
+});
+
+// GET /gs-may/trang-thai?ids=a,b — khovan đối chiếu định kỳ (phòng sót hàng đợi). Tối đa 100 mã.
+partnerKho.get("/gs-may/trang-thai", async (c) => {
+  const ids = (c.req.query("ids") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 100);
+  if (!ids.length) return c.json({ phieu: [] });
+  const { results } = await c.env.DB.prepare(
+    `SELECT g.id, g.trang_thai, g.nguoi_xu_ly, (SELECT u.ten FROM users u WHERE u.email = g.nguoi_xu_ly) AS nguoi_xu_ly_ten, g.xu_ly_luc, g.ly_do
+       FROM gs_xac_nhan_may g WHERE g.id IN (SELECT value FROM json_each(?))`,
+  ).bind(JSON.stringify(ids)).all();
+  return c.json({ phieu: results });
 });
 
 export default partnerKho;

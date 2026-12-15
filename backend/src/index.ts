@@ -39,6 +39,7 @@ import { runEtxNhanSuSyncWithState } from "./lib/etxNhanSuSync";
 import { chanGhiTuSiteKhac, gioiHanTanSuat, headerBaoMatApi } from "./lib/baoVe";
 import { layCuaSoThongTin } from "./lib/cuaSoThongTin";
 import { xaKhovanOutbox } from "./lib/khovanOutbox";
+import gsXacNhanMayRoutes from "./routes/gsXacNhanMay";
 
 // He doc lap "Dat mua linh kien" - tach tu he DVBH goc (xem CLAUDE.md muc "Nguon goc tach he
 // thong"). CO 1 cron job DUY NHAT (them 2026-08-28, xem `scheduled` o duoi) - dong bo danh ba KTV/
@@ -92,7 +93,8 @@ app.route("/api/khach-le", khachLeRoutes);
 app.route("/api/doi-tac-cong-no", doiTacCongNoRoutes); // MUA HÀNG CÔNG NỢ ĐỐI TÁC (2026-10-26, migration 0099)
 app.route("/api/bao-cao-toc-do", baoCaoTocDoXuLyRoutes);
 app.route("/api/bc-kpi-thang", bcKpiThangRoutes); // BC KPIs tháng (2026-12-03, v1.587) - ban chup theo thang, chi tinh lai khi bam "Tính lại"
-app.route("/api/vi-pham", viPhamRoutes); // Qua han SLA / giai trinh / gan the vi pham (2026-11-17, migration 0125)
+app.route("/api/vi-pham", viPhamRoutes);
+app.route("/api/gs-xac-nhan-may", gsXacNhanMayRoutes); // GS khu vực xác nhận máy từ kho (15/12/2026, migration 0144) // Qua han SLA / giai trinh / gan the vi pham (2026-11-17, migration 0125)
 app.route("/api/push", pushRoutes);
 app.route("/api/dvbh-sync", dvbhSyncRoutes);
 app.route("/api/gia88-sync", gia88SyncRoutes);

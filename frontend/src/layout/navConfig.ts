@@ -6,7 +6,7 @@ export interface NavItem {
   label: string;
   // Tên khoá trong `Icon` (components/ui/Icon.tsx) — hoặc 1 emoji (fallback cho link ngoài).
   icon: keyof typeof Icon | string;
-  countKey?: "datMuaLk" | "phieuXuat" | "ktvLogChuaDoc" | "thieuLk" | "lkChoXetDuyet" | "hangTra" | "hoanTienCanXuLy" | "viPham";
+  countKey?: "datMuaLk" | "phieuXuat" | "ktvLogChuaDoc" | "thieuLk" | "lkChoXetDuyet" | "hangTra" | "hoanTienCanXuLy" | "viPham" | "gsMay";
   // Chi hien tren desktop (Sidebar rong) - mobile gop vao muc khac (vd "Hàng trả" nam trong menu con "Đơn hàng").
   desktopOnly?: boolean;
   // "href" — mục menu là LIÊN KẾT RA NGOÀI (Worker/app khác), KHÔNG tham gia allowedModules/setActive;
@@ -28,6 +28,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "trang-chu", label: "Trang chủ", icon: "home", countKey: "ktvLogChuaDoc" },
       // "Thiếu linh kiện" dung thu 2 ngay sau "Trang chủ" (phan hoi 2026-09-28).
       { key: "thieu-lk", label: "Thiếu hàng", icon: "package", countKey: "thieuLk" },
+      // 15/12/2026 (migration 0144): GS khu vuc xac nhan may Kho nhan tren khovan - GS (vai tro Giam sat) + Admin. SLA 8h lam viec.
+      { key: "gs-may", label: "Chờ giám sát xác nhận máy từ kho", icon: "check", countKey: "gsMay" },
       // "Hàng trả" (2026-09-30): don tra hang CHO CAC BEN XAC NHAN (Ke toan/Kho/QC) tach khoi "Đơn hàng" - CUNG
       // DatMuaLinhKienModule (section "tra-hang"), menu con 3 muc. Mobile: nam trong menu con "Đơn hàng" (desktopOnly).
       { key: "tra-hang", label: "Hàng trả", icon: "return", countKey: "hangTra", desktopOnly: true },
@@ -62,7 +64,7 @@ export const ROLE_MODULES: Record<VaiTro, string[]> = {
   Admin: NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key)),
   // + "phieu-xuat"/"quy-chuyen-tien" (v1.451): QC dat hang nhu KTV - theo doi phieu, chuyen tien, xac nhan nhan hang, quy cua minh.
   QC: ["trang-chu", "dat-mua-lk", "phieu-xuat", "thieu-lk", "tra-hang", "danh-muc-lk", "ton-kho-ktv", "quy-chuyen-tien"],
-  "Giam sat": ["trang-chu", "dat-mua-lk", "phieu-xuat", "thieu-lk", "tra-hang", "danh-muc-lk", "ton-kho-ktv", "quy-chuyen-tien"], // + Quy (2026-10-21): chi quy tai khoan GS quan ly (phamViXem)
+  "Giam sat": ["trang-chu", "gs-may", "dat-mua-lk", "phieu-xuat", "thieu-lk", "tra-hang", "danh-muc-lk", "ton-kho-ktv", "quy-chuyen-tien"], // + Quy (2026-10-21): chi quy tai khoan GS quan ly (phamViXem)
 };
 
 export const MODULE_TITLES: Record<string, string> = {
@@ -79,6 +81,7 @@ export const MODULE_TITLES: Record<string, string> = {
   "bc-kpis-thang": "BC KPIs tháng",
   "luong-he-thong": "Luồng & logic hệ thống",
   "vi-pham": "Quá hạn & vi phạm",
+  "gs-may": "Chờ giám sát xác nhận máy từ kho",
   settings: "Cài đặt",
   users: "Quản lý người dùng",
 };
@@ -110,12 +113,14 @@ export interface NavCounts {
   hoanTienCanXuLy?: number;
   nopTienCanXuLy?: number;
   viPhamCanGiaiTrinh?: number;
+  gsMayCho?: number;
 }
 // tachHangTra: desktop co muc "Hàng trả" rieng -> viec tra hang cua Ke toan/Kho/QC khong tinh vao "Đơn hàng" nua.
 export function navCount(countKey: NavItem["countKey"], counts: NavCounts | undefined, tachHangTra = false): number {
   if (!countKey || !counts) return 0;
   if (countKey === "hangTra") return counts.hangTra ?? 0;
   if (countKey === "viPham") return counts.viPhamCanGiaiTrinh ?? 0;
+  if (countKey === "gsMay") return counts.gsMayCho ?? 0;
   if (countKey === "hoanTienCanXuLy") return (counts.hoanTienCanXuLy ?? 0) + (counts.nopTienCanXuLy ?? 0);
   if (countKey === "ktvLogChuaDoc") return counts.ktvLogChuaDoc;
   if (countKey === "lkChoXetDuyet") return counts.lkChoXetDuyet ?? 0;

@@ -166,7 +166,7 @@ tiêu hao bên app Bảo hành → tự tạo đơn TRỪ CÔNG NỢ - SỬA CH�
 
 ## 10a. SLA, quá hạn & vi phạm
 
-12 bước có SLA (bảng `sla_buoc`, Admin sửa ở menu "Quá hạn & vi phạm" › Cấu hình SLA): TBP xác nhận, GS duyệt vượt trần, Duyệt đơn
+13 bước có SLA (bảng `sla_buoc`, thêm "GS xác nhận máy từ kho" 15/12/2026 — mục 10c, Admin sửa ở menu "Quá hạn & vi phạm" › Cấu hình SLA): TBP xác nhận, GS duyệt vượt trần, Duyệt đơn
 (TN), Kho tiếp nhận thiếu hàng, Mua hàng đặt hàng, Kế toán xác nhận chuyển tiền, Kế toán chốt phiếu, Kho xuất hàng, 4 bước trả hàng.
 **Mọi hạn SLA tính theo GIỜ LÀM VIỆC** (`lib/gioLamViec.ts`, từ v1.527): T2–T6 08:00–12:00 + 13:00–17:00 (8h), T7 08:00–12:00 (4h),
 CN nghỉ, chưa trừ ngày lễ. Mặc định mỗi bước 8 giờ làm việc (Mua hàng đặt hàng 16), hạn giải trình 8; hạn "Lý do chậm" của TN và hạn từng
@@ -195,6 +195,17 @@ TỪNG người trong `nguoi_phu_trach` (gửi theo Mã nhân sự, chưa có th
 hạn = ngày hạn giải trình, khẩn (🔴) khi còn ≤ 6 giờ làm việc, bấm mở "Cần tôi giải trình". Luôn gửi ẢNH CHỤP ĐỦ (`toanBo`): ca đã giải trình / chuyển Tồn
 CEO tự biến mất. Gửi: cron mỗi giờ ngay sau quét, ngay sau khi 1 ca được giải trình, Admin bấm "Đẩy lên App Nhiệm vụ" (tab Cấu hình SLA, hiện lần đẩy
 cuối). Danh sách không đổi so với lần gửi thành công trước thì không gọi cổng. Chưa nạp khoá → bỏ qua, không ảnh hưởng nghiệp vụ.
+
+## 10c. GS khu vực xác nhận máy từ kho (từ khovan, 15/12/2026, migration 0144)
+
+Kho nhận máy / hàng trên khovan, chọn phương án "GS khu vực xác nhận" → khovan gọi `POST /api/khovan-partner/kho-action/gs-may` (gọi lặp được: tạo,
+đẩy lại, Sửa phiếu cập nhật) → bảng `gs_xac_nhan_may` "Cho GS xac nhan". **Ai thấy / xử lý:** Admin; tài khoản vai trò Giám sát là GS được giao
+(`email_gs`), GS chính (`khu_vuc.gs_email`) hoặc GS phụ (`user_khu_vuc`) của khu vực. Menu "Chờ giám sát xác nhận máy từ kho" (số = phiếu đang chờ
+trong phạm vi): GS **Xác nhận** hoặc **Từ chối** (lý do bắt buộc); ảnh kiện hàng đọc trực tiếp từ khovan (`/api/v1/gs-may/:id`, ảnh Kho thêm sau vẫn
+thấy). Kết quả → trigger `trg_kvo_gsx` → hàng đợi `khovan_outbox` loại GSX → `POST khovan /api/v1/gs-may/:id/ket-qua`; khovan còn đối chiếu
+`GET /gs-may/trang-thai` mỗi 5 phút. Kho đổi phương án khi GS chưa xử lý → `/gs-may/:id/huy` ("Da huy"); gửi lại → mở lượt chờ mới (mốc SLA mới).
+**SLA:** bước vi phạm `gs_xac_nhan_may` 8 giờ làm việc (bộ phận Giám sát, người giải trình = GS được giao + GS chính / phụ khu vực), Kho huỷ thì đóng
+vi phạm đang mở. GS nhận thông báo đẩy khi có phiếu mới (link `/?gs_may=<mã>`).
 
 ## 10b. BC KPIs tháng (menu Hệ thống › BC KPIs tháng)
 

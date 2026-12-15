@@ -335,3 +335,9 @@ liệu nào sau đó — liệt kê lại để bạn quyết định, tôi khô
 Đề nghị bạn đọc theo thứ tự: **Phần D (mâu thuẫn) → Phần E (câu hỏi treo) → Phần A/B/C** (chi tiết
 từng mảng) — 2 phần đầu là nơi có khả năng cao nhất cần "đập đi làm lại", vì đó là chỗ yêu cầu đã đổi
 ý nhiều lần hoặc chưa từng có câu trả lời dứt khoát.
+
+## GS khu vực xác nhận máy từ kho (chốt 15/12/2026, phiên khovan)
+- Kho nhận máy trên khovan, phương án "GS khu vực xác nhận" → app này menu "Chờ giám sát xác nhận máy từ kho". Thông tin tương tự bàn giao KTV SCVP.
+- GS được giao = GS chính khu vực của KTV (khovan hiện mặc định), không có thì Kho chọn. GS chính / GS phụ khu vực và Admin xử lý: Xác nhận / Từ chối (lý do bắt buộc).
+- SLA 8 giờ làm việc; quá hạn vào "Quá hạn & vi phạm" (bộ phận Giám sát) như các bước khác; thông báo đẩy cho GS khi có phiếu mới.
+

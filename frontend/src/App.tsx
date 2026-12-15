@@ -30,6 +30,7 @@ import { BaoCaoTocDoXuLyModule } from "./modules/BaoCaoTocDoXuLyModule";
 import { BcKpisThangModule } from "./modules/BcKpisThangModule";
 import { LuongHeThongModule } from "./modules/LuongHeThongModule";
 import { ViPhamModule } from "./modules/ViPhamModule";
+import { GsXacNhanMayModule } from "./modules/GsXacNhanMayModule";
 import { NotificationBell } from "./modules/datMuaLinhKien/NotificationBell";
 import { BatLaiThongBao } from "./components/BatLaiThongBao";
 import { SettingsModule } from "./modules/SettingsModule";
@@ -231,6 +232,18 @@ function MainApp({
     const nghe = (e: Event) => mo((e as CustomEvent<string>).detail ?? "");
     window.addEventListener("mo-phieu-hoan-tien", nghe);
     return () => window.removeEventListener("mo-phieu-hoan-tien", nghe);
+  }, []);
+  // GS xac nhan may tu kho (15/12/2026): link push "/?gs_may=<ma phieu>" -> menu "Chờ giám sát xác nhận máy từ kho" + mo chi tiet.
+  const [moGsMay, setMoGsMay] = useState<{ ma: string; nonce: number } | null>(null);
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    const ma = u.searchParams.get("gs_may");
+    if (ma) {
+      u.searchParams.delete("gs_may");
+      window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+      setMoGsMay({ ma, nonce: Date.now() });
+      setActive("gs-may");
+    }
   }, []);
   // Qua han & vi pham (v1.518): chuong (su kien "mo-vi-pham") + link push "/?vi_pham=<tab>" -> menu "Quá hạn & vi phạm" dung tab.
   const [moViPham, setMoViPham] = useState<{ tab: string; nonce: number } | null>(null);
@@ -505,6 +518,7 @@ function MainApp({
       {active === "bc-kpis-thang" && <BcKpisThangModule />}
       {active === "luong-he-thong" && <LuongHeThongModule />}
       {active === "vi-pham" && <ViPhamModule moTab={moViPham} />}
+      {active === "gs-may" && <GsXacNhanMayModule moMa={moGsMay} />}
       {active === "settings" && <SettingsModule />}
       {active === "users" && <UsersModule pendingKtvSearch={pendingKtvSearch} />}
     </>

@@ -64,6 +64,23 @@ async function baoTrangThai(env: Env, ma: string, d: Dich): Promise<"ok" | "khon
   }
 }
 
+async function baoKetQuaGs(env: Env, r: { id: string; trang_thai: string; nguoi_xu_ly: string | null; ten: string | null; xu_ly_luc: string | null; ly_do: string | null }): Promise<"ok" | "khong_co" | "loi"> {
+  try {
+    const res = await env.KHOVAN_SYNC_SERVICE.fetch(`${env.KHOVAN_SYNC_BASE_URL.replace(/\/$/, "")}/api/v1/gs-may/${encodeURIComponent(r.id)}/ket-qua`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Api-Key": env.KHOVAN_SYNC_API_KEY },
+      body: JSON.stringify({ ket_qua: r.trang_thai === "GS da xac nhan" ? "xac_nhan" : "tu_choi", nguoi_email: r.nguoi_xu_ly, nguoi_ten: r.ten, luc: r.xu_ly_luc, ly_do: r.ly_do }),
+    });
+    if (res.ok) return "ok";
+    if (res.status === 404 || res.status === 409) return "khong_co";
+    console.error("[khovanOutbox] gsx", r.id, res.status, (await res.text().catch(() => "")).slice(0, 200));
+    return res.status >= 500 || res.status === 401 || res.status === 429 ? "loi" : "khong_co";
+  } catch (err) {
+    console.error("[khovanOutbox] gsx exception", r.id, err instanceof Error ? err.message : err);
+    return "loi";
+  }
+}
+
 export async function xaKhovanOutbox(env: Env): Promise<{ xu_ly: number; con: number }> {
   try {
     if (khovanTamDung(env) || !env.KHOVAN_SYNC_SERVICE || !env.KHOVAN_SYNC_API_KEY) return { xu_ly: 0, con: 0 };
@@ -103,6 +120,21 @@ export async function xaKhovanOutbox(env: Env): Promise<{ xu_ly: number; con: nu
         const r = map.get(h.ma);
         const d = r ? dichTra(r) : null;
         if (!d || (await baoTrangThai(env, h.ma, d)) !== "loi") xong.push(h);
+      }
+    }
+
+    // GSX (15/12/2026, migration 0144): kết quả GS xác nhận / từ chối máy từ kho → POST khovan /api/v1/gs-may/:id/ket-qua.
+    const gsx = theo("GSX");
+    if (gsx.length) {
+      const { results } = await env.DB.prepare(
+        `SELECT g.id, g.trang_thai, g.nguoi_xu_ly, (SELECT u.ten FROM users u WHERE u.email = g.nguoi_xu_ly) AS ten, g.xu_ly_luc, g.ly_do
+           FROM gs_xac_nhan_may g WHERE g.id IN (SELECT value FROM json_each(?))`,
+      ).bind(JSON.stringify(gsx.map((h) => h.ma))).all<{ id: string; trang_thai: string; nguoi_xu_ly: string | null; ten: string | null; xu_ly_luc: string | null; ly_do: string | null }>();
+      const map = new Map(results.map((r) => [r.id, r]));
+      for (const h of gsx) {
+        const r = map.get(h.ma);
+        if (!r || (r.trang_thai !== "GS da xac nhan" && r.trang_thai !== "GS tu choi")) { xong.push(h); continue; }
+        if ((await baoKetQuaGs(env, r)) !== "loi") xong.push(h);
       }
     }
 

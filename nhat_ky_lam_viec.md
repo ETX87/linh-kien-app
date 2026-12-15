@@ -1351,3 +1351,20 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn"): khovan v1.039 TRƯỚC → app này v1.622 (commit `3c0368d`, migration `0143_khovan_outbox_nth`
   lên D1 thật — 8 trigger `trg_kvo%`; Worker `1add921a`). Lúc phát hành 0 phiếu NTH "Cho kho kiem tra" → chưa có thao tác thật qua khovan.
 
+## 15/12/2026 — GS khu vực xác nhận máy từ kho (luồng mới từ khovan; chưa phát hành, sẽ là v1.623)
+
+- Yêu cầu (nguyên văn, phiên khovan): "thêm 1 luồng 'GS khu vực xác nhận' => thông tin tương tự bàn giao KTV SCVP. => đẩy sang app linh kiện thêm menu
+  'Chờ giám sát xác nhận máy từ kho' => thêm SLA 8h + cảnh báo như các logic khác". Chốt: GS = GS chính khu vực của KTV (khovan hiện mặc định), không có
+  thì Kho chọn ("KTV sẽ đồng bộ kèm quản lý khu vực chính từ app linh kiện và hiện mặc định, nếu không có sẽ hiện cho kho chọn"); GS "Xác nhận / Từ chối";
+  SLA "8 giờ làm việc".
+- Đã làm: migration 0144 (bảng `gs_xac_nhan_may` + nhật ký, trigger hàng đợi khovan loại GSX, dòng SLA `gs_xac_nhan_may` 8h / giải trình 8h);
+  `lib/gsXacNhanMay.ts` (phạm vi GS, báo đẩy GS, đọc khovan); API cho khovan ở `routes/partnerKho.ts` (`/gs-may/khu-vuc`, `POST /gs-may`, `/gs-may/:id/huy`,
+  `/gs-may/trang-thai`); `routes/gsXacNhanMay.ts` (danh sách, số đếm, chi tiết + ảnh đọc qua khovan, Xác nhận / Từ chối); hàng đợi `khovanOutbox` báo
+  kết quả về khovan; bước vi phạm "GS xác nhận máy từ kho" (bộ quét riêng `quetGsMay`, Kho huỷ thì đóng vi phạm); số menu `gsMayCho`; menu + màn
+  `GsXacNhanMayModule` (bảng lọc Excel, tấm chi tiết luồng mốc ngang + ảnh + ▾ Xem chi tiết, nút Xác nhận / Từ chối) + link thông báo `/?gs_may=<mã>`.
+- Kiểm thử (local 2 Worker — khovan local ↔ app này local, cấu hình thử tạm không remote, D1 thử riêng ở thư mục tạm, đã xoá cấu hình sau khi thử):
+  khovan tạo phiếu → sang đây "Cho GS xac nhan" (hạn +8 giờ làm việc); GS đúng khu vực thấy / số menu 1, GS khu vực khác không thấy / không xử lý được (404);
+  từ chối thiếu lý do → chặn; GS xác nhận → khovan phiếu "xong" ngay (hàng đợi rỗng), bấm lại → DA_XU_LY; Kho đổi phương án → "Da huy", đổi lại → lượt chờ mới
+  (đổi khu vực MN2) → GS MN2 từ chối có lý do → khovan "Bị từ chối"; phiếu lùi mốc 3 ngày → quét vi phạm ghi 1 dòng (bộ phận Giám sát, người giải trình = GS
+  khu vực, trễ 13,9 giờ làm việc), quét lại không ghi trùng. Typecheck + build (`tsc -b`).
+- Việc còn dở: phát hành TRƯỚC khovan v1.045 (migration 0144 lên D1 thật + `APP_VERSION` 1.623 + deploy); kiểm 1 phiếu thật.

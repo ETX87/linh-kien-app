@@ -2177,3 +2177,16 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Kiểm thử local (2 Worker, không binding remote; D1 local sao lưu trước, khôi phục sau): xác nhận thiếu (sửa SL, gửi bù) → "Cho ke toan", PXK "KTV da nhan";
   từ chối → "Kho tu choi", PXK giữ "Dang gui KTV" + hạn tự xác nhận +10 ngày; thiếu phương án / thiếu ghi chú bị chặn; người xử lý ghi đúng tài khoản Kho.
 
+## GS khu vực xác nhận máy từ kho (15/12/2026) — v1.623
+
+- Yêu cầu (nguyên văn, phiên khovan): "thêm 1 luồng 'GS khu vực xác nhận' => thông tin tương tự bàn giao KTV SCVP. => đẩy sang app linh kiện thêm menu
+  'Chờ giám sát xác nhận máy từ kho' => thêm SLA 8h + cảnh báo như các logic khác". Chốt 3 câu hỏi: GS mặc định theo khu vực KTV, không có thì Kho chọn;
+  GS Xác nhận / Từ chối; 8 giờ làm việc.
+- Thiết kế: khovan giữ phiếu + ảnh (ảnh Drive riêng tư, app này đọc qua khovan bằng khoá hệ thống KHOVAN_SYNC_API_KEY); app này giữ yêu cầu GS + SLA.
+  Danh sách khu vực + GS khovan hỏi trực tiếp (`GET /gs-may/khu-vuc`), không thêm đồng bộ mới. Vi phạm: `doi_tuong = 'don'`, `doi_tuong_id` = mã phiếu
+  khovan (GN-…), `dat_don_hang_id` NULL → màn vi phạm hiện nguyên mã; `loai = 'dat_hang'` (CHECK bảng vi_pham chỉ 2 loại — không dựng lại bảng).
+- File: migrations/0144_gs_xac_nhan_may.sql, backend/src/lib/gsXacNhanMay.ts, backend/src/routes/gsXacNhanMay.ts, routes/partnerKho.ts (cuối file),
+  lib/khovanOutbox.ts (GSX), lib/viPham.ts (`quetGsMay`), routes/notifications.ts (`gsMayCho`), frontend/src/modules/GsXacNhanMayModule.tsx,
+  layout/navConfig.ts (mục `gs-may`, vai Giám sát), App.tsx (`?gs_may=`), gd/KhungApple.tsx (nhãn ngắn).
+- Kiểm thử: xem nhat_ky_lam_viec.md mục cùng ngày.
+
