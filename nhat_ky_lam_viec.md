@@ -1422,3 +1422,6 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Lên bản thật 15/12/2026: v1.627 (commit 1f59100, migration 0146 lên D1 thật — giữ đủ 8.260 dòng `thieu_lk_log`, 2 index, trigger khovan; Worker 7bee92ac) sau App EO v0.208.
 - Việc còn dở: (1) nạp khoá `MUAHANG_TAO_PO_KEY` (Worker linhkien) + `TAO_PO_KEY_LINHKIEN` (Worker muahang) — cùng 1 giá trị, chủ hệ thống tự nạp; chưa nạp thì nút báo
   "Chưa cài khoá kết nối"; (2) Admin điền "Người duyệt mua mặc định" ở Cài đặt › Kết nối EO Mua hàng; (3) thử 1 ticket thật.
+- 15/12/2026 (chủ hệ thống "tạo key theo nguyên tắc tạo key trên etx87 rồi đặt"): đã tạo khoá `tpo_R1_…` ngẫu nhiên 32 byte, nạp `MUAHANG_TAO_PO_KEY` (Worker linhkien + GitHub secret ETX87/linh-kien-app)
+  và `TAO_PO_KEY_LINHKIEN` (Worker muahang + GitHub secret ETX87/eo-mua-hang), bản lưu máy ở thư mục cha EO MUA HANG (ngoài git). Kiểm thật: nguồn linhkien được nhận, nguồn khác 403.
+  Còn dở: Admin điền người duyệt mua mặc định; thử 1 ticket thật.
