@@ -1367,4 +1367,6 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   từ chối thiếu lý do → chặn; GS xác nhận → khovan phiếu "xong" ngay (hàng đợi rỗng), bấm lại → DA_XU_LY; Kho đổi phương án → "Da huy", đổi lại → lượt chờ mới
   (đổi khu vực MN2) → GS MN2 từ chối có lý do → khovan "Bị từ chối"; phiếu lùi mốc 3 ngày → quét vi phạm ghi 1 dòng (bộ phận Giám sát, người giải trình = GS
   khu vực, trễ 13,9 giờ làm việc), quét lại không ghi trùng. Typecheck + build (`tsc -b`).
-- Việc còn dở: phát hành TRƯỚC khovan v1.045 (migration 0144 lên D1 thật + `APP_VERSION` 1.623 + deploy); kiểm 1 phiếu thật.
+- Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn"): v1.623 (commit `aa6b991`, migration `0144_gs_xac_nhan_may` lên D1 thật, Worker `73fe2043`) TRƯỚC → khovan v1.046.
+  API mới có mặt (401 khi thiếu khoá / chưa đăng nhập); khovan đọc được 19 khu vực (14 có GS chính).
+- Việc còn dở: kiểm 1 phiếu thật; khovan mới biết khu vực của 58 KTV (đồng bộ KTV sang khovan chỉ gửi KTV vừa đổi) — cần đồng bộ lại toàn bộ KTV sang khovan để GS hiện sẵn.
