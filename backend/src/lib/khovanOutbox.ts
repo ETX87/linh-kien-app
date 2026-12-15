@@ -11,9 +11,11 @@ import { baoKhovanThieuHang } from "./khovanThieuHang";
 // Xoá dòng outbox khi đã báo (hoặc khovan không có đơn đó — 404 / trạng thái không cần báo); lỗi mạng / 5xx giữ lại lượt sau.
 // Không ném lỗi. Thay các lệnh báo rời cũ notifyPxkAdvancedViaApp / notifyTraHangQcRejected / notifyTraHangReceivedViaApp / pushThieuLkToKhovan.
 
-type Dich = { box_status: "pending" | "received" | "handed_over" | "qc_rejected" | "cancelled"; buoc?: string; note: string; tracking_code?: string | null };
+type Dich = { box_status: "pending" | "received" | "handed_over" | "qc_rejected" | "cancelled"; buoc?: string; note: string; tracking_code?: string | null;
+  /** 15/12/2026 (migration 0145): cờ Kho đã in phiếu (PXK đang chờ Kho gửi) — khovan "Chờ kho in / Kho đã in" */
+  da_in?: boolean };
 
-export function dichPxk(p: { trang_thai: string | null; loai_don: string | null; ma_van_don: string | null }): Dich | null {
+export function dichPxk(p: { trang_thai: string | null; loai_don: string | null; ma_van_don: string | null; da_in_phieu?: number | null }): Dich | null {
   if (p.loai_don === "tra_hang") {
     if (p.trang_thai === "Da chot xong don xuat") return { box_status: "pending", note: "App Đặt LK: chờ Kho nhận hàng trả" };
     if (p.trang_thai === "Kho da nhan hang tra") return { box_status: "received", note: "App Đặt LK: Kho đã nhận hàng trả" };
@@ -21,7 +23,7 @@ export function dichPxk(p: { trang_thai: string | null; loai_don: string | null;
     return null;
   }
   switch (p.trang_thai) {
-    case "Da chot xong don xuat": return { box_status: "pending", note: "App Đặt LK: chờ Kho gửi" };
+    case "Da chot xong don xuat": return { box_status: "pending", note: p.da_in_phieu ? "App Đặt LK: Kho đã in phiếu — chờ gửi" : "App Đặt LK: chờ Kho gửi", ...(p.da_in_phieu == null ? {} : { da_in: !!p.da_in_phieu }) };
     case "Dang gui KTV": return { box_status: "handed_over", note: "App Đặt LK: Kho đã gửi KTV", tracking_code: p.ma_van_don };
     case "KTV da nhan": return { box_status: "handed_over", buoc: "ktv_da_nhan", note: "App Đặt LK: KTV đã nhận", tracking_code: p.ma_van_don };
     case "Hang tru kho": return { box_status: "handed_over", buoc: "hang_tru_kho", note: "App Đặt LK: hàng trừ kho" };
@@ -51,7 +53,7 @@ async function baoTrangThai(env: Env, ma: string, d: Dich): Promise<"ok" | "khon
     const res = await env.KHOVAN_SYNC_SERVICE.fetch(`${env.KHOVAN_SYNC_BASE_URL.replace(/\/$/, "")}/api/v1/inbound/orders/${encodeURIComponent(ma)}/status`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Api-Key": env.KHOVAN_SYNC_API_KEY },
-      body: JSON.stringify({ box_status: d.box_status, buoc: d.buoc, tracking_code: d.tracking_code || undefined, note: d.note }),
+      body: JSON.stringify({ box_status: d.box_status, buoc: d.buoc, tracking_code: d.tracking_code || undefined, note: d.note, da_in: d.da_in }),
     });
     if (res.ok) return "ok";
     if (res.status === 404) return "khong_co"; // khovan không có đơn này (phiếu chưa từng sang Kho) — bỏ
@@ -99,8 +101,8 @@ export async function xaKhovanOutbox(env: Env): Promise<{ xu_ly: number; con: nu
     const pxk = theo("PXK");
     if (pxk.length) {
       const { results } = await env.DB.prepare(
-        "SELECT id, trang_thai_hien_tai AS trang_thai, loai_don, ma_van_don FROM phieu_xuat_kho WHERE id IN (SELECT value FROM json_each(?))",
-      ).bind(JSON.stringify(pxk.map((h) => h.ma))).all<{ id: string; trang_thai: string | null; loai_don: string | null; ma_van_don: string | null }>();
+        "SELECT id, trang_thai_hien_tai AS trang_thai, loai_don, ma_van_don, da_in_phieu FROM phieu_xuat_kho WHERE id IN (SELECT value FROM json_each(?))",
+      ).bind(JSON.stringify(pxk.map((h) => h.ma))).all<{ id: string; trang_thai: string | null; loai_don: string | null; ma_van_don: string | null; da_in_phieu: number | null }>();
       const map = new Map(results.map((r) => [r.id, r]));
       for (const h of pxk) {
         const r = map.get(h.ma);

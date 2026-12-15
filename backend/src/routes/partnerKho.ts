@@ -419,6 +419,20 @@ partnerKho.post("/nhan-thieu/:id/kho", async (c) => {
   return khoXuLyNhanThieu(c, c.req.param("id"), { hanh_dong: body.hanh_dong, ghi_chu: body.ghi_chu, phuong_an: body.phuong_an, dong: body.dong });
 });
 
+// ---------- CỜ "ĐÃ IN PHIẾU" CỦA PHIẾU XUẤT (15/12/2026, khovan "Chờ kho in / Kho đã in", đồng bộ 2 chiều) ----------
+// Mirror PATCH /api/phieu-xuat-kho/:id/da-in-phieu (cờ phụ của Kho, không đổi luồng). Chỉ nhận khi phiếu đang "Da chot xong don xuat" (chờ Kho gửi).
+// Đổi cờ → trigger trg_kvo_pxk báo lại khovan (gọi lặp vô hại).
+partnerKho.post("/phieu-xuat-kho/:id/da-in-phieu", async (c) => {
+  const id = c.req.param("id");
+  const body = await c.req.json<{ da_in?: boolean }>().catch(() => ({}) as { da_in?: boolean });
+  const pxk = await c.env.DB.prepare("SELECT trang_thai_hien_tai AS trang_thai, da_in_phieu FROM phieu_xuat_kho WHERE id = ?").bind(id).first<{ trang_thai: string | null; da_in_phieu: number }>();
+  if (!pxk) return c.json({ error: "NOT_FOUND" }, 404);
+  if (pxk.trang_thai !== "Da chot xong don xuat") return c.json({ error: "INVALID_STATE", trang_thai: pxk.trang_thai }, 409);
+  const daIn = body.da_in === false ? 0 : 1;
+  if (pxk.da_in_phieu !== daIn) await c.env.DB.prepare("UPDATE phieu_xuat_kho SET da_in_phieu = ? WHERE id = ?").bind(daIn, id).run();
+  return c.json({ ok: true, da_in: !!daIn });
+});
+
 // ---------- GS KHU VỰC XÁC NHẬN MÁY TỪ KHO (15/12/2026, migration 0144 — lib/gsXacNhanMay.ts) ----------
 
 // GET /gs-may/khu-vuc — danh sách khu vực + GS chính (khovan: hiện mặc định theo khu vực KTV, không có thì Kho chọn).

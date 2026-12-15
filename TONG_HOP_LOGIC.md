@@ -196,6 +196,11 @@ hạn = ngày hạn giải trình, khẩn (🔴) khi còn ≤ 6 giờ làm việ
 CEO tự biến mất. Gửi: cron mỗi giờ ngay sau quét, ngay sau khi 1 ca được giải trình, Admin bấm "Đẩy lên App Nhiệm vụ" (tab Cấu hình SLA, hiện lần đẩy
 cuối). Danh sách không đổi so với lần gửi thành công trước thì không gọi cổng. Chưa nạp khoá → bỏ qua, không ảnh hưởng nghiệp vụ.
 
+## 10d. Cờ "Đã in phiếu" đồng bộ khovan (15/12/2026, migration 0145)
+
+Cờ phụ `phieu_xuat_kho.da_in_phieu` (Kho đánh dấu đã in khi phiếu chờ Kho gửi) đồng bộ 2 chiều với khovan (Gửi đi "Chờ kho in / Kho đã in"): khovan gọi
+`POST /api/khovan-partner/kho-action/phieu-xuat-kho/:id/da-in-phieu`; đổi cờ ở bất kỳ đâu → trigger `trg_kvo_pxk` → hàng đợi báo khovan (`da_in` trong bản tin PXK).
+
 ## 10c. GS khu vực xác nhận máy từ kho (từ khovan, 15/12/2026, migration 0144)
 
 Kho nhận máy / hàng trên khovan, chọn phương án "GS khu vực xác nhận" → khovan gọi `POST /api/khovan-partner/kho-action/gs-may` (gọi lặp được: tạo,
