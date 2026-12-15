@@ -80,7 +80,7 @@ export const LY_DO_KHONG_DUNG = "Ghi nhận không đúng / không thuộc trác
 export const TRANG_THAI_THAT: Record<Exclude<Nguon, "khoan_chuyen_tien" | "gs_xac_nhan_may">, Set<string>> = {
   dat_don_hang_log: new Set(["Cho Tram duyet", "Cho TN duyet", "Cho TBP xac nhan", "TN da duyet", "TN tu choi", "Cho hang", "Da huy", "Cho GS duyet", "Cho thanh toan"]),
   tra_hang_log: new Set(["Cho ke toan duyet mem", "Cho kho xac nhan", "Cho QC xac nhan", "Cho TN duyet tong", "TN da duyet", "Tu choi", "Da huy"]),
-  thieu_lk_log: new Set(["Cho kho xu ly", "Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat", "Mua hang tu choi", "Kho xac nhan hang da ve", "Kho tu choi sai TT", "Da huy bo", "Da ket thuc"]),
+  thieu_lk_log: new Set(["Cho kho xu ly", "Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da len EO", "Mua hang da dat", "Mua hang tu choi", "Kho xac nhan hang da ve", "Kho tu choi sai TT", "Da huy bo", "Da ket thuc"]),
   phieu_xuat_kho_log: new Set(["Dang tao phieu", "Cho ke toan", "Da chot xong don xuat", "Dang gui KTV", "KTV da nhan", "Ke toan huy", "Hang tru kho", "Kho da ket thuc", "Kho da nhan hang tra"]),
 };
 

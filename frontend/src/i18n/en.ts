@@ -3411,5 +3411,14 @@ const tuDien: Record<string, string> = {
   "Lịch sử chỉnh sửa": "Change history",
   "Chưa có thay đổi nào được ghi lại.": "No changes recorded yet.",
   "▾ Xem tất cả ({n})": "▾ View all ({n})",
+  "Mua hàng đã lên EO": "Purchasing put on EO",
+  "PO Nháp mới": "new draft PO",
+  "chờ duyệt EO": "awaiting EO approval",
+  "gom vào PO Nháp": "added to draft PO",
+  "{a} ({b} dòng, {c})": "{a} ({b} lines, {c})",
+  "{a} ticket chưa lên được": "{a} tickets not sent",
+  "Đã lên EO: {a}": "Sent to EO: {a}",
+  "Đồng ý mua {a} ticket? Hệ thống tự tạo / gom vào PO Nháp trên App EO Mua hàng (theo nhóm phân loại). Sau đó vào EO soát lại, chọn NCC nếu cần rồi bấm Gửi trình.": "Approve purchase for {a} tickets? The system creates / adds them to a draft PO in the EO Purchasing app (by category). Then review it in EO, pick the supplier if needed and press Submit.",
+  "Đồng ý mua · Lên EO": "Approve · Send to EO",
 };
 export default tuDien;

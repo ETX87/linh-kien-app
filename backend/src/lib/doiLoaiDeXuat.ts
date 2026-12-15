@@ -40,7 +40,7 @@ import { notifyWorkflowTask, emailsForRoleOrQC, MUA_CONG_NO_ROLES } from "./task
 
 const TRANG_THAI_DOI_DUOC = ["Cho Tram duyet", "Cho TBP xac nhan", "Cho GS duyet", "Cho TN duyet", "Cho thanh toan", "TN da duyet", "Cho hang"];
 // Ticket thieu hang da duoc Kho / Mua hang nhan xu ly (= THIEU_LK_KHO_DANG_XU_LY o routes/datMuaLinhKien.ts - doi 1 ben doi ca 2).
-const TICKET_DA_TIEP_NHAN = ["Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat"];
+const TICKET_DA_TIEP_NHAN = ["Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da len EO", "Mua hang da dat"];
 
 const sqlList = (xs: string[]) => xs.map((x) => `'${x}'`).join(", ");
 

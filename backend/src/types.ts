@@ -65,6 +65,8 @@ export interface Env {
   // Chua dat secret MUAHANG_DOC_API_KEY -> khung "Mua hàng (EO)" bao chua ket noi (khong loi).
   MUAHANG_SERVICE?: Fetcher;
   MUAHANG_DOC_API_KEY?: string;
+  // v1.627: khoa GHI rieng (nguon "linhkien") goi muahang POST /api/partner/po - Mua hang dong y -> tu tao EO Nhap (lib/lenEoMuaHang.ts).
+  MUAHANG_TAO_PO_KEY?: string;
   // v1.554: khoa Cong nhiem vu eOffice (app "dat-linh-kien") - day ca qua han cho giai trinh len App Nhiem vu (lib/congNhiemVu.ts).
   // Chua dat secret -> bo qua im lang.
   TASK_FEED_KEY?: string;

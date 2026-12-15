@@ -2,6 +2,7 @@ import type { Env } from "../types";
 import { nowVN } from "./vnTime";
 import { pushThieuHangBhToSuachua } from "./thieuHangBh";
 import type { DongMuaHang } from "./muaHangClient";
+import { baoNguoiTaoDon } from "./tuDongDuyet";
 
 /**
  * DONG BO NGAY DU KIEN TU EO MUA HANG -> TICKET THIEU HANG (v1.568, 26/11/2026).
@@ -24,7 +25,10 @@ const TLK_DONG = ["Da huy bo", "Da ket thuc", "Kho xac nhan hang da ve", "Kho tu
 const THB_MO_SQL = "('Cho kho xu ly','Kho da tiep nhan','Cho mua hang','Mua hang da dat')";
 const NGUOI_HE_THONG = "Hệ thống (đồng bộ EO Mua hàng)";
 
-interface Ticket { id: string; loai: "THB" | "TLK"; don: string | null; ma_lk: string; ma_eo: string | null; ngay: string | null; ve_du: string | null }
+interface Ticket {
+  id: string; loai: "THB" | "TLK"; don: string | null; ma_lk: string; ma_eo: string | null; ngay: string | null; ve_du: string | null;
+  tt?: string | null; nguoi_len?: string | null; nguoi_tao_don?: string | null; ten_lk?: string | null; sl?: number | null;
+}
 
 /** Moi dong EO khop (tru dong bi huy) da ket thuc + co hang ve -> JSON canh bao; nguoc lai null. */
 function tinhVeDu(hop: DongMuaHang[]): string | null {
@@ -58,17 +62,23 @@ export async function dongBoNgayEo(env: Env, chayThu = false) {
       .all<{ id: string; ma_lk: string; ma_eo_mua: string | null; ngay_du_kien: string | null; eo_ve_du: string | null }>(),
     db.prepare(
       `SELECT * FROM (SELECT t.id, t.dat_don_hang_id, d.ma_lk, t.ma_eo_mua, t.ngay_du_kien_co_hang, t.eo_ve_du,
+         d.nguoi_tao AS nguoi_tao_don, d.ten_lk_snapshot AS ten_lk, d.so_luong_de_xuat AS sl,
+         (SELECT l.nguoi_xu_ly FROM thieu_lk_log l WHERE l.thieu_lk_id = t.id AND l.trang_thai = 'Mua hang da len EO' ORDER BY l.id DESC LIMIT 1) AS nguoi_len,
          (SELECT l.trang_thai FROM thieu_lk_log l WHERE l.thieu_lk_id = t.id ORDER BY l.id DESC LIMIT 1) AS tt
        FROM thieu_lk t JOIN dat_don_hang d ON d.id = t.dat_don_hang_id) x
        WHERE COALESCE(x.tt, '') NOT IN (SELECT value FROM json_each(?))`,
     ).bind(JSON.stringify(TLK_DONG))
-      .all<{ id: string; dat_don_hang_id: string; ma_lk: string; ma_eo_mua: string | null; ngay_du_kien_co_hang: string | null; eo_ve_du: string | null }>(),
+      .all<{ id: string; dat_don_hang_id: string; ma_lk: string; ma_eo_mua: string | null; ngay_du_kien_co_hang: string | null; eo_ve_du: string | null;
+        tt: string | null; nguoi_len: string | null; nguoi_tao_don: string; ten_lk: string; sl: number }>(),
   ]);
   const ds: Ticket[] = [
     ...thb.map((r) => ({ id: r.id, loai: "THB" as const, don: null, ma_lk: r.ma_lk, ma_eo: r.ma_eo_mua, ngay: r.ngay_du_kien, ve_du: r.eo_ve_du })),
-    ...tlk.map((r) => ({ id: r.id, loai: "TLK" as const, don: r.dat_don_hang_id, ma_lk: r.ma_lk, ma_eo: r.ma_eo_mua, ngay: r.ngay_du_kien_co_hang, ve_du: r.eo_ve_du })),
+    ...tlk.map((r) => ({ id: r.id, loai: "TLK" as const, don: r.dat_don_hang_id, ma_lk: r.ma_lk, ma_eo: r.ma_eo_mua, ngay: r.ngay_du_kien_co_hang, ve_du: r.eo_ve_du,
+      tt: r.tt, nguoi_len: r.nguoi_len, nguoi_tao_don: r.nguoi_tao_don, ten_lk: r.ten_lk, sl: r.sl })),
   ];
-  const kq = { ticket: ds.length, khop: 0, sua: [] as { id: string; cu: string | null; moi: string; po: string | null }[], ve_du: [] as string[] };
+  const kq = { ticket: ds.length, khop: 0, sua: [] as { id: string; cu: string | null; moi: string; po: string | null }[], ve_du: [] as string[],
+    da_dat: [] as { id: string; po: string }[], tra_lai: [] as string[] };
+  const baoKtv: { email: string; noiDung: string; don: string }[] = [];
   if (!ds.length) return kq;
   const ids = [...new Set(ds.flatMap((t) => [t.id, ...(t.don ? [t.don] : [])]))];
   const poLk = [...new Set(ds.flatMap((t) => poTrong(t.ma_eo).map((po) => `${po}~${t.ma_lk.toUpperCase()}`)))];
@@ -80,6 +90,28 @@ export async function dongBoNgayEo(env: Env, chayThu = false) {
   for (const t of ds) {
     const khoa = new Set([t.id.toUpperCase(), ...(t.don ? [t.don.toUpperCase()] : []), ...poTrong(t.ma_eo).map((po) => `${po}~${t.ma_lk.toUpperCase()}`)]);
     const tatCa = rows.filter((r) => r.khop_theo.some((k) => khoa.has(k.toUpperCase())));
+    // v1.627 (migration 0146): ticket "Mua hang da len EO" (dong nam trong PO Nhap MH-... tao qua API) -> PO ban hanh = tu ghi "Mua hang da dat"
+    // + ma 3TDO (thay Mua hang bam tay). Uu tien dong cua dung PO MH da ghi tren ticket; PO / dong bi huy het -> tra ve "Cho mua hang" de Mua hang xu ly lai.
+    if (t.loai === "TLK" && t.tt === "Mua hang da len EO" && t.nguoi_len) {
+      const cuaPo = tatCa.filter((r) => r.eo_code === t.ma_eo);
+      const ds2 = cuaPo.length ? cuaPo : tatCa;
+      const bh = ds2.find((r) => r.trang_thai_eo === "ISSUED" && r.ma_phe_duyet && r.trang_thai !== "Đơn trên EO bị hủy");
+      const huyHet = cuaPo.length > 0 && cuaPo.every((r) => r.trang_thai_eo === "CANCELLED" || r.trang_thai === "Đơn trên EO bị hủy");
+      const casSql = "INSERT INTO thieu_lk_log (thieu_lk_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) SELECT ?, ?, ?, ?, ? WHERE (SELECT trang_thai FROM thieu_lk_log WHERE thieu_lk_id = ? ORDER BY id DESC LIMIT 1) = 'Mua hang da len EO'";
+      if (bh) {
+        const po = bh.ma_phe_duyet!;
+        ghi.push(db.prepare(casSql).bind(t.id, "Mua hang da dat", t.nguoi_len, now, `EO ${po} · Tự động: PO ${bh.eo_code} đã ban hành trên App EO Mua hàng`, t.id));
+        ghi.push(db.prepare("UPDATE thieu_lk SET ma_eo_mua = ? WHERE id = ? AND (SELECT trang_thai FROM thieu_lk_log WHERE thieu_lk_id = ? ORDER BY id DESC LIMIT 1) = 'Mua hang da dat'").bind(po, t.id, t.id));
+        ghi.push(db.prepare("UPDATE eo_po_gui SET po_dong = 1 WHERE eo_code = ?").bind(bh.eo_code));
+        t.ma_eo = po;
+        kq.da_dat.push({ id: t.id, po });
+        if (t.nguoi_tao_don) baoKtv.push({ email: t.nguoi_tao_don, don: t.don!, noiDung: `Mua hàng đã đặt hàng cho đơn chờ hàng "${t.ten_lk} (x${t.sl})": EO ${po}` });
+      } else if (huyHet) {
+        ghi.push(db.prepare(casSql).bind(t.id, "Cho mua hang", t.nguoi_len, now, `Tự động: dòng / PO ${t.ma_eo} bị hủy trên App EO Mua hàng — Mua hàng xử lý lại`, t.id));
+        ghi.push(db.prepare("UPDATE eo_po_gui SET po_dong = 1 WHERE eo_code = ?").bind(t.ma_eo));
+        kq.tra_lai.push(t.id);
+      }
+    }
     const veDu = tinhVeDu(tatCa);
     if (veDu) kq.ve_du.push(t.id);
     if ((veDu ?? "") !== (t.ve_du ?? "")) {
@@ -111,5 +143,6 @@ export async function dongBoNgayEo(env: Env, chayThu = false) {
   if (chayThu) return kq;
   for (let i = 0; i < ghi.length; i += 90) await db.batch(ghi.slice(i, i + 90));
   if (thbDoi.length) await pushThieuHangBhToSuachua(env, thbDoi);
+  for (const b of baoKtv) await baoNguoiTaoDon(env, db, b.email, "cho_hang", b.noiDung, b.don).catch((e) => console.error("bao KTV EO da dat", e));
   return kq;
 }

@@ -97,6 +97,7 @@ const NHAN_TICKET: Record<string, string> = {
   "Kho da tiep nhan": "Chờ hàng — Kho đã tiếp nhận",
   "Kho da cap nhat": "Chờ hàng — Kho đã cập nhật dự kiến",
   "Cho mua hang": "Chờ hàng — chờ Mua hàng đặt",
+  "Mua hang da len EO": "Chờ hàng — Mua hàng đã lên đơn đặt",
   "Mua hang da dat": "Chờ hàng — Mua hàng đã đặt",
 };
 // buoc: dong (huy / tu choi) | xong (NV da nhan / tru kho) | xu_ly (Ke toan / Kho dang lam) | cho (chua duyet / cho hang)

@@ -417,6 +417,7 @@ export const THIEU_LK_TRANG_THAI_TONE: Record<string, Tone> = {
   "Kho da tiep nhan": "info",
   "Kho da cap nhat": "info",
   "Cho mua hang": "warning",
+  "Mua hang da len EO": "info",
   "Mua hang da dat": "info",
   "Mua hang tu choi": "danger",
   "Kho xac nhan hang da ve": "success",
@@ -571,6 +572,8 @@ export const THIEU_LK_TRANG_THAI_OPTIONS = [
   { value: "Kho da cap nhat", label: "Kho đã cập nhật" },
   // Chuyen Mua hang (2026-10-19, migration 0093).
   { value: "Cho mua hang", label: "Chờ mua hàng" },
+  // v1.627: Mua hang dong y -> tu tao EO Nhap ben App EO Mua hang (migration 0146).
+  { value: "Mua hang da len EO", label: "Mua hàng đã lên EO" },
   { value: "Mua hang da dat", label: "Mua hàng đã đặt" },
   { value: "Mua hang tu choi", label: "Mua hàng từ chối" },
   { value: "Kho xac nhan hang da ve", label: "Hàng đã về" },

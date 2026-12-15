@@ -1401,3 +1401,21 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Lên bản thật 15/12/2026: v1.626 (commit 27e2d20, migration 0145 lên D1 thật, Worker ece5ad34) TRƯỚC khovan v1.050. Bản tin cờ in do migration đẩy lúc khovan chưa có cột bị bỏ qua → sau khi khovan v1.050 lên, đưa lại 17 PXK đã in vào hàng đợi.
 - Việc còn dở: kiểm 1 phiếu xuất thật.
 
+
+## 15/12/2026 — v1.627: Mua hàng đồng ý → tự tạo EO Nháp bên App EO Mua hàng
+
+- Yêu cầu (nguyên văn): "Khi mua hàng xác nhận đồng ý chuyển sang mua hàng của một đơn thiếu linh kiện thì tự động trên hệ thống EO MUA HÀNG sẽ tạo ra một EO đơn chờ đặt
+  với đầy đủ thông tin của đơn đặt hàng đó. Sau đó bên mua hàng sẽ vào hệ thống Eco để gửi cái đơn EO đặt mua đó. (1 PO có thể có nhiều yc) => sử dụng API tạo EO bên EO
+  mua hàng" + "2. sau đó báo về bên app dvbh có thể thử tìm theo mã ID DDH- nếu tìm theo Case ID không thấy (nếu case đó có thông tin đơn DDH- liên quan do GS báo bổ sung)".
+- Phương án duyệt: gom PO Nháp theo người Mua hàng × nhóm phân loại, làm TLK trước, sửa kèm API bên EO (cờ chỉ thêm vào PO Nháp + khoá riêng nguồn `linhkien`).
+  Quy đổi mặc định rút từ dữ liệu EO thật (≈600 dòng TLK đã lên EO 10–12/2026): nhãn A059 → Karofi / PO.D101.KRF & Livotec nước; A041 Mishio, A046 Cuckoo, BH004 Sanaky → PO.D102.Khác;
+  "MB" → Kho 6804 - Nguyễn Hữu Thọ, "MN" → Kho 6803 - Q2 HCM; phòng ban "Phòng kế hoạch cung ứng".
+- Đã làm: migration 0146 (trạng thái log "Mua hang da len EO" — dựng lại `thieu_lk_log` + trigger khovan; bảng `eo_po_gui`; cấu hình `app_settings.eo_tao_po`);
+  `lib/lenEoMuaHang.ts`; route `POST /dat-mua-lk/thieu-lk/len-eo`, `GET/PUT /dat-mua-lk/eo-cau-hinh`; cron `lib/dongBoNgayEo.ts` tự chuyển "Mua hàng đã đặt" / trả về
+  "Chờ mua hàng"; trạng thái mới thêm vào các danh sách dùng chung (khoá đơn gốc, phân loại hủy đơn, khovan, đối tác, vi phạm, app Sửa chữa); FE nút "Đồng ý mua · Lên EO"
+  (dòng, hàng loạt, tấm chi tiết), cột trạng thái, Cài đặt › Kết nối EO Mua hàng, màn Luồng & logic.
+- Yêu cầu 2 (DVBH): đã có sẵn bên DVBH — tab PO chi tiết ca + cột PO khi xuất Excel khớp Case ID HOẶC mã DDH liên quan của ca (đơn LK của ca, mã xuất hàng trong giải trình,
+  ID Lada). Dòng EO tạo tự động luôn ghi DDH ở "ID đặt hàng" nên DVBH tự tìm được; không sửa DVBH.
+- Kiểm thử (local, 2 Worker nối nhau, không đụng bản thật): 2 nhóm → 2 PO Nháp; gom thêm vào PO Nháp đang mở; PO đã gửi trình → tự tạo PO mới; ticket sai bước bị từ chối;
+  cron: PO ban hành → 3 ticket "Mua hàng đã đặt" + 3TDO; PO hủy → về "Chờ mua hàng"; giao diện hàng loạt 3 ticket → toast "Đã lên EO: MH-… (3 dòng, PO Nháp mới)";
+  màn cài đặt. Typecheck backend + frontend.

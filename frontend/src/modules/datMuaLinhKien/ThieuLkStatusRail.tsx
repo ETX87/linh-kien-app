@@ -11,7 +11,7 @@ import { t } from "../../i18n";
 
 // "Kho tu choi sai TT" (2026-09-29) chua dong: don goc quay ve "Cho TN duyet", ticket dong khi TN duyet/tu choi don.
 const DANG_MO = [
-  "Cho kho xu ly", "Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat",
+  "Cho kho xu ly", "Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da len EO", "Mua hang da dat",
   "Kho xac nhan hang da ve", "Kho tu choi sai TT", "Mua hang tu choi",
 ];
 const DA_DONG = ["Da ket thuc", "Da huy bo"];
@@ -47,6 +47,7 @@ function nhomTrangThai(canKho: boolean, canTacNghiep: boolean, canMuaHang: boole
     "Cho kho xu ly": t("chờ Kho"),
     "Kho da tiep nhan": t("chờ Kho"),
     "Cho mua hang": t("chờ Mua hàng"),
+    "Mua hang da len EO": t("chờ duyệt EO"),
     "Mua hang da dat": t("chờ hàng về"),
     "Mua hang tu choi": t("chờ TN duyệt"),
   };

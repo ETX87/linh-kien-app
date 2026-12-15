@@ -2211,3 +2211,29 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - `POST /api/khovan-partner/kho-action/phieu-xuat-kho/:id/da-in-phieu` { da_in } — mirror PATCH `/api/phieu-xuat-kho/:id/da-in-phieu`, chỉ khi `Da chot xong don xuat` (khác → 409).
 - Chiều ngược: trigger `trg_kvo_pxk` (migration 0145) bắt cả `da_in_phieu` → `khovan_outbox` PXK → `dichPxk` gửi `da_in`. Không đổi luồng chính (cờ phụ như migration 0032).
 
+
+## Mua hàng đồng ý → tự tạo EO Nháp bên App EO Mua hàng (2026-12-15, v1.627, migration `0146`)
+
+- Yêu cầu: "Khi mua hàng xác nhận đồng ý chuyển sang mua hàng của một đơn thiếu linh kiện thì tự động trên hệ thống EO MUA HÀNG sẽ tạo ra một EO đơn chờ đặt ...
+  (1 PO có thể có nhiều yc) => sử dụng API tạo EO bên EO mua hàng". Chốt: gom theo (người Mua hàng × nhóm phân loại), TLK trước (THB chưa làm), sửa kèm API bên EO.
+- `lib/lenEoMuaHang.ts` `lenEoMuaHang(env, email, ids)`: đọc cấu hình `app_settings.eo_tao_po` (`docCauHinhEo` / `chuanCauHinh`), chỉ ticket log mới nhất "Cho mua hang".
+  `chonNhom`: khớp `linh_kien.nhan_hang` → `nhom_lk` → nhóm `mac_dinh`. `khoTheoKhuVuc`: khu vực chứa "MB" / "MN" (cùng quy ước misaExport).
+  Gọi `POST https://muahang.../api/partner/po` qua `MUAHANG_SERVICE` + secret **`MUAHANG_TAO_PO_KEY`** (bên EO là `TAO_PO_KEY_LINHKIEN`, chỉ gửi được `nguon: "linhkien"`).
+  Dòng: `part_code` mã LK, `warehouse`, `so_luong` = SL đề xuất, `supplier` theo nhóm (trống = không gửi), `reason` "Phát sinh", `crm_id` = case đầu tiên của đơn (`dat_don_case`)
+  hoặc mã TLK, `order_id` = mã DDH, `ghi_chu` "TLK · KTV · khu vực". PO mới: `MOI_TAO`, `nguoi_tao` = người bấm, `nguoi_duyet` = nhóm || mặc định, `loai_hinh`, `phong_ban`.
+- Gom: PO Nháp đang gom = `eo_po_gui` dòng OK mới nhất cùng (nguoi, nhom), `po_dong = 0` → gửi `po` + `chi_them_neu_nhap: true`. EO trả 409 `PO_KHONG_CON_NHAP` /
+  `PO_KHONG_THEM_DONG_DUOC` / 404 → đánh `po_dong = 1` mọi dòng cùng eo_code rồi gửi lại 1 lần không `po` (PO mới).
+- Chống trùng: mỗi lần gửi INSERT `eo_po_gui` trước (DANG_GUI) → `ma_ngoai = LK-GUI-<id>`. 4xx (trừ DANG_XU_LY) = LOI; 5xx / mất mạng = KHONG_RO. Lần bấm sau
+  `giaiQuyetChuaRo` GET lại theo ma_ngoai: có → ghi ticket luôn; 404 → LOI; vẫn chưa rõ → chặn các ticket đó (`EO_CHUA_RO`).
+- Ghi ticket: per ticket batch [CAS `quy_cas_guard` log mới nhất vẫn "Cho mua hang", log "Mua hang da len EO", `thieu_lk.ma_eo_mua = MH-…`]; ticket đổi giữa chừng →
+  `TICKET_DA_DOI` (dòng đã nằm trên EO, báo Mua hàng xoá tay). Báo người tạo đơn (`baoNguoiTaoDon`, loại `cho_hang`).
+- Cron `lib/dongBoNgayEo.ts`: TLK "Mua hang da len EO" → dòng EO khớp (ưu tiên đúng `eo_code` = ma_eo_mua) có `trang_thai_eo = ISSUED` + mã 3TDO, không bị hủy → INSERT log
+  "Mua hang da dat" (CAS trong SQL, `nguoi_xu_ly` = người đã lên EO vì FK users) + ma_eo_mua = 3TDO + `po_dong = 1`; mọi dòng của PO đó CANCELLED / "Đơn trên EO bị hủy"
+  → log "Cho mua hang". Log cron thêm `da_dat`, `tra_lai`.
+- Trạng thái mới "Mua hang da len EO" đã thêm vào: `THIEU_LK_KHO_DANG_XU_LY`, `THIEU_LK_NHAN`, phạm vi Mua hàng xem ticket (list + nhomKho), `phanLoaiHuyDon` (bộ phận mua_hang),
+  `dayLaiThieuLk`, `doiLoaiDeXuat`, `khovanThieuHang.TLK_DANG_MO`, `partnerTimeline` (`thieu_lk_mua_hang_da_len_eo`), `viPham` set, `suachuaDonSc.NHAN_TICKET`.
+  applyThieuLkLog: "Mua hàng đã đặt" / "Không mua được" / "Kho đã cập nhật" chấp nhận từ "Mua hang da len EO"; ghi trực tiếp "Mua hang da len EO" qua /log bị chặn (`LEN_EO_QUA_NUT_RIENG`).
+- FE: `datMuaLinhKien/lenEo.ts` (`LEN_EO` hành động giả, `useLenEoMutation`), `ThieuLkTab.tsx` (nextStates, hàng loạt, Drawer), `CaiDatEo.tsx` (tab Cài đặt "Kết nối EO Mua hàng"),
+  `ThieuLkStatusRail` / `constants.ts`, `luongHeThong/noiDung.ts`.
+- Thử local: chép `wrangler.jsonc` bỏ `"remote": true` (binding `muahang` nối Worker EO chạy local cổng 8790), `.dev.vars` thêm `MUAHANG_TAO_PO_KEY` thử. KHÔNG thử bằng cấu hình
+  gốc — `MUAHANG_SERVICE` remote sẽ tạo PO thật.

@@ -146,6 +146,10 @@ vẫn hoạt động) → Tác nghiệp duyệt tổng (đồng ý/từ chối) 
 
 - **Kết quả Mua hàng (EO) theo ID** (2026-11-20, v1.543): "dựa vào ID case và ID đơn hàng để trả kết quả về bên app linh kiện" — chi tiết đơn
   và ticket thiếu hàng hiện PO bên app EO Mua hàng (mã 3TDO, trạng thái, SL đặt / về / thiếu, ngày dự kiến) khớp theo mã đơn / ticket / case.
+- **Mua hàng đồng ý → tự tạo EO chờ đặt** (2026-12-15, v1.627): "Khi mua hàng xác nhận đồng ý chuyển sang mua hàng của một đơn thiếu linh kiện thì tự động trên
+  hệ thống EO MUA HÀNG sẽ tạo ra một EO đơn chờ đặt với đầy đủ thông tin của đơn đặt hàng đó ... (1 PO có thể có nhiều yc) => sử dụng API tạo EO bên EO mua hàng".
+  Chốt phương án: gom theo người Mua hàng × nhóm phân loại (nhãn hàng → NCC + loại hình PO); làm cho ticket TLK trước (THB chưa); Mua hàng soát + gửi trình trên EO;
+  PO ban hành thì ticket tự "Mua hàng đã đặt". DVBH tìm PO theo Case ID, không thấy thì theo mã DDH- liên quan của ca (đã có sẵn bên DVBH — dòng EO luôn ghi mã DDH).
 
 ## PHẦN B — Yêu cầu bảo mật, phân quyền & kiến trúc dữ liệu
 

@@ -15,6 +15,7 @@ import { KvRow } from "../components/ui/KvRow";
 import type { LyDoChamMuaLkRow, KhuVucRow, UserRow } from "../types";
 import { fmtDateTime } from "../types";
 import { formatPersonDisplay, usePersonDirectory } from "../lib/personDisplay";
+import { CaiDatEoTab } from "./datMuaLinhKien/CaiDatEo";
 import { LOAI_CHIET_KHAU_KEY, useLoaiChietKhauList, LoaiChietKhauChip, type LoaiChietKhauRow } from "./datMuaLinhKien/LoaiChietKhau";
 
 // Trang quan tri RUT GON tu frontend/src/modules/SettingsModule.tsx cua he DVBH goc - CHI giu cac
@@ -59,6 +60,7 @@ const TABS = [
   { key: "dong-bo-dvbh", label: "Đồng bộ DVBH" },
   { key: "dong-bo-gia88", label: "Đồng bộ Gia88" },
   { key: "api-doi-tac", label: "API đối tác" },
+  { key: "eo-mua-hang", label: "Kết nối EO Mua hàng" },
 ];
 
 export function SettingsModule() {
@@ -75,6 +77,7 @@ export function SettingsModule() {
         {tab === "dong-bo-dvbh" && <DongBoDvbhTab />}
         {tab === "dong-bo-gia88" && <DongBoGia88Tab />}
         {tab === "api-doi-tac" && <PartnerApiTab />}
+        {tab === "eo-mua-hang" && <CaiDatEoTab />}
       </div>
     </div>
   );

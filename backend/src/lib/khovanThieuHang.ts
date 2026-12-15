@@ -10,7 +10,7 @@ import { docThb, type ThbRow } from "./thieuHangBh";
 // Chạy nền (waitUntil) — lỗi chỉ ghi log, KHÔNG chặn người dùng app này. Bỏ sót → khovan kéo đối chiếu (GET /thieu-hang/cho-kho, Đợt 3).
 
 /** TLK: trạng thái còn ở phần Kho / Mua hàng (khovan coi là "đang mở"). Đổi tập này phải đổi khovan (màn Thiếu hàng, Đợt 3). */
-export const TLK_DANG_MO = ["Cho kho xu ly", "Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat"] as const;
+export const TLK_DANG_MO = ["Cho kho xu ly", "Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da len EO", "Mua hang da dat"] as const;
 /** THB: tương tự (lib/thieuHangBh.ts thbChuyenHopLe). */
 export const THB_DANG_MO = ["Cho kho xu ly", "Kho da tiep nhan", "Cho mua hang", "Mua hang da dat"] as const;
 /** NTH (KTV báo nhận thiếu, 15/12/2026): còn ở phần Kho = "Cho kho kiem tra" (sau đó là việc Kế toán / đã đóng). */

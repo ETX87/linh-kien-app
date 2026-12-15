@@ -109,6 +109,7 @@ const THIEU_LK_EVENT: Record<string, string> = {
   "Kho da tiep nhan": "thieu_lk_kho_da_tiep_nhan",
   "Kho da cap nhat": "thieu_lk_kho_da_cap_nhat",
   "Cho mua hang": "thieu_lk_cho_mua_hang",
+  "Mua hang da len EO": "thieu_lk_mua_hang_da_len_eo",
   "Mua hang da dat": "thieu_lk_mua_hang_da_dat",
   "Mua hang tu choi": "thieu_lk_mua_hang_tu_choi",
   "Kho xac nhan hang da ve": "thieu_lk_kho_xac_nhan_hang_ve",

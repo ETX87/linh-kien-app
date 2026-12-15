@@ -51,6 +51,7 @@ import { tachComboDong } from "../lib/lkCombo";
 import { tuDongXacNhanHangVe, donHangVeMotPhan } from "../lib/tuDongHangVe";
 import { doiLoaiDeXuatDon, duocDoiLoaiDeXuat, lyDoKhongDoiDuoc, DOI_LDE_DUOC_SQL } from "../lib/doiLoaiDeXuat";
 import { layKetQuaMuaHang } from "../lib/muaHangClient";
+import { lenEoMuaHang, docCauHinhEo, chuanCauHinh, KHOA_CAU_HINH_EO } from "../lib/lenEoMuaHang";
 
 // Gioi han so hop ly (chot 2026-11-10, "tổng tiền đang bị lỗi" - Σ Tổng cộng bao cao ra 11.111.111…đ vi 1 don go nham SL/gia khong bi chan).
 // SL 1 dong <= 10.000 chiec, gia 1 chiec <= 1 ty, tien cong no 1 don <= 10 ty.
@@ -5549,7 +5550,7 @@ const THIEU_LK_TRANG_THAI_DONG = ["Da huy bo", "Da ket thuc"] as const;
 // hang ve / tu choi (chot 2026-09-30). Ticket "Cho kho xu ly" (Kho chua tiep nhan) hoac da dong -> don mo, thao tac nhu
 // "Cho TN duyet", ticket tu huy (applyDonHangLog). Tra 0/1; alias = bang dat_don_hang. FE: kho_dang_xu_ly_thieu_lk.
 // + "Cho mua hang" / "Mua hang da dat" (2026-10-19, migration 0093): ticket dang o tay Mua hang / cho EO ve - cung khoa don goc.
-const THIEU_LK_KHO_DANG_XU_LY = ["Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat"] as const;
+const THIEU_LK_KHO_DANG_XU_LY = ["Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da len EO", "Mua hang da dat"] as const;
 function khoDangXuLyThieuLkSql(alias: string): string {
   return `(CASE WHEN ${alias}.trang_thai_hien_tai = 'Cho hang' AND EXISTS (
       SELECT 1 FROM thieu_lk kxl WHERE kxl.dat_don_hang_id = ${alias}.id
@@ -5569,6 +5570,7 @@ const THIEU_LK_NHAN: Record<string, string> = {
   "Kho da tiep nhan": "Kho đã tiếp nhận",
   "Kho da cap nhat": "Kho đã cập nhật",
   "Cho mua hang": "Chờ mua hàng",
+  "Mua hang da len EO": "Mua hàng đã lên EO",
   "Mua hang da dat": "Mua hàng đã đặt",
   "Mua hang tu choi": "Mua hàng từ chối",
   "Kho xac nhan hang da ve": "Kho xác nhận hàng đã về",
@@ -5725,7 +5727,7 @@ async function thieuLkListWhere(c: Context<{ Bindings: Env }>, boQuaTrangThai = 
   // Mua hang kiem Kho/TN di nhanh pham vi cua Kho (GS phu trach / nhom LK) - ticket cho Mua hang bo qua pham vi do. Cac dieu kien tren
   // chi them SQL, binds giu nguyen thu tu.
   if (laMuaHangXuLy(c) && whereSql.length > truocPhamVi) {
-    whereSql = `${whereSql.slice(0, truocPhamVi)} AND ((1=1${whereSql.slice(truocPhamVi)}) OR ${latestThieuLkStatusExpr("tlk.id")} = 'Cho mua hang')`;
+    whereSql = `${whereSql.slice(0, truocPhamVi)} AND ((1=1${whereSql.slice(truocPhamVi)}) OR ${latestThieuLkStatusExpr("tlk.id")} IN ('Cho mua hang', 'Mua hang da len EO'))`;
   }
   if (donHangId) {
     whereSql += " AND tlk.dat_don_hang_id = ?";
@@ -6164,7 +6166,7 @@ datMuaLinhKien.get("/thieu-lk/:id/danh-gia", async (c) => {
   ]);
   const homNay = nowVN().slice(0, 10);
   const dangVe = cungMa.results.filter(
-    (r) => ["Kho da tiep nhan", "Kho da cap nhat", "Mua hang da dat"].includes(r.trang_thai) && (r.ngay_du_kien_co_hang ?? "") >= homNay,
+    (r) => ["Kho da tiep nhan", "Kho da cap nhat", "Mua hang da len EO", "Mua hang da dat"].includes(r.trang_thai) && (r.ngay_du_kien_co_hang ?? "") >= homNay,
   );
   const choMua = cungMa.results.filter((r) => r.trang_thai === "Cho mua hang");
   const goiY = tonConDat >= tk.sl ? "co_ton" : dangVe.length > 0 ? "dang_ve" : choMua.length > 0 ? "dang_cho_mua" : "can_dat";
@@ -6190,7 +6192,7 @@ datMuaLinhKien.get("/thieu-lk/:id", async (c) => {
     // khong gioi han - chi loc nhom LK Kho duoc gan (Karofi / B2B, 2026-10-16) giong danh sach.
     const nhomKho = khoNhomLkLoc(user);
     // Mua hang kiem Kho van mo duoc ticket "Cho mua hang" nhom khac (2026-10-29, khop thieuLkListWhere).
-    if (nhomKho) whereSql += laMuaHangXuLy(c) ? ` AND (1=1${locNhomLkSql("ddh", nhomKho)} OR ${latestThieuLkStatusExpr("tlk.id")} = 'Cho mua hang')` : locNhomLkSql("ddh", nhomKho);
+    if (nhomKho) whereSql += laMuaHangXuLy(c) ? ` AND (1=1${locNhomLkSql("ddh", nhomKho)} OR ${latestThieuLkStatusExpr("tlk.id")} IN ('Cho mua hang', 'Mua hang da len EO'))` : locNhomLkSql("ddh", nhomKho);
   } else if (user.vai_tro === "Giam sat") {
     whereSql += ` AND (ddh.email_gs = ? OR ddh.nguoi_tao = ? OR ddh.nguoi_nhan_hang = ? OR ${gsKhuVucXemThemSql("ddh.khu_vuc_ma")})`; // + don chinh GS tao (2026-09-28) / GS nhan hang (2026-09-30) / khu vuc xem them (2026-10-02)
     binds.push(user.email, user.email, user.email, user.email);
@@ -6317,7 +6319,10 @@ export async function applyThieuLkLog(
     return { error: "INVALID_TRANG_THAI", status: 400 };
   }
   // Mua hang: chi xu ly ticket dang "Cho mua hang". Da dat = bat buoc ma EO (ngay du kien tuy chon); tu choi = bat buoc ly do.
-  if ((trangThai === "Mua hang da dat" || trangThai === "Mua hang tu choi") && tlk.trang_thai !== "Cho mua hang") {
+  // v1.627: ticket "Mua hang da len EO" (da nam trong PO Nhap ben EO) van bam tay "Đã đặt hàng" / "Không mua được" duoc (duong du phong
+  // khi cron chua kip doc PO ban hanh, hoac Mua hang bo dong khoi PO). Ghi "Mua hang da len EO" chi qua POST /thieu-lk/len-eo.
+  if (trangThai === "Mua hang da len EO") return { error: "LEN_EO_QUA_NUT_RIENG", status: 400 };
+  if ((trangThai === "Mua hang da dat" || trangThai === "Mua hang tu choi") && tlk.trang_thai !== "Cho mua hang" && tlk.trang_thai !== "Mua hang da len EO") {
     return { error: "INVALID_TRANG_THAI", status: 400 };
   }
   if (trangThai === "Mua hang da dat") {
@@ -6333,7 +6338,7 @@ export async function applyThieuLkLog(
   // "Kho da cap nhat" (2026-09-28): Kho cap nhat lai ngay du kien/ghi chu SAU khi da tiep nhan (lap lai duoc) - phai
   // co it nhat 1 thong tin moi, khong thi chi la 1 dong log rong.
   if (trangThai === "Kho da cap nhat") {
-    if (!["Kho da tiep nhan", "Kho da cap nhat", "Mua hang da dat"].includes(tlk.trang_thai ?? "")) return { error: "INVALID_TRANG_THAI", status: 400 };
+    if (!["Kho da tiep nhan", "Kho da cap nhat", "Mua hang da len EO", "Mua hang da dat"].includes(tlk.trang_thai ?? "")) return { error: "INVALID_TRANG_THAI", status: 400 };
     if (!ngayDuKienCoHang?.trim() && !ghiChu?.trim()) return { error: "MISSING_THONG_TIN_CAP_NHAT", status: 400 };
   }
   // "Kho da tiep nhan" = buoc Kho giai trinh ly do thieu hang that su (cot "Giai thich ly do thieu
@@ -6585,6 +6590,40 @@ datMuaLinhKien.post("/thieu-lk/bulk-log", async (c) => {
   return c.json({ results });
 });
 
+// POST /api/dat-mua-lk/thieu-lk/len-eo - { ids } (v1.627, migration 0146): Mua hang "Đồng ý mua · Lên EO" - tu tao / gom PO Nhap ben App EO
+// Mua hang (lib/lenEoMuaHang.ts). Tra ket qua tung ticket + PO da tao / them dong.
+datMuaLinhKien.post("/thieu-lk/len-eo", async (c) => {
+  if (!laMuaHangXuLy(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const body = await c.req.json<{ ids?: string[] }>().catch(() => ({} as { ids?: string[] }));
+  if (!Array.isArray(body.ids) || body.ids.length === 0) return c.json({ error: "MISSING_IDS" }, 400);
+  if (body.ids.length > MAX_BULK_IDS) return c.json({ error: "QUA_NHIEU_ID", max: MAX_BULK_IDS }, 400);
+  const kq = await lenEoMuaHang(c.env, c.get("user").email, body.ids);
+  if ("error" in kq) return c.json({ error: kq.error, message: kq.message }, kq.status);
+  if (Object.values(kq.ket_qua).includes("ok")) c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json(kq);
+});
+
+// GET / PUT /api/dat-mua-lk/eo-cau-hinh (v1.627): cau hinh quy doi tao EO (nhom phan loai theo ma nhan hang -> NCC + loai hinh PO +
+// nguoi duyet mua; kho nhan Bac / Nam; phong ban). Doc: Mua hang + Admin; ghi: Admin.
+datMuaLinhKien.get("/eo-cau-hinh", async (c) => {
+  if (!laMuaHangXuLy(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  return c.json({ cau_hinh: await docCauHinhEo(c.env.DB), da_ket_noi: !!(c.env.MUAHANG_SERVICE && c.env.MUAHANG_TAO_PO_KEY) });
+});
+datMuaLinhKien.put("/eo-cau-hinh", async (c) => {
+  const user = c.get("user");
+  if (user.vai_tro !== "Admin") return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const cfg = chuanCauHinh(await c.req.json().catch(() => null));
+  const reEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (cfg.nguoi_duyet && !reEmail.test(cfg.nguoi_duyet)) return c.json({ error: "EMAIL_KHONG_HOP_LE", message: `Người duyệt mặc định: ${cfg.nguoi_duyet}` }, 400);
+  for (const n of cfg.nhom) if (n.nguoi_duyet && !reEmail.test(n.nguoi_duyet)) return c.json({ error: "EMAIL_KHONG_HOP_LE", message: `Nhóm ${n.ten}: ${n.nguoi_duyet}` }, 400);
+  if (new Set(cfg.nhom.map((n) => n.ten.toLowerCase())).size !== cfg.nhom.length) return c.json({ error: "TRUNG_TEN_NHOM" }, 400);
+  if (cfg.nhom.filter((n) => n.mac_dinh).length > 1) return c.json({ error: "NHIEU_NHOM_MAC_DINH", message: "Chỉ 1 nhóm mặc định" }, 400);
+  await c.env.DB.prepare(
+    "INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
+  ).bind(KHOA_CAU_HINH_EO, JSON.stringify(cfg), user.email, nowVN()).run();
+  return c.json({ ok: true, cau_hinh: cfg });
+});
+
 // ================= YEU CAU HUY DON (chot 2026-11-07, v1.455, migration 0109) =================
 // "Cho phép KTV, GS hủy bỏ đơn chưa xuất tuy nhiên sẽ cần sự đồng ý từ bộ phận đang xử lý đơn đó (KHO nếu kho đã xác nhận chờ hàng,
 // mua hàng nếu mua hàng đã xác nhận đặt hàng, kế toán nếu kế toán đã lên mã đơn hàng hoặc misa), nếu kế toán duyệt tiền thì KTV vẫn
@@ -6641,8 +6680,9 @@ export async function phanLoaiHuyDon(db: D1Database, donHangId: string): Promise
   if (r.tt === "Cho hang" && r.ticket_id) {
     const tk = await db.prepare(`SELECT ${latestThieuLkStatusExpr("thieu_lk.id")} AS tt FROM thieu_lk WHERE id = ?`).bind(r.ticket_id).first<{ tt: string | null }>();
     if (tk?.tt === "Kho da tiep nhan" || tk?.tt === "Kho da cap nhat") return kq(true, "kho", `Kho đã xác nhận chờ hàng (ticket ${r.ticket_id})`, true);
-    if (tk?.tt === "Cho mua hang" || tk?.tt === "Mua hang da dat") {
-      return kq(true, "mua_hang", tk.tt === "Mua hang da dat" ? `Mua hàng đã đặt hàng (ticket ${r.ticket_id})` : `Đang chờ Mua hàng đặt hàng (ticket ${r.ticket_id})`, true);
+    if (tk?.tt === "Cho mua hang" || tk?.tt === "Mua hang da len EO" || tk?.tt === "Mua hang da dat") {
+      return kq(true, "mua_hang", tk.tt === "Mua hang da dat" ? `Mua hàng đã đặt hàng (ticket ${r.ticket_id})`
+        : tk.tt === "Mua hang da len EO" ? `Mua hàng đã lên EO nháp (ticket ${r.ticket_id})` : `Đang chờ Mua hàng đặt hàng (ticket ${r.ticket_id})`, true);
     }
   }
   return kq(true, null, "Đơn chưa vào phiếu xuất — hủy được ngay");

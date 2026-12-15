@@ -27,6 +27,7 @@ import { THIEU_LK_TRANG_THAI_TONE, THIEU_LK_TRANG_THAI_OPTIONS } from "./constan
 import { describeApiError, formatNguoiDisplay, useKtvDisplayMap, ktvOptionLabel, invalidatePipelineCounts, trangThaiLabel, formatLkLabel, LOAI_DON_TONE, dayLaiDuoc, nenKhieuNai } from "./helpers";
 import { StatusBadge, LoaiDeXuatBadge, BulkConfirmButton, FilterSearchBar, ActiveFiltersBar, KhuVucChipFilter, LogTieuDe, timelineLogGop, useTenNguoiLog } from "./SharedUi";
 import { ThieuLkStatusRail } from "./ThieuLkStatusRail";
+import { LEN_EO, useLenEoMutation, xacNhanLenEo } from "./lenEo";
 // Lien ket 2 chieu voi don goc (phan hoi 2026-09-10: "đơn gốc cũng không có truy vấn đến đơn ticket
 // đơn thiếu linh kiện") - import truc tiep component Drawer chi tiet don hang, tu quan ly state mo/dong
 // CUC BO trong ThieuLkDetailModal (khong lifting len ThieuLkTab), tranh phai xuyen them props qua
@@ -103,11 +104,22 @@ function nextStatesForThieuLk(
       { trangThai: "Da huy bo", canDo: isCreator || ctx.canKho || !!ctx.canMuaHang },
     ];
   // "Kho da cap nhat" (2026-09-28): sau tiep nhan, Kho cap nhat lai ngay du kien/ghi chu (lap lai duoc).
+  // v1.627: "Đồng ý mua · Lên EO" = buoc chinh (tu tao / gom PO Nhap ben App EO Mua hang); "Đã đặt hàng" nhap tay ma EO giu lam du phong.
   if (r.trang_thai === "Cho mua hang")
     return [
+      { trangThai: LEN_EO, canDo: !!ctx.canMuaHang },
       { trangThai: "Mua hang da dat", canDo: !!ctx.canMuaHang },
       { trangThai: "Mua hang tu choi", canDo: !!ctx.canMuaHang },
       // Kho / Mua hang da xac nhan xu ly (2026-10-27): KTV (nguoi tao) khong huy duoc nua - chi Kho / Mua hang (backend applyThieuLkLog).
+      { trangThai: "Da huy bo", canDo: ctx.canKho || !!ctx.canMuaHang },
+    ];
+  // Da len EO Nhap (v1.627): cho PO ban hanh (cron tu chuyen "Mua hàng đã đặt"); Mua hang van bam tay duoc, Kho van cap nhat / bao hang ve.
+  if (r.trang_thai === "Mua hang da len EO")
+    return [
+      { trangThai: "Mua hang da dat", canDo: !!ctx.canMuaHang },
+      { trangThai: "Mua hang tu choi", canDo: !!ctx.canMuaHang },
+      { trangThai: "Kho da cap nhat", canDo: kho },
+      { trangThai: "Kho xac nhan hang da ve", canDo: kho },
       { trangThai: "Da huy bo", canDo: ctx.canKho || !!ctx.canMuaHang },
     ];
   if (r.trang_thai === "Kho da tiep nhan" || r.trang_thai === "Kho da cap nhat" || r.trang_thai === "Mua hang da dat")
@@ -155,10 +167,11 @@ const NHAN_HANH_DONG: Record<string, string> = {
   "Cho mua hang": dichSau("Chuyển Mua hàng"),
   "Mua hang da dat": dichSau("Đã đặt hàng"),
   "Mua hang tu choi": dichSau("Không mua được"),
+  [LEN_EO]: dichSau("Đồng ý mua · Lên EO"),
   [DOI_MA_TUONG_DUONG]: dichSau("Đổi LK tương đương"),
 };
 // Buoc "di tiep" cua luong (nut primary duy nhat o chan Drawer) - cac nut con lai la phu/nguy hiem.
-const HANH_DONG_CHINH = new Set(["Kho da tiep nhan", "Kho xac nhan hang da ve", "Da ket thuc", "Mua hang da dat"]);
+const HANH_DONG_CHINH = new Set(["Kho da tiep nhan", "Kho xac nhan hang da ve", "Da ket thuc", LEN_EO]);
 const HANH_DONG_NGUY_HIEM = new Set(["Kho tu choi sai TT", "Da huy bo", "Mua hang tu choi"]);
 
 // Thu tu nut trong 1 hang: nguy hiem ben trai, phu o giua, buoc chinh ben phai (DESIGN_GUIDELINES §6.4).
@@ -634,7 +647,7 @@ export function ThieuLkTab({
   // Bulk-log (tieu chi UX #4, them 2026-08-15) - chi ap dung cho cac buoc KHONG can nhap lieu bat
   // buoc ("Kho da tiep nhan" can giai trinh rieng tung dong nen loai khoi bulk). Thanh hanh dong chi
   // hien cac trang thai dich CHUNG cho toan bo dong da chon (giao cua tap NEXT_STATES tung dong).
-  const BULK_ELIGIBLE_STATES = ["Kho xac nhan hang da ve", "Da co hang", "Kho tu choi sai TT", "Da huy bo", "Da ket thuc"];
+  const BULK_ELIGIBLE_STATES = ["Kho xac nhan hang da ve", "Da co hang", "Kho tu choi sai TT", "Da huy bo", "Da ket thuc", LEN_EO];
   const eligibleBulkStates = (r: ThieuLkRow) => NEXT_STATES(r).filter((s) => s.canDo && BULK_ELIGIBLE_STATES.includes(s.trangThai)).map((s) => s.trangThai);
   const rowsCoTheChon = (data?.rows ?? []).filter((r) => eligibleBulkStates(r).length > 0);
   const selectedRows = (data?.rows ?? []).filter((r) => selected.has(r.id));
@@ -655,6 +668,8 @@ export function ThieuLkTab({
     });
   }
 
+  // Len EO hang loat (v1.627): giu lai cac dong loi trong lua chon de bam lai (cung pattern bulk retry).
+  const lenEoMutation = useLenEoMutation(addToast, (loi) => setSelected(new Set(loi)));
   const bulkMutation = useMutation({
     mutationFn: (args: { trangThai: string; ghiChu?: string }) =>
       api.post<{ results: Record<string, string> }>("/dat-mua-lk/thieu-lk/bulk-log", { ids: [...selected], trang_thai: args.trangThai, ghi_chu: args.ghiChu }),
@@ -851,6 +866,7 @@ export function ThieuLkTab({
                 confirmLabel={t("Xác nhận chuyển {a} dòng sang \"{b}\"?", { a: selected.size, b: actionLabel(s) })}
                 count={selected.size}
                 onConfirm={async () => {
+                  if (s === LEN_EO) { lenEoMutation.mutate([...selected]); return; }
                   // Kho tu choi (sai TT) bat buoc ly do (2026-10-20) - hang loat dung chung 1 ly do cho moi dong da chon.
                   // + Huy bo hang loat (2026-10-30): Kho / Mua hang huy = huy don goc, bat buoc ly do.
                   if (s === "Kho tu choi sai TT" || s === "Da huy bo") {
@@ -867,8 +883,8 @@ export function ThieuLkTab({
                     bulkMutation.mutate({ trangThai: s, ghiChu: lyDo });
                   } else bulkMutation.mutate({ trangThai: s });
                 }}
-                disabled={bulkMutation.isPending}
-                loading={bulkMutation.isPending}
+                disabled={bulkMutation.isPending || lenEoMutation.isPending}
+                loading={bulkMutation.isPending || lenEoMutation.isPending}
               />
             ))
           )}
@@ -890,8 +906,11 @@ export function ThieuLkTab({
         ktvDisplayMap={ktvDisplayMap}
         nextStates={NEXT_STATES}
         onGiaiTrinh={(r, tt) => { setDetailIdRaw(r.id); setDetailAction(tt); }}
-        onQuickAction={async (r, trangThai) => { if (await xacNhanDaCoHang(trangThai)) logMutation.mutate({ id: r.id, trangThai }); }}
-        quickActionPending={logMutation.isPending}
+        onQuickAction={async (r, trangThai) => {
+          if (trangThai === LEN_EO) { if (await xacNhanLenEo(1)) lenEoMutation.mutate([r.id]); return; }
+          if (await xacNhanDaCoHang(trangThai)) logMutation.mutate({ id: r.id, trangThai });
+        }}
+        quickActionPending={logMutation.isPending || lenEoMutation.isPending}
         selected={selected}
         toggleSelectOne={toggleSelectOne}
         rowsCoTheChon={rowsCoTheChon}
@@ -974,6 +993,7 @@ function ThieuLkGroupedList({
     "Cho mua hang": "🛒",
     "Mua hang da dat": "🧾",
     "Mua hang tu choi": "✕",
+    [LEN_EO]: "📤",
   };
   const ACTION_DANGER = new Set(["Kho tu choi sai TT", "Da huy bo", "Mua hang tu choi"]);
 
@@ -1386,6 +1406,7 @@ export function ThieuLkDetailModal({
     },
     onError: (err) => addToast(t("Lỗi: ") + describeApiError(err)),
   });
+  const lenEoMutation = useLenEoMutation(addToast, () => { if (initialAction) onClose(); });
 
   const ktvDisplayMap = useKtvDisplayMap();
   const tenLog = useTenNguoiLog();
@@ -1468,6 +1489,10 @@ export function ThieuLkDetailModal({
   });
 
   function batDauHanhDong(trangThai: string) {
+    if (trangThai === LEN_EO) {
+      void xacNhanLenEo(1).then((ok) => ok && lenEoMutation.mutate([id]));
+      return;
+    }
     if (CAN_NHAP_LIEU.includes(trangThai)) {
       setActionTrangThai(trangThai);
       setGhiChu("");
