@@ -1348,4 +1348,6 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: migration 0143 (trigger NTH → hàng đợi khovan); bản tin NTH; tách `khoXuLyNhanThieu` (logic không đổi); L1 / L2 trả NTH; L5 `POST /nhan-thieu/:id/kho`.
 - Kiểm thử local với khovan local: xem mục CLAUDE-full.md "NTH qua khovan". Typecheck qua. D1 local sao lưu trước khi thử và khôi phục nguyên trạng sau.
 - Việc còn dở: phát hành SAU khovan (khovan v1.039 hiểu loai NTH): migration 0143 lên D1 thật + `APP_VERSION` 1.622 + deploy.
+- Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn"): khovan v1.039 TRƯỚC → app này v1.622 (commit `3c0368d`, migration `0143_khovan_outbox_nth`
+  lên D1 thật — 8 trigger `trg_kvo%`; Worker `1add921a`). Lúc phát hành 0 phiếu NTH "Cho kho kiem tra" → chưa có thao tác thật qua khovan.
 
