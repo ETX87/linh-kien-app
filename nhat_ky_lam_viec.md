@@ -1342,3 +1342,10 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   (commit `ee1aa01`, migration `0142_khovan_outbox` lên D1 thật — 6 trigger có mặt, hàng đợi rỗng; Worker `32c5db58`). Tối 14/12 chưa có thay đổi nào → chưa
   xác nhận chạy thật; sáng 15/12 kiểm `khovan_outbox` không ứ đọng + khovan có bản tin thiếu hàng.
 
+## 15/12/2026 — NTH (KTV báo nhận thiếu) qua khovan (chưa phát hành, sẽ là v1.622)
+
+- Yêu cầu (phiên khovan): "Làm NTH trước".
+- Đã làm: migration 0143 (trigger NTH → hàng đợi khovan); bản tin NTH; tách `khoXuLyNhanThieu` (logic không đổi); L1 / L2 trả NTH; L5 `POST /nhan-thieu/:id/kho`.
+- Kiểm thử local với khovan local: xem mục CLAUDE-full.md "NTH qua khovan". Typecheck qua. D1 local sao lưu trước khi thử và khôi phục nguyên trạng sau.
+- Việc còn dở: phát hành SAU khovan (khovan v1.039 hiểu loai NTH): migration 0143 lên D1 thật + `APP_VERSION` 1.622 + deploy.
+

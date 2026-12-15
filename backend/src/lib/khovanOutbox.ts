@@ -73,10 +73,10 @@ export async function xaKhovanOutbox(env: Env): Promise<{ xu_ly: number; con: nu
     const theo = (l: string) => hang.filter((h) => h.loai === l);
 
     // TLK + THB: 1 lần gửi (baoKhovanThieuHang tự ghi log lỗi; coi như đã gửi — sót thì khovan kéo đối chiếu).
-    const tlk = theo("TLK"), thb = theo("THB");
-    if (tlk.length || thb.length) {
-      await baoKhovanThieuHang(env, { tlk: tlk.map((h) => h.ma), thb: thb.map((h) => h.ma) });
-      xong.push(...tlk, ...thb);
+    const tlk = theo("TLK"), thb = theo("THB"), nth = theo("NTH");
+    if (tlk.length || thb.length || nth.length) {
+      await baoKhovanThieuHang(env, { tlk: tlk.map((h) => h.ma), thb: thb.map((h) => h.ma), nth: nth.map((h) => h.ma) });
+      xong.push(...tlk, ...thb, ...nth);
     }
 
     const pxk = theo("PXK");

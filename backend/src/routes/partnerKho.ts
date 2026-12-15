@@ -12,7 +12,8 @@ import { applyTraHangLog } from "./traHang";
 import { buildWorkUrl, SQL_DON_TRA } from "../lib/khovanPushClient";
 import { mienXuatHieuLucSql } from "../lib/mienXuat";
 import { SQL_TRA_QUA_KHO } from "../lib/khovanOutbox";
-import { SQL_TLK, banTinTlk, banTinThb, TLK_DANG_MO, THB_DANG_MO, type DongTlk } from "../lib/khovanThieuHang";
+import { SQL_TLK, banTinTlk, banTinThb, TLK_DANG_MO, THB_DANG_MO, SQL_NTH, banTinNth, NTH_DANG_MO, type DongTlk, type DongNth } from "../lib/khovanThieuHang";
+import { khoXuLyNhanThieu, type BodyKhoNth } from "./nhanThieu";
 import { docThb, thbChuyenHopLe, thbGhiBuoc, pushThieuHangBhToSuachua } from "../lib/thieuHangBh";
 import { chuanNgayDuKien, loiNgayDuKien } from "../lib/ngayDuKien";
 import { applyThieuLkLog } from "./datMuaLinhKien";
@@ -314,15 +315,18 @@ async function nguoiKho(c: Context<{ Bindings: Env }>, email?: string) {
 partnerKho.get("/thieu-hang/cho-kho", async (c) => {
   const tu = (c.req.query("cap_nhat_tu") || "").trim();
   const docLuc = new Date().toISOString();
-  const moTlk = JSON.stringify(TLK_DANG_MO), moThb = JSON.stringify(THB_DANG_MO);
-  const [a, b] = await Promise.all([
+  const moTlk = JSON.stringify(TLK_DANG_MO), moThb = JSON.stringify(THB_DANG_MO), moNth = JSON.stringify(NTH_DANG_MO);
+  const [a, b, n] = await Promise.all([
     c.env.DB.prepare(SQL_TLK(`(l.trang_thai IN (SELECT value FROM json_each(?1))${tu ? " OR l.ngay_xu_ly > ?2" : ""})`) + " ORDER BY t.id LIMIT 3000")
       .bind(...(tu ? [moTlk, tu] : [moTlk])).all<DongTlk>(),
     c.env.DB.prepare(`SELECT id FROM thieu_hang_bh WHERE trang_thai IN (SELECT value FROM json_each(?1))${tu ? " OR ngay_cap_nhat > ?2" : ""} ORDER BY id LIMIT 3000`)
       .bind(...(tu ? [moThb, tu] : [moThb])).all<{ id: string }>(),
+    c.env.DB.prepare(SQL_NTH(`(n.trang_thai IN (SELECT value FROM json_each(?1))${tu ? " OR l.ngay_xu_ly > ?2" : ""})`) + " ORDER BY n.id LIMIT 3000")
+      .bind(...(tu ? [moNth, tu] : [moNth])).all<DongNth>(),
   ]);
   const thb = await docThb(c.env.DB, b.results.map((r) => r.id));
-  return c.json({ items: [...a.results.map((r) => banTinTlk(c.env, r, docLuc)), ...thb.map((r) => banTinThb(c.env, r, docLuc))], doc_luc: docLuc });
+  return c.json({ items: [...a.results.map((r) => banTinTlk(c.env, r, docLuc)), ...thb.map((r) => banTinThb(c.env, r, docLuc)),
+    ...n.results.map((r) => banTinNth(c.env, r, docLuc))], doc_luc: docLuc });
 });
 
 // GET /thieu-hang/:loai/:id — L2: chi tiết 1 ticket + nhật ký (mới nhất trước).
@@ -344,6 +348,23 @@ partnerKho.get("/thieu-hang/:loai/:id", async (c) => {
       "SELECT l.trang_thai, l.nguoi_xu_ly, u.ten AS nguoi_ten, l.ngay_xu_ly, l.ghi_chu FROM thieu_hang_bh_log l LEFT JOIN users u ON u.email = l.nguoi_xu_ly WHERE l.thieu_hang_bh_id = ? ORDER BY l.id DESC",
     ).bind(id).all();
     return c.json({ item: banTinThb(c.env, r, docLuc), log });
+  }
+  if (loai === "NTH") {
+    const r = await c.env.DB.prepare(SQL_NTH("n.id = ?")).bind(id).first<DongNth>();
+    if (!r) return c.json({ error: "NOT_FOUND" }, 404);
+    const [dong, log, x] = await Promise.all([
+      c.env.DB.prepare(
+        `SELECT nd.dat_don_hang_id, nd.so_luong_xuat, nd.so_luong_ktv_bao, nd.so_luong_xac_nhan, nd.so_tien_thieu, d.ma_lk, d.ten_lk_snapshot AS ten_lk
+           FROM nhan_thieu_dong nd JOIN dat_don_hang d ON d.id = nd.dat_don_hang_id WHERE nd.nhan_thieu_id = ? ORDER BY nd.dat_don_hang_id`,
+      ).bind(id).all(),
+      c.env.DB.prepare(
+        "SELECT l.trang_thai, l.nguoi_xu_ly, u.ten AS nguoi_ten, l.ngay_xu_ly, l.ghi_chu FROM nhan_thieu_log l LEFT JOIN users u ON u.email = l.nguoi_xu_ly WHERE l.nhan_thieu_id = ? ORDER BY l.id DESC",
+      ).bind(id).all(),
+      c.env.DB.prepare("SELECT anh, phuong_an, nguoi_bao FROM nhan_thieu WHERE id = ?").bind(id).first<{ anh: string | null; phuong_an: string | null; nguoi_bao: string }>(),
+    ]);
+    let anh: string[] = [];
+    try { anh = JSON.parse(x?.anh ?? "[]"); } catch { anh = []; }
+    return c.json({ item: banTinNth(c.env, r, docLuc), log: log.results, nth: { dong: dong.results, anh, phuong_an: x?.phuong_an ?? null, nguoi_bao: x?.nguoi_bao ?? null } });
   }
   return c.json({ error: "INVALID_LOAI" }, 400);
 });
@@ -384,6 +405,17 @@ partnerKho.post("/thieu-hang-bh/:id/log", async (c) => {
   if (!ok) return c.json({ error: "STATE_CHANGED" }, 409);
   c.executionCtx.waitUntil(pushThieuHangBhToSuachua(c.env, [id]));
   return c.json({ ok: true });
+});
+
+// POST /nhan-thieu/:id/kho — L5 (15/12/2026): Kho xử lý "KTV báo nhận thiếu" qua khovan { hanh_dong: tu_choi | dong_y, ghi_chu, phuong_an: gui_bu | hoan_tien,
+// dong: [{ dat_don_hang_id, so_luong_nhan }], actor_email } → CÙNG hàm khoXuLyNhanThieu với nút trên app này. Bước Kho không đụng tiền (tiền ở bước Kế toán).
+partnerKho.post("/nhan-thieu/:id/kho", async (c) => {
+  const body = await c.req.json<BodyKhoNth & { actor_email?: string }>().catch(() => ({}) as BodyKhoNth & { actor_email?: string });
+  if (body.hanh_dong !== "tu_choi" && body.hanh_dong !== "dong_y") return c.json({ error: "INVALID_HANH_DONG" }, 400);
+  const nk = await nguoiKho(c, body.actor_email);
+  if ("error" in nk) return c.json(nk, 400);
+  c.set("user", nk.user);
+  return khoXuLyNhanThieu(c, c.req.param("id"), { hanh_dong: body.hanh_dong, ghi_chu: body.ghi_chu, phuong_an: body.phuong_an, dong: body.dong });
 });
 
 export default partnerKho;

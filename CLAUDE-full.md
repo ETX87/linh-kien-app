@@ -2165,3 +2165,15 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   `notifyTraHangReceivedViaApp`. Hàm cũ vẫn còn trong `khovanPushClient.ts` (không ai gọi).
 - Kiểm thử local (app này ↔ khovan local qua cấu hình tạm KHÔNG có binding remote; dữ liệu local khôi phục sau khi thử): xem `nhat_ky_lam_viec.md` 14/12/2026.
 
+## NTH (KTV báo nhận thiếu) qua khovan (15/12/2026)
+
+- Yêu cầu (phiên khovan): "Làm NTH trước" (phần còn lại kế hoạch Thông báo + Thiếu hàng).
+- Migration `0143_khovan_outbox_nth`: trigger `nhan_thieu` INSERT / UPDATE trang_thai, phuong_an → `khovan_outbox` loai `NTH`.
+- `lib/khovanThieuHang.ts`: `SQL_NTH`, `banTinNth` (mã LK dòng đầu +n, tổng SL thiếu, PXK = ma_don_goc, miền theo PXK), `NTH_DANG_MO = ["Cho kho kiem tra"]`.
+- `routes/nhanThieu.ts`: thân route `POST /:id/kho` tách thành `export khoXuLyNhanThieu(c, id, body)` (logic giữ nguyên, route cũ gọi hàm) — khovan gọi CÙNG hàm.
+- `routes/partnerKho.ts`: L1 `/thieu-hang/cho-kho` trả thêm NTH; L2 `/thieu-hang/NTH/:id` trả `nth: { dong, anh, phuong_an, nguoi_bao }`; L5 `POST /nhan-thieu/:id/kho`
+  { hanh_dong: tu_choi | dong_y, ghi_chu, phuong_an, dong[], actor_email } (người thao tác phải là Kho đã duyệt).
+- Bước Kho KHÔNG đụng tiền (chỉ chốt SL thực nhận + phương án, PXK → "KTV da nhan"); tiền / đơn gửi bù ở bước Kế toán trên app này.
+- Kiểm thử local (2 Worker, không binding remote; D1 local sao lưu trước, khôi phục sau): xác nhận thiếu (sửa SL, gửi bù) → "Cho ke toan", PXK "KTV da nhan";
+  từ chối → "Kho tu choi", PXK giữ "Dang gui KTV" + hạn tự xác nhận +10 ngày; thiếu phương án / thiếu ghi chú bị chặn; người xử lý ghi đúng tài khoản Kho.
+

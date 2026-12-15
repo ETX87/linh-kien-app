@@ -366,13 +366,19 @@ nhanThieu.post("/:id/huy", async (c) => {
 });
 
 // POST /api/nhan-thieu/:id/kho - { hanh_dong: 'tu_choi'|'dong_y', ghi_chu, phuong_an?, dong?: [{ dat_don_hang_id, so_luong_nhan }] }
-nhanThieu.post("/:id/kho", async (c) => {
+nhanThieu.post("/:id/kho", async (c) =>
+  khoXuLyNhanThieu(c, c.req.param("id"), await c.req.json<BodyKhoNth>().catch(() => ({}) as BodyKhoNth)),
+);
+
+// 15/12/2026: tách thân route Kho thành hàm dùng chung để khovan gọi (routes/partnerKho.ts POST /nhan-thieu/:id/kho, user = tài khoản Kho thật
+// theo actor_email) — CÙNG 1 luật cho cả 2 đường, không sao chép. Logic giữ nguyên.
+export type BodyKhoNth = { hanh_dong?: string; ghi_chu?: string; phuong_an?: string; dong?: { dat_don_hang_id?: string; so_luong_nhan?: unknown }[] };
+export async function khoXuLyNhanThieu(c: C, ticketId: string, body: BodyKhoNth) {
   const user = c.get("user");
   if (!canKho(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
-  const t = await docTicket(c.env.DB, c.req.param("id"));
+  const t = await docTicket(c.env.DB, ticketId);
   if (!t) return c.json({ error: "NOT_FOUND" }, 404);
   if (t.trang_thai !== "Cho kho kiem tra") return c.json({ error: "INVALID_STATE" }, 409);
-  const body = await c.req.json<{ hanh_dong?: string; ghi_chu?: string; phuong_an?: string; dong?: { dat_don_hang_id?: string; so_luong_nhan?: unknown }[] }>();
   const ghiChu = (body.ghi_chu ?? "").trim().slice(0, 1000);
   const pxk = (await docPxk(c.env.DB, t.phieu_xuat_kho_id))!;
   const now = nowVN();
@@ -452,7 +458,7 @@ nhanThieu.post("/:id/kho", async (c) => {
   );
   c.executionCtx.waitUntil(bumpVersions(db, ["dat_mua_lk"]));
   return c.json({ ok: true });
-});
+}
 
 // POST /api/nhan-thieu/:id/ke-toan - { ghi_chu?, so_tien_hoan?, gui_bu_ngoai? } Ke toan xac nhan DA can doi phieu tren MISA theo SL thuc nhan.
 // gui_bu_ngoai (2026-11-20, v1.537 - "thêm 1 lựa chọn cho kế toán là có tạo đơn xuất bù không ... kho tự triển khai xuất ko cần tạo lại
