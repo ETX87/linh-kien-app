@@ -1448,7 +1448,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   bấm lại bị chặn; cron PO ban hành → THB "Mua hàng đã đặt" + 3TDO (đúng người bấm); popup THB hiện đủ 2 nút. Typecheck backend + frontend.
 - Lên bản thật 16/12/2026: v1.629 (commit 2ef17b1, migration 0147 lên D1 thật, Worker f79583ce). Lúc phát hành chưa có THB nào ở "Chờ mua hàng" (1 Chờ Kho, 15 Kho đã tiếp nhận).
 
-## 16/12/2026 — (chưa phát hành) API cho khovan: vi phạm SLA còn mở của bước Kho / GS
+## 16/12/2026 — (lên cùng v1.630) API cho khovan: vi phạm SLA còn mở của bước Kho / GS
 
 - Yêu cầu (khovan, nguyên văn chủ hệ thống): "danh sách tất cả chia nhỏ thành nhánh: đơn đang tồn, tồn quá hạn, đã xong, đã hủy" → "quá hạn" = "kéo về từ các mốc sla của từng hệ thống gốc".
 - Đã làm: `GET /api/khovan-partner/kho-action/vi-pham/dang-mo` (khoá X-Khovan-Key, chỉ đọc) — vi phạm `ket_thuc_luc IS NULL` của `kho_thieu`, `mua_hang_dat`, `kho_xuat`, `th_kho`,
@@ -1467,7 +1467,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   3 ticket D102 gom chung PO Nháp đang mở (NCC từng dòng: Mishio, Mishio, trống). Typecheck backend + frontend.
 - Lên bản thật 16/12/2026: v1.630 (commit b206038, không migration, Worker 67dfe4c9).
 
-## 16/12/2026 — (chưa phát hành) SLA cho ticket thiếu hàng bảo hành (THB)
+## 16/12/2026 — v1.631: SLA cho ticket thiếu hàng bảo hành (THB)
 
 - Yêu cầu (nguyên văn): "Thêm SLA cho THB bên app Đặt LK" → chốt "Dùng chung bước TLK", "Dừng khi lên EO".
 - Đã làm: `lib/viPham.ts` thêm nguồn log `thieu_hang_bh_log` làm nguồn phụ của `kho_thieu` ("Cho kho xu ly") và `mua_hang_dat` ("Cho mua hang") — cùng cấu hình

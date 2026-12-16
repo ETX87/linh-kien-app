@@ -2252,3 +2252,9 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   phải huỷ 128, thêm tay vào 127). Sửa `lenEoMuaHang`: khoá gom = `loai_hinh` của nhóm (không có loại hình thì tên nhóm); NCC theo nhóm của TỪNG dòng (`nhomCua`);
   người duyệt = nhóm đầu tiên trong PO có cài riêng || mặc định; tìm PO Nháp đang gom theo `eo_po_gui.loai_hinh` (dùng được cả dòng gửi trước v1.630); tiêu đề bỏ tên nhóm.
   `chonNhom(..., maLk)` + `nhanHangTuMaLk`: thiếu `nhan_hang` thì lấy tiền tố mã LK `^[A-Z]{1,3}\d{2,4}-`.
+- **v1.631 (16/12/2026)** — (1) khovan chia menu "Tồn quá hạn" theo SLA hệ gốc: `GET /api/khovan-partner/kho-action/vi-pham/dang-mo` (đã lên cùng v1.630) — vi phạm
+  `ket_thuc_luc IS NULL` của `kho_thieu`, `mua_hang_dat`, `kho_xuat`, `th_kho`, `gs_xac_nhan_may` (+ `khovan_id` phiếu GS) + `sla_buoc` các bước đó. (2) "Thêm SLA cho THB" —
+  chốt "Dùng chung bước TLK", "Dừng khi lên EO": `BUOC_VI_PHAM[].nguonPhu = ["thieu_hang_bh_log"]` cho `kho_thieu` / `mua_hang_dat`, `NGUON_LOG.thieu_hang_bh_log`
+  (fk `thieu_hang_bh_id`, thực thể không đơn gốc / khu vực, nhóm LK theo `ma_lk`), `TRANG_THAI_THAT.thieu_hang_bh_log` gồm "Mua hang da len EO". `lenEoMuaHang` THB ghi log
+  "Mua hang da len EO" (trước "Cho mua hang"; ticket vẫn "Cho mua hang"); `dongBoNgayEo` dòng ngày dự kiến THB lấy trạng thái log gần nhất. `VI_PHAM_COT_SQL` THB lấy ma_lk /
+  ten_lk / case từ `thieu_hang_bh`; `MaTicketLink` mã THB- mở `XemThieuHangBh`. Báo cáo năng suất (`nangSuatVaiTro`) chỉ đọc nguồn chính — chưa tính THB.
