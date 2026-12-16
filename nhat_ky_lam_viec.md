@@ -1477,4 +1477,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Lần quét đầu sau khi lên bản: THB đang ở "Chờ Kho xử lý" / "Chờ Mua hàng" quá hạn được ghi ca ngay (khoảng đã đóng trước đó không quét ngược).
 - Kiểm thử: chạy `tachKhoang` + `tinhHan` thật trên chuỗi nhật ký THB mẫu (Kho 1h → đúng hạn; Mua hàng T2 10:00 → lên EO T4 15:00 = quá hạn 16 giờ làm việc;
   dòng ngày dự kiến không mở lại); SQL nguồn mới / cột THB / dòng nhật ký ngày dự kiến chạy trên D1 local; typecheck backend + frontend.
-
+- Lên bản thật 16/12/2026: v1.631 (commit 10a62f2, không migration, Worker 4c85871f); production phục vụ JS có "1.631". khovan lên v1.057 sau đó. Lượt quét 16:00 (giờ VN) đã quét nguồn `thieu_hang_bh_log`; THB-000400 (Chờ Mua hàng từ 10:02) chưa tới hạn → chưa có ca THB.
