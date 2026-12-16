@@ -223,6 +223,13 @@ function ngayNgan(d: string | null | undefined): string {
   return m[1] === String(new Date().getFullYear()) ? `${m[3]}/${m[2]}` : `${m[3]}/${m[2]}/${m[1].slice(2)}`;
 }
 
+// LK cung nhom thay the + ton kho cong ty khu vuc don (da tru don khac dang giu). Dung chung cho form doi ma + Drawer (an nut khi het hang).
+function taiLkThayThe(maLk: string, khuVuc: string | null | undefined) {
+  return api.get<{ rows: { ma_linh_kien: string; ten_linh_kien: string; gia_ban: number | null; ton?: number }[] }>(
+    `/lk-settings/thay-the/${encodeURIComponent(maLk)}${khuVuc ? `?khu_vuc=${encodeURIComponent(khuVuc)}` : ""}`,
+  );
+}
+
 // Form nhap lieu truoc khi chuyen buoc (Tiep nhan = giai trinh bat buoc; Cap nhat = doi ngay du kien hoac ghi chu).
 // DUNG CHUNG cho chan Drawer chi tiet - truoc day chep 2 ban (Modal o danh sach + chan Drawer), gio nut can nhap
 // lieu o danh sach mo thang Drawer cua ticket do (thay Modal khong co ngu canh ticket nao).
@@ -260,9 +267,7 @@ function ThieuLkActionForm({
   //   ma khong du SL don -> khoa chon (backend cung chan LK_TUONG_DUONG_KHONG_DU_TON).
   const { data: tuongDuong, isLoading: dangTaiTuongDuong } = useQuery({
     queryKey: ["lk-thay-the", maLkHienTai ?? "", khuVucDon ?? ""],
-    queryFn: () => api.get<{ rows: { ma_linh_kien: string; ten_linh_kien: string; gia_ban: number | null; ton?: number }[] }>(
-      `/lk-settings/thay-the/${encodeURIComponent(maLkHienTai ?? "")}${khuVucDon ? `?khu_vuc=${encodeURIComponent(khuVucDon)}` : ""}`,
-    ),
+    queryFn: () => taiLkThayThe(maLkHienTai ?? "", khuVucDon),
     enabled: isDoiMa && !!maLkHienTai,
   });
   const slCan = soLuongDon ?? 1;
@@ -1476,8 +1481,17 @@ export function ThieuLkDetailModal({
     : [];
   // "Đổi LK tương đương" (2026-10-20, "cho phép kho có quyền sửa lại linh kiện chờ hàng sang linh kiện tương đương rồi xác nhận đã có
   // hàng"): chi trong Drawer (khong them nut o danh sach - da chat), khi nguoi xem bam duoc "Đã có hàng" / "Hàng đã về".
+  // + chi hien khi CO IT NHAT 1 ma tuong duong du ton kho cong ty khu vuc don (sua 2026-12-16, v1.633 - TLK-002127: ma tuong duong
+  //   ton 0 van hien nut, Kho tuong doi duoc). Khong ma nao du ton -> an nut, ticket o lai danh sach cho LK (cho hang ve / chuyen Mua hang).
+  //   Backend van chan LK_TUONG_DUONG_KHONG_DU_TON (nguon chot) - day chi la an nut cho khoi nham.
   const buocCoHang = nexts.find((s) => s.trangThai === "Da co hang" || s.trangThai === "Kho xac nhan hang da ve")?.trangThai;
-  if (buocCoHang && tk?.ma_lk) nexts.splice(nexts.length - 1, 0, { trangThai: DOI_MA_TUONG_DUONG, canDo: true });
+  const { data: tuongDuongDrawer } = useQuery({
+    queryKey: ["lk-thay-the", tk?.ma_lk ?? "", tkDonGoc?.ddh_khu_vuc ?? ""],
+    queryFn: () => taiLkThayThe(tk?.ma_lk ?? "", tkDonGoc?.ddh_khu_vuc),
+    enabled: !!buocCoHang && !!tk?.ma_lk,
+  });
+  const coMaTuongDuongDuTon = (tuongDuongDrawer?.rows ?? []).some((r) => r.ton != null && r.ton >= (tk?.so_luong_de_xuat ?? 1));
+  if (buocCoHang && tk?.ma_lk && coMaTuongDuongDuTon) nexts.splice(nexts.length - 1, 0, { trangThai: DOI_MA_TUONG_DUONG, canDo: true });
 
   const navIndex = navRows?.findIndex((r) => r.id === id) ?? -1;
   const navPrevId = navRows && navIndex > 0 ? navRows[navIndex - 1]?.id : undefined;

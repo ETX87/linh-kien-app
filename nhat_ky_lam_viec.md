@@ -1490,3 +1490,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   ca bộ phận Mua hàng 403 `KHONG_PHAI_BO_PHAN_KHO`; ca Tồn CEO 409 `DA_GAN_THE`; id không có 404; ca Kho → "Da giai trinh", người = email (chữ thường), lưu đúng lý do /
   nội dung tiếng Việt / link ảnh; gửi lần 2 → 409 `TRANG_THAI_DA_DOI`. Typecheck backend. Màn nội bộ chưa thử bằng phiên đăng nhập (chỉ typecheck, cùng hàm).
 - Việc còn dở: phát hành (phiên khovan hỏi người dùng rồi phát hành theo thứ tự app Bảo hành → app Đặt LK → khovan; cần bump `APP_VERSION`).
+
+## 16/12/2026 — v1.633: Ẩn nút "Đổi LK tương đương" khi không mã tương đương nào còn hàng
+
+- Yêu cầu (nguyên văn): "hết hàng vẫn cho đổi mã lk tương đương => check logic cẩn thận nếu không có hàng thì vẫn cho vào ds chờ lk" (kèm ảnh TLK-002127:
+  mã 2011020002, mã tương đương 2011020466 tồn 0 nhưng nút đổi vẫn hiện).
+- Rà logic: backend `applyThieuLkLog` (app + API khovan `partnerKho`) đã chặn `LK_TUONG_DUONG_KHONG_DU_TON` từ v1.593; form đã khoá mã không đủ tồn → chưa có đơn nào đổi
+  được sang mã hết hàng. Chỗ hở là giao diện: nút "Đổi LK tương đương" vẫn hiện, Kho tưởng đổi được.
+- Đã làm: `ThieuLkTab.tsx` — Drawer tải trước danh sách mã tương đương + tồn khu vực đơn (hàm chung `taiLkThayThe`, cùng query key với form); chỉ hiện nút khi có ít nhất
+  1 mã đủ SL đơn. Không đủ → không có nút, ticket ở lại danh sách chờ LK, Kho dùng các bước thường (Tiếp nhận / Chuyển Mua hàng / Hàng đã về).
+- Kiểm thử: typecheck frontend.
