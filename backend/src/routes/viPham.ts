@@ -6,11 +6,14 @@ import { nowVN } from "../lib/vnTime";
 import { dayCongNhiemVu, trangThaiCong } from "../lib/congNhiemVu";
 import { gioLamViecGiua, parseGioVn } from "../lib/gioLamViec";
 import { tenNguoiNullSql } from "../lib/tenNguoi";
-import { nhanAnhTaiLen, laUrlAnhDrive } from "../lib/anhUpload";
+import { nhanAnhTaiLen } from "../lib/anhUpload";
 import { docLocCot, sqlLocCot, sqlSapXep, giaTriCot, tenNguoiSql, type CotLoc } from "../lib/locCot";
 import {
-  BUOC_VI_PHAM, BUOC_THEO_MA, TEN_BO_PHAN, TRANG_THAI_VI_PHAM, LY_DO_KHONG_DUNG, boPhanCua, docCauHinh, quetViPham, type BoPhan,
+  BUOC_VI_PHAM, BUOC_THEO_MA, TEN_BO_PHAN, TRANG_THAI_VI_PHAM, boPhanCua, docCauHinh, quetViPham, type BoPhan,
+  PHAN_LOAI_LOI, docLyDoGiaiTrinh, docViPhamGiaiTrinh, giaiTrinhViPham,
 } from "../lib/viPham";
+
+export { PHAN_LOAI_LOI };
 
 // Man "Quá hạn & vi phạm" (v1.517, migration 0125; v1.518 migration 0126 - nguoi phu trach cu the, ly do, bao khong dung, tong hop).
 // Xem: moi nhan vien van phong (BO) + Admin; KTV khong giai trinh. Giai trinh: nguoi trong nguoi_phu_trach hoac cung bo phan + Admin.
@@ -96,11 +99,7 @@ function voiQuyen(user: AppUser, r: ReturnType<typeof boSungViPham>) {
   };
 }
 
-/** Phan loai loi khi giai trinh (v1.548). Khac 'cua_toi' -> bat buoc anh bang chung. */
-export const PHAN_LOAI_LOI: Record<string, string> = { noi_bo: "Lỗi nội bộ", doi_tac: "Lỗi đối tác", cua_toi: "Lỗi của tôi", khac: "Khác" };
-/** v1.553 (2026-11-21, "bỏ lựa chọn \"lỗi của tôi\" và \"khác\""): chỉ còn 2 lựa chọn; ảnh bằng chứng tùy chọn (0–5). cua_toi / khac giữ nhãn cho ca cũ. */
-const PHAN_LOAI_LOI_CHON = new Set(["noi_bo", "doi_tac"]);
-const MAX_BANG_CHUNG = 5;
+// PHAN_LOAI_LOI + kiem tra / ghi giai trinh: lib/viPham.ts (dung chung voi khovan - routes/partnerKho.ts, 16/12/2026).
 
 const COT_LOC: Record<string, CotLoc> = {
   phan_loai_loi: { kieu: "don", expr: "v.phan_loai_loi" },
@@ -276,12 +275,7 @@ viPham.get("/buoc", async (c) => {
 });
 
 /** Danh muc ly do giai trinh = LY_DO_KHONG_DUNG (ghi nhan sai) + danh muc "lý do chậm" nhom Mua hàng (Cài đặt) + "Khác". */
-viPham.get("/ly-do", async (c) => {
-  const { results } = await c.env.DB.prepare(
-    "SELECT ten_ly_do FROM settings_ly_do_cham WHERE bat_tat = 1 AND he_thong_su_dung LIKE '%Mua hàng%' ORDER BY stt, id",
-  ).all<{ ten_ly_do: string }>();
-  return c.json({ rows: [LY_DO_KHONG_DUNG, ...(results ?? []).map((r) => r.ten_ly_do), "Khác"], khong_dung: LY_DO_KHONG_DUNG });
-});
+viPham.get("/ly-do", async (c) => c.json(await docLyDoGiaiTrinh(c.env.DB)));
 
 viPham.put("/buoc/:ma", async (c) => {
   const user = c.get("user");
@@ -322,12 +316,6 @@ viPham.post("/nhiem-vu/day", async (c) => {
   return c.json(kq);
 });
 
-async function docMot(db: D1Database, id: number) {
-  return db
-    .prepare("SELECT id, bo_phan, trang_thai, nguoi_phu_trach FROM vi_pham WHERE id = ?")
-    .bind(id)
-    .first<{ id: number; bo_phan: BoPhan; trang_thai: string; nguoi_phu_trach: string | null }>();
-}
 function duocLam(user: AppUser, v: { bo_phan: BoPhan; nguoi_phu_trach: string | null }): boolean {
   const pt = v.nguoi_phu_trach ? (JSON.parse(v.nguoi_phu_trach) as string[]) : [];
   return pt.includes(user.email) || boPhanCua(user).includes(v.bo_phan);
@@ -336,7 +324,7 @@ function duocLam(user: AppUser, v: { bo_phan: BoPhan; nguoi_phu_trach: string | 
 // POST /api/vi-pham/:id/anh - tai 1 anh bang chung giai trinh len Drive (han muc anh/ngay nhu moi cho tai anh).
 viPham.post("/:id/anh", async (c) => {
   const user = c.get("user");
-  const v = await docMot(c.env.DB, Number(c.req.param("id")));
+  const v = await docViPhamGiaiTrinh(c.env.DB, Number(c.req.param("id")));
   if (!v) return c.json({ error: "NOT_FOUND" }, 404);
   if (!duocLam(user, v)) return c.json({ error: "KHONG_PHAI_NGUOI_PHU_TRACH" }, 403);
   const up = await nhanAnhTaiLen(c, (ext) => `giai-trinh-vp${v.id}-${user.email.split("@")[0]}-${Date.now()}.${ext}`);
@@ -348,33 +336,9 @@ viPham.post("/:id/anh", async (c) => {
 // v1.548: phan_loai_loi bat buoc (noi_bo | doi_tac | cua_toi | khac); khac 'cua_toi' -> 1..5 anh bang chung (link Drive).
 viPham.post("/:id/giai-trinh", async (c) => {
   const user = c.get("user");
-  const id = Number(c.req.param("id"));
-  const b = await c.req.json<{ ly_do?: string; noi_dung?: string; phan_loai_loi?: string; bang_chung?: unknown }>();
-  const lyDo = (b.ly_do ?? "").trim();
-  const noiDung = (b.noi_dung ?? "").trim();
-  const phanLoai = (b.phan_loai_loi ?? "").trim();
-  const bangChung = Array.isArray(b.bang_chung) ? [...new Set(b.bang_chung.filter(laUrlAnhDrive))] : [];
-  if (!lyDo) return c.json({ error: "THIEU_LY_DO" }, 400);
-  // v1.553: tab cu (truoc v1.548) khong co o "Loi thuoc ve" va khong biet ma loi -> kem message (client cu hien body.message).
-  if (!PHAN_LOAI_LOI_CHON.has(phanLoai))
-    return c.json({ error: "THIEU_PHAN_LOAI_LOI", message: b.phan_loai_loi === undefined
-      ? "Ứng dụng đã có phiên bản mới (bắt buộc chọn \"Lỗi thuộc về\"). Hãy tải lại trang (F5 / kéo xuống để làm mới) rồi giải trình lại."
-      : "Chọn lỗi thuộc về ai." }, 400);
-  if (bangChung.length > MAX_BANG_CHUNG) return c.json({ error: "QUA_SO_ANH_BANG_CHUNG" }, 400);
-  if (noiDung.length < 5) return c.json({ error: "NOI_DUNG_QUA_NGAN" }, 400);
-  if (noiDung.length > 2000 || lyDo.length > 200) return c.json({ error: "NOI_DUNG_QUA_DAI" }, 400);
-  const v = await docMot(c.env.DB, id);
-  if (!v) return c.json({ error: "NOT_FOUND" }, 404);
-  if (!duocLam(user, v)) return c.json({ error: "KHONG_PHAI_NGUOI_PHU_TRACH" }, 403);
-  const now = nowVN();
-  const r = await c.env.DB.prepare(
-    `UPDATE vi_pham SET trang_thai = 'Da giai trinh', ly_do = ?, giai_trinh = ?, phan_loai_loi = ?, bang_chung = ?, nguoi_giai_trinh = ?, giai_trinh_luc = ?,
-       giai_trinh_tu_dong = 0, cap_nhat_luc = ?
-     WHERE id = ? AND trang_thai = 'Cho giai trinh'`,
-  )
-    .bind(lyDo, noiDung, phanLoai, bangChung.length ? JSON.stringify(bangChung) : null, user.email, now, now, id)
-    .run();
-  if (!r.meta.changes) return c.json({ error: v.trang_thai === "Ton CEO" ? "DA_GAN_THE" : "TRANG_THAI_DA_DOI" }, 409);
+  const b = await c.req.json<Record<string, unknown>>();
+  const kq = await giaiTrinhViPham(c.env.DB, Number(c.req.param("id")), b, user.email, (v) => (duocLam(user, v) ? null : "KHONG_PHAI_NGUOI_PHU_TRACH"));
+  if (!kq.ok) return c.json(kq.message ? { error: kq.error, message: kq.message } : { error: kq.error }, kq.status);
   // v1.554: ca vua giai trinh -> go khoi App Nhiem vu ngay (anh chup du, loi cong khong anh huong ket qua).
   c.executionCtx.waitUntil(dayCongNhiemVu(c.env).then(() => undefined).catch(() => undefined));
   return c.json({ ok: true });

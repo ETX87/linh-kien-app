@@ -1478,3 +1478,15 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: chạy `tachKhoang` + `tinhHan` thật trên chuỗi nhật ký THB mẫu (Kho 1h → đúng hạn; Mua hàng T2 10:00 → lên EO T4 15:00 = quá hạn 16 giờ làm việc;
   dòng ngày dự kiến không mở lại); SQL nguồn mới / cột THB / dòng nhật ký ngày dự kiến chạy trên D1 local; typecheck backend + frontend.
 - Lên bản thật 16/12/2026: v1.631 (commit 10a62f2, không migration, Worker 4c85871f); production phục vụ JS có "1.631". khovan lên v1.057 sau đó. Lượt quét 16:00 (giờ VN) đã quét nguồn `thieu_hang_bh_log`; THB-000400 (Chờ Mua hàng từ 10:02) chưa tới hạn → chưa có ca THB.
+
+## 16/12/2026 — (chưa phát hành) API cho khovan: giải trình vi phạm SLA bộ phận Kho ghi ngược về app này
+
+- Yêu cầu (phiên khovan, chủ hệ thống đã duyệt kế hoạch): khovan kéo SLA + bắt buộc giải trình tồn / quá SLA từ các hệ gốc, và ghi giải trình NGƯỢC về hệ gốc.
+- Đã làm: `partnerKho.ts` — `GET /vi-pham/dang-mo` thêm cột `id, bo_phan, trang_thai, han_giai_trinh, ly_do, phan_loai_loi, nguoi_giai_trinh, giai_trinh_luc` (cột / điều kiện
+  cũ giữ nguyên cho khovan bản đang chạy); `GET /vi-pham/ly-do` (cùng danh mục màn nội bộ); `POST /vi-pham/:id/giai-trinh` { ly_do, noi_dung, phan_loai_loi, bang_chung?,
+  actor_email } — chỉ ca bộ phận Kho, người giải trình = actor_email. Phần kiểm tra + cập nhật tách ra `lib/viPham.ts` (`giaiTrinhViPham`, `docLyDoGiaiTrinh`) để màn nội bộ
+  và khovan dùng chung một luật. Không migration, không đổi giao diện.
+- Kiểm thử (Worker local, D1 riêng có 3 ca mẫu): dang-mo có cột mới; ly-do trả danh mục; sai khoá 401; thiếu / sai email 400; thiếu phân loại, nội dung ngắn 400;
+  ca bộ phận Mua hàng 403 `KHONG_PHAI_BO_PHAN_KHO`; ca Tồn CEO 409 `DA_GAN_THE`; id không có 404; ca Kho → "Da giai trinh", người = email (chữ thường), lưu đúng lý do /
+  nội dung tiếng Việt / link ảnh; gửi lần 2 → 409 `TRANG_THAI_DA_DOI`. Typecheck backend. Màn nội bộ chưa thử bằng phiên đăng nhập (chỉ typecheck, cùng hàm).
+- Việc còn dở: phát hành (phiên khovan hỏi người dùng rồi phát hành theo thứ tự app Bảo hành → app Đặt LK → khovan; cần bump `APP_VERSION`).

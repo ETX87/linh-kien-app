@@ -18,6 +18,8 @@ import { docThb, thbChuyenHopLe, thbGhiBuoc, pushThieuHangBhToSuachua } from "..
 import { chuanNgayDuKien, loiNgayDuKien } from "../lib/ngayDuKien";
 import { applyThieuLkLog } from "./datMuaLinhKien";
 import { TT_CHO, baoGsPhieuMoi } from "../lib/gsXacNhanMay";
+import { docLyDoGiaiTrinh, giaiTrinhViPham } from "../lib/viPham";
+import { dayCongNhiemVu } from "../lib/congNhiemVu";
 
 // Nguyen tac "Kho chi thao tac qua app kho van" (chot 2026-09-07): nhan vien Kho khong
 // con dang nhap/thao tac truc tiep trong app nay nua - cac buoc thuoc vai tro Kho trong
@@ -521,12 +523,33 @@ partnerKho.get("/vi-pham/dang-mo", async (c) => {
   const [vp, sla] = await c.env.DB.batch([
     c.env.DB.prepare(
       `SELECT v.buoc, v.doi_tuong_id, v.phieu_xuat_kho_id, v.moc_vao, v.han, v.so_gio_sla,
+              v.id, v.bo_phan, v.trang_thai, v.han_giai_trinh, v.ly_do, v.phan_loai_loi, v.nguoi_giai_trinh, v.giai_trinh_luc,
               CASE WHEN v.buoc = 'gs_xac_nhan_may' THEN (SELECT g.id FROM gs_xac_nhan_may g WHERE g.ma_phieu = v.doi_tuong_id ORDER BY g.tao_luc DESC LIMIT 1) END AS khovan_id
          FROM vi_pham v WHERE v.ket_thuc_luc IS NULL AND v.buoc IN (SELECT value FROM json_each(?)) ORDER BY v.han LIMIT 5000`,
     ).bind(ds),
     c.env.DB.prepare("SELECT ma, so_gio, tinh_cuoi_tuan, bat_tat FROM sla_buoc WHERE ma IN (SELECT value FROM json_each(?))").bind(ds),
   ]);
   return c.json({ vi_pham: vp.results, sla: sla.results, doc_luc: nowVN() });
+});
+
+// ==== GIẢI TRÌNH vi phạm SLA từ khovan (16/12/2026 — khovan bắt buộc giải trình tồn / quá SLA, ghi NGƯỢC về hệ gốc) ====
+// Cùng danh mục lý do + cùng kiểm tra / UPDATE với màn "Quá hạn & vi phạm" (lib/viPham.ts giaiTrinhViPham). Chỉ nhận ca bo_phan = 'kho'.
+partnerKho.get("/vi-pham/ly-do", async (c) => c.json(await docLyDoGiaiTrinh(c.env.DB)));
+
+// POST /vi-pham/:id/giai-trinh { ly_do, noi_dung, phan_loai_loi (noi_bo | doi_tac), bang_chung?: string[] (link ảnh Drive), actor_email }
+// nguoi_giai_trinh = actor_email (người bấm bên khovan — không bắt buộc có tài khoản app này). Ca "Ton CEO" → 409 DA_GAN_THE như màn nội bộ.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+partnerKho.post("/vi-pham/:id/giai-trinh", async (c) => {
+  const b = await c.req.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>);
+  const email = typeof b.actor_email === "string" ? b.actor_email.trim().toLowerCase() : "";
+  if (!email) return c.json({ error: "MISSING_ACTOR_EMAIL" }, 400);
+  if (email.length > 200 || !EMAIL_RE.test(email)) return c.json({ error: "ACTOR_EMAIL_KHONG_HOP_LE" }, 400);
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id) || id <= 0) return c.json({ error: "NOT_FOUND" }, 404);
+  const kq = await giaiTrinhViPham(c.env.DB, id, b, email, (v) => (v.bo_phan === "kho" ? null : "KHONG_PHAI_BO_PHAN_KHO"));
+  if (!kq.ok) return c.json(kq.message ? { error: kq.error, message: kq.message } : { error: kq.error }, kq.status);
+  c.executionCtx.waitUntil(dayCongNhiemVu(c.env).then(() => undefined).catch(() => undefined));
+  return c.json({ ok: true });
 });
 
 export default partnerKho;

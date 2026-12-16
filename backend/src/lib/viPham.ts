@@ -25,6 +25,7 @@ import { congGioLamViec, fmtGioVn, parseGioVn } from "./gioLamViec";
 import type { Env } from "../types";
 import { sendPushToUser } from "./webPush";
 import { traHangTuHuySql, TRA_HANG_TU_HUY_NGAY } from "./hanLyDoCham";
+import { laUrlAnhDrive } from "./anhUpload";
 
 export type BoPhan = "tbp" | "gs" | "tn" | "kho" | "mua_hang" | "ke_toan" | "qc";
 type Nguon = "dat_don_hang_log" | "tra_hang_log" | "thieu_lk_log" | "thieu_hang_bh_log" | "phieu_xuat_kho_log" | "khoan_chuyen_tien" | "gs_xac_nhan_may";
@@ -771,4 +772,78 @@ export function boPhanCua(u: NguoiDung): BoPhan[] {
   if (u.la_ke_toan) ds.push("ke_toan");
   if (u.vai_tro === "QC") ds.push("qc");
   return ds;
+}
+
+// ==== GIAI TRINH (dung chung man noi bo routes/viPham.ts + khovan routes/partnerKho.ts, 16/12/2026) ====
+/** Phan loai loi khi giai trinh (v1.548). */
+export const PHAN_LOAI_LOI: Record<string, string> = { noi_bo: "Lỗi nội bộ", doi_tac: "Lỗi đối tác", cua_toi: "Lỗi của tôi", khac: "Khác" };
+/** v1.553 (2026-11-21, "bỏ lựa chọn \"lỗi của tôi\" và \"khác\""): chỉ còn 2 lựa chọn; ảnh bằng chứng tùy chọn (0–5). cua_toi / khac giữ nhãn cho ca cũ. */
+const PHAN_LOAI_LOI_CHON = new Set(["noi_bo", "doi_tac"]);
+const MAX_BANG_CHUNG = 5;
+
+/** Danh muc ly do giai trinh = LY_DO_KHONG_DUNG (ghi nhan sai) + danh muc "lý do chậm" nhom Mua hàng (Cài đặt) + "Khác". */
+export async function docLyDoGiaiTrinh(db: D1Database): Promise<{ rows: string[]; khong_dung: string }> {
+  const { results } = await db
+    .prepare("SELECT ten_ly_do FROM settings_ly_do_cham WHERE bat_tat = 1 AND he_thong_su_dung LIKE '%Mua hàng%' ORDER BY stt, id")
+    .all<{ ten_ly_do: string }>();
+  return { rows: [LY_DO_KHONG_DUNG, ...(results ?? []).map((r) => r.ten_ly_do), "Khác"], khong_dung: LY_DO_KHONG_DUNG };
+}
+
+export interface ViPhamGiaiTrinh {
+  id: number;
+  bo_phan: BoPhan;
+  trang_thai: string;
+  nguoi_phu_trach: string | null;
+}
+export async function docViPhamGiaiTrinh(db: D1Database, id: number) {
+  return db
+    .prepare("SELECT id, bo_phan, trang_thai, nguoi_phu_trach FROM vi_pham WHERE id = ?")
+    .bind(id)
+    .first<ViPhamGiaiTrinh>();
+}
+
+export type KetQuaGiaiTrinh =
+  | { ok: true }
+  | { ok: false; status: 400 | 403 | 404 | 409; error: string; message?: string };
+
+/**
+ * Kiem tra + ghi giai trinh 1 vi pham: "Cho giai trinh" -> "Da giai trinh" (CAS theo trang_thai).
+ * kiemQuyen(v) tra ma loi 403 neu nguoi nay khong duoc giai trinh ca nay (null = duoc).
+ * Khong goi App Nhiem vu (lib/congNhiemVu import file nay) - route tu goi dayCongNhiemVu sau khi ok.
+ */
+export async function giaiTrinhViPham(
+  db: D1Database,
+  id: number,
+  b: { ly_do?: unknown; noi_dung?: unknown; phan_loai_loi?: unknown; bang_chung?: unknown },
+  nguoiGiaiTrinh: string,
+  kiemQuyen: (v: ViPhamGiaiTrinh) => string | null,
+): Promise<KetQuaGiaiTrinh> {
+  const lyDo = typeof b.ly_do === "string" ? b.ly_do.trim() : "";
+  const noiDung = typeof b.noi_dung === "string" ? b.noi_dung.trim() : "";
+  const phanLoai = typeof b.phan_loai_loi === "string" ? b.phan_loai_loi.trim() : "";
+  const bangChung = Array.isArray(b.bang_chung) ? [...new Set(b.bang_chung.filter(laUrlAnhDrive))] : [];
+  if (!lyDo) return { ok: false, status: 400, error: "THIEU_LY_DO" };
+  // v1.553: tab cu (truoc v1.548) khong co o "Loi thuoc ve" va khong biet ma loi -> kem message (client cu hien body.message).
+  if (!PHAN_LOAI_LOI_CHON.has(phanLoai))
+    return { ok: false, status: 400, error: "THIEU_PHAN_LOAI_LOI", message: b.phan_loai_loi === undefined
+      ? "Ứng dụng đã có phiên bản mới (bắt buộc chọn \"Lỗi thuộc về\"). Hãy tải lại trang (F5 / kéo xuống để làm mới) rồi giải trình lại."
+      : "Chọn lỗi thuộc về ai." };
+  if (bangChung.length > MAX_BANG_CHUNG) return { ok: false, status: 400, error: "QUA_SO_ANH_BANG_CHUNG" };
+  if (noiDung.length < 5) return { ok: false, status: 400, error: "NOI_DUNG_QUA_NGAN" };
+  if (noiDung.length > 2000 || lyDo.length > 200) return { ok: false, status: 400, error: "NOI_DUNG_QUA_DAI" };
+  const v = await docViPhamGiaiTrinh(db, id);
+  if (!v) return { ok: false, status: 404, error: "NOT_FOUND" };
+  const loiQuyen = kiemQuyen(v);
+  if (loiQuyen) return { ok: false, status: 403, error: loiQuyen };
+  const now = nowVN();
+  const r = await db
+    .prepare(
+      `UPDATE vi_pham SET trang_thai = 'Da giai trinh', ly_do = ?, giai_trinh = ?, phan_loai_loi = ?, bang_chung = ?, nguoi_giai_trinh = ?, giai_trinh_luc = ?,
+         giai_trinh_tu_dong = 0, cap_nhat_luc = ?
+       WHERE id = ? AND trang_thai = 'Cho giai trinh'`,
+    )
+    .bind(lyDo, noiDung, phanLoai, bangChung.length ? JSON.stringify(bangChung) : null, nguoiGiaiTrinh, now, now, id)
+    .run();
+  if (!r.meta.changes) return { ok: false, status: 409, error: v.trang_thai === "Ton CEO" ? "DA_GAN_THE" : "TRANG_THAI_DA_DOI" };
+  return { ok: true };
 }

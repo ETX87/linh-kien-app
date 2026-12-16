@@ -1635,7 +1635,7 @@ Nguyên văn yêu cầu (chủ hệ thống): *"luồng "Cấp lk" ... khi đơn
 - Ca ghi nhận sai = giải trình với ly do `LY_DO_KHONG_DUNG` ("Ghi nhận không đúng / không thuộc trách nhiệm", đầu danh sách `GET /vi-pham/ly-do`, trả kèm `khong_dung`) → "Da giai trinh". Gắn thẻ là kết quả cuối.
 - Chỉ BO giải trình; KTV không (không bước nào giao KTV, route chặn KTV/Vệ tinh). Tài liệu HTML cập nhật (14 ảnh), API đối tác 2.0.
 
-**v1.548 (21/11/2026, migration `0135`)** — *"khi giải trình sẽ thêm lựa chọn: 1. … lỗi nội bộ, lỗi đối tác, lỗi của tôi, khác 2. Bằng chứng của việc giải trình nếu không phải lỗi của bản thân"*: `vi_pham.phan_loai_loi` (`PHAN_LOAI_LOI` ở `routes/viPham.ts` + bản sao FE `ViPhamUi.tsx`) bắt buộc khi giải trình tay; khác `cua_toi` → `vi_pham.bang_chung` 1–5 link ảnh Drive (`POST /vi-pham/:id/anh`, `nhanAnhTaiLen`). Cột "Lỗi thuộc về" ở danh sách, API đối tác trả kèm (tài liệu 2.4). Ca cũ / giải trình tự động để NULL.
+**v1.548 (21/11/2026, migration `0135`)** — *"khi giải trình sẽ thêm lựa chọn: 1. … lỗi nội bộ, lỗi đối tác, lỗi của tôi, khác 2. Bằng chứng của việc giải trình nếu không phải lỗi của bản thân"*: `vi_pham.phan_loai_loi` (`PHAN_LOAI_LOI` ở `lib/viPham.ts` (từ 16/12/2026) + bản sao FE `ViPhamUi.tsx`) bắt buộc khi giải trình tay; khác `cua_toi` → `vi_pham.bang_chung` 1–5 link ảnh Drive (`POST /vi-pham/:id/anh`, `nhanAnhTaiLen`). Cột "Lỗi thuộc về" ở danh sách, API đối tác trả kèm (tài liệu 2.4). Ca cũ / giải trình tự động để NULL.
   **v1.553** ("bỏ lựa chọn \"lỗi của tôi\" và \"khác\""): chỉ còn Lỗi nội bộ / Lỗi đối tác (`PHAN_LOAI_LOI_CHON` BE + FE), ảnh bằng chứng TÙY CHỌN 0–5 ảnh ("ảnh là tùy chọn, ko bắt buộc"); nhãn cua_toi / khac giữ cho ca cũ. Cùng đợt: tab mở từ trước deploy gửi giải trình thiếu `phan_loai_loi` → server trả `message` "đã có phiên bản mới, tải lại trang" (client cũ hiện body.message thay "không xác định"); `components/ui/BanMoiBanner.tsx` (main.tsx) mỗi 5 phút + khi quay lại tab tải `/` (file tĩnh, không qua Worker) so `/assets/index-*.js` → khác thì hiện thanh "Ứng dụng đã có phiên bản mới — Tải lại".
 
 **v1.524 (18/11/2026, migration `0127`)** — *"bước chờ kho (trả hàng) => đơn quá hạn 10 ngày cho vào danh sách hủy bỏ … vẫn có thể vào danh sách đơn tự hủy để tìm nếu sau này hàng về muộn"* + *"Đơn sau mốc hạn giải trình mà không giải trình sẽ chuyển sang trạng thái tồn CEO"* + *"Danh sách các đơn bị lỗi tồn CEO sẽ bắn API sang cho đối tác. tương tự như cách app DVBH …"*:
@@ -2258,3 +2258,11 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   (fk `thieu_hang_bh_id`, thực thể không đơn gốc / khu vực, nhóm LK theo `ma_lk`), `TRANG_THAI_THAT.thieu_hang_bh_log` gồm "Mua hang da len EO". `lenEoMuaHang` THB ghi log
   "Mua hang da len EO" (trước "Cho mua hang"; ticket vẫn "Cho mua hang"); `dongBoNgayEo` dòng ngày dự kiến THB lấy trạng thái log gần nhất. `VI_PHAM_COT_SQL` THB lấy ma_lk /
   ten_lk / case từ `thieu_hang_bh`; `MaTicketLink` mã THB- mở `XemThieuHangBh`. Báo cáo năng suất (`nangSuatVaiTro`) chỉ đọc nguồn chính — chưa tính THB.
+
+- **16/12/2026 (chưa phát hành, đi cùng khovan "bắt buộc giải trình tồn / quá SLA")** — `partnerKho.ts`: `GET /vi-pham/dang-mo` thêm cột `id, bo_phan, trang_thai,
+  han_giai_trinh, ly_do, phan_loai_loi, nguoi_giai_trinh, giai_trinh_luc` (giữ nguyên cột / điều kiện cũ); `GET /vi-pham/ly-do`; `POST /vi-pham/:id/giai-trinh`
+  { ly_do, noi_dung, phan_loai_loi, bang_chung?, actor_email } → `{ ok: true }`. Kiểm tra + UPDATE tách sang `lib/viPham.ts` (`giaiTrinhViPham(db, id, body, nguoi, kiemQuyen)`,
+  `docLyDoGiaiTrinh`, `docViPhamGiaiTrinh`, `PHAN_LOAI_LOI` — `routes/viPham.ts` re-export) dùng chung với `POST /api/vi-pham/:id/giai-trinh` (hành vi cũ giữ nguyên).
+  Route khovan: quyền = `bo_phan = 'kho'` (khác 403 `KHONG_PHAI_BO_PHAN_KHO`), `actor_email` bắt buộc + đúng dạng email (400 `MISSING_ACTOR_EMAIL` / `ACTOR_EMAIL_KHONG_HOP_LE`,
+  không bắt buộc có tài khoản app này; lưu chữ thường), `bang_chung` chỉ giữ link host Drive (`laUrlAnhDrive`, link khác bị bỏ qua âm thầm như màn nội bộ).
+  `dayCongNhiemVu` gọi ở route (lib/congNhiemVu import lib/viPham — tránh vòng).

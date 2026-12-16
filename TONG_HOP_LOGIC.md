@@ -219,7 +219,12 @@ cuối). Danh sách không đổi so với lần gửi thành công trước th�
 
 Cờ phụ `phieu_xuat_kho.da_in_phieu` (Kho đánh dấu đã in khi phiếu chờ Kho gửi) đồng bộ 2 chiều với khovan (Gửi đi "Chờ kho in / Kho đã in"): khovan gọi
 `POST /api/khovan-partner/kho-action/phieu-xuat-kho/:id/da-in-phieu`; đổi cờ ở bất kỳ đâu → trigger `trg_kvo_pxk` → hàng đợi báo khovan (`da_in` trong bản tin PXK).
-khovan đọc vi phạm SLA còn mở của bước Kho / Mua hàng / GS qua `GET /api/khovan-partner/kho-action/vi-pham/dang-mo` (16/12/2026, chỉ đọc, 30 phút / lần) để chia nhánh "Tồn quá hạn" bên khovan — hạn vẫn tính duy nhất ở app này (`sla_buoc`, `vi_pham`).
+khovan đọc vi phạm SLA còn mở của bước Kho / Mua hàng / GS qua `GET /api/khovan-partner/kho-action/vi-pham/dang-mo` (16/12/2026, chỉ đọc, 30 phút / lần) để chia nhánh "Tồn quá hạn" bên khovan — hạn vẫn tính duy nhất ở app này (`sla_buoc`, `vi_pham`). Mỗi dòng kèm `id, bo_phan, trang_thai, han_giai_trinh, ly_do,
+phan_loai_loi, nguoi_giai_trinh, giai_trinh_luc` để khovan bắt giải trình.
+Giải trình từ khovan (ghi NGƯỢC về app này): `GET …/vi-pham/ly-do` (cùng danh mục lý do màn "Quá hạn & vi phạm") + `POST …/vi-pham/:id/giai-trinh`
+{ ly_do, noi_dung, phan_loai_loi (noi_bo | doi_tac), bang_chung? (≤ 5 link ảnh Drive), actor_email } — cùng kiểm tra + cập nhật với màn nội bộ (`giaiTrinhViPham`
+ở `lib/viPham.ts`): ca "Chờ giải trình" → "Đã giải trình", người giải trình = email người bấm bên khovan. Chỉ nhận ca bộ phận Kho (khác → 403 `KHONG_PHAI_BO_PHAN_KHO`);
+ca đã "Tồn CEO" / đã giải trình → 409 như màn nội bộ. Giải trình xong gỡ việc khỏi App Nhiệm vụ như màn nội bộ.
 
 ## 10c. GS khu vực xác nhận máy từ kho (từ khovan, 15/12/2026, migration 0144)
 
