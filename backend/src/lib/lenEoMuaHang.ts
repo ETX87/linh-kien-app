@@ -1,6 +1,7 @@
 import type { Env } from "../types";
 import { nowVN } from "./vnTime";
 import { baoNguoiTaoDon } from "./tuDongDuyet";
+import { pushThieuHangBhToSuachua } from "./thieuHangBh";
 
 /**
  * MUA HANG DONG Y -> TU TAO EO NHAP BEN APP EO MUA HANG (v1.627, 15/12/2026, migration 0146).
@@ -61,9 +62,12 @@ export function khoTheoKhuVuc(cfg: CauHinhEo, kv: string | null): string | null 
 /** Ket qua tung ticket: "ok" hoac ma loi (FE dich sang cau tieng Viet qua `thong_diep`). */
 export interface KetQuaLenEo { ket_qua: Record<string, string>; thong_diep: Record<string, string>; po: { nhom: string; eo_code: string; hanh_dong: string; so_dong: number }[] }
 
+// v1.629: them ticket THB (thieu hang bao hanh). THB KHONG doi trang thai (giu "Cho mua hang", danh dau cot eo_len - xem migration 0147);
+// order_id dong EO = ma THB (cron dong bo EO khop theo ma ticket), ghi chu kem ma don BH (nguon_id). THB khong bao KTV (app Doi tra nhan ban tin).
 interface TicketEo {
-  id: string; dat_don_hang_id: string; tt: string | null; ma_lk: string; ten_lk: string; so_luong: number; kv: string | null;
-  nhan_hang: string | null; nhom_lk: string | null; case_id: string | null; nguoi_tao_don: string; ten_ktv: string | null;
+  id: string; loai: "TLK" | "THB"; order_id: string; dat_don_hang_id: string | null; tt: string | null; ma_lk: string; ten_lk: string; so_luong: number;
+  kv: string | null; nhan_hang: string | null; nhom_lk: string | null; case_id: string | null; nguoi_tao_don: string | null; ten_ktv: string | null;
+  nguon_id: string | null;
 }
 
 type GoiKq = { ok: true; body: Record<string, any> } | { ok: false; ro: boolean; status: number; body: Record<string, any> };
@@ -99,6 +103,16 @@ const ngayDMY = (now: string) => `${now.slice(8, 10)}.${now.slice(5, 7)}.${now.s
 async function ghiTicketDaLen(env: Env, ds: TicketEo[], eoCode: string, nhom: string, nguoi: string, now: string): Promise<{ ok: string[]; doi: string[] }> {
   const db = env.DB, ok: string[] = [], doi: string[] = [];
   for (const t of ds) {
+    if (t.loai === "THB") {
+      const upd = await db.prepare(
+        "UPDATE thieu_hang_bh SET eo_len = ?, eo_len_nguoi = ?, ma_eo_mua = ?, ngay_cap_nhat = ? WHERE id = ? AND trang_thai = 'Cho mua hang' AND eo_len IS NULL",
+      ).bind(eoCode, nguoi, eoCode, now, t.id).run();
+      if ((upd.meta?.changes ?? 0) === 0) { doi.push(t.id); continue; }
+      await db.prepare("INSERT INTO thieu_hang_bh_log (thieu_hang_bh_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, 'Cho mua hang', ?, ?, ?)")
+        .bind(t.id, nguoi, now, `Tạo luôn PO: EO nháp ${eoCode} · nhóm ${nhom} — Mua hàng soát và gửi trình trên App EO Mua hàng`).run();
+      ok.push(t.id);
+      continue;
+    }
     try {
       await db.batch([
         db.prepare("INSERT INTO quy_cas_guard (x) SELECT 1 WHERE (SELECT trang_thai FROM thieu_lk_log WHERE thieu_lk_id = ? ORDER BY id DESC LIMIT 1) IS NOT 'Cho mua hang'").bind(t.id),
@@ -111,6 +125,9 @@ async function ghiTicketDaLen(env: Env, ds: TicketEo[], eoCode: string, nhom: st
       if (String(e).includes("CHECK")) doi.push(t.id); else throw e;
     }
   }
+  // THB vua len EO (ma_eo_mua = MH-...) -> bao app Doi tra (ban tin trang thai THB, trang thai van "Cho mua hang").
+  const thbOk = ds.filter((x) => x.loai === "THB" && ok.includes(x.id)).map((x) => x.id);
+  if (thbOk.length) await pushThieuHangBhToSuachua(env, thbOk);
   return { ok, doi };
 }
 
@@ -150,8 +167,8 @@ export async function lenEoMuaHang(env: Env, nguoi: string, idsVao: string[]): P
   if (!cfg.bat) return { error: "EO_TAT", status: 400, message: "Admin đang tắt tự tạo EO (Cài đặt › Kết nối EO Mua hàng) — dùng nút \"Chỉ ghi nhận\" (nhập tay mã EO)" };
   const ids = [...new Set(idsVao.map((x) => String(x).trim()).filter(Boolean))];
   const kq: KetQuaLenEo = { ket_qua: {}, thong_diep: {}, po: [] };
-  const { results } = await db.prepare(
-    `SELECT t.id, t.dat_don_hang_id, d.ma_lk, d.ten_lk_snapshot ten_lk, d.so_luong_de_xuat so_luong, COALESCE(d.khu_vuc_chon, d.khu_vuc_ma) kv,
+  const { results: tlk } = await db.prepare(
+    `SELECT t.id, 'TLK' loai, t.dat_don_hang_id order_id, t.dat_don_hang_id, NULL nguon_id, d.ma_lk, d.ten_lk_snapshot ten_lk, d.so_luong_de_xuat so_luong, COALESCE(d.khu_vuc_chon, d.khu_vuc_ma) kv,
        lk.nhan_hang, lk.nhom_lk, d.nguoi_tao nguoi_tao_don, u.ten ten_ktv,
        (SELECT case_id FROM dat_don_case dc WHERE dc.dat_don_hang_id = d.id ORDER BY case_id LIMIT 1) case_id,
        (SELECT l.trang_thai FROM thieu_lk_log l WHERE l.thieu_lk_id = t.id ORDER BY l.id DESC LIMIT 1) tt
@@ -159,6 +176,15 @@ export async function lenEoMuaHang(env: Env, nguoi: string, idsVao: string[]): P
      LEFT JOIN users u ON u.email = d.nguoi_tao
      WHERE t.id IN (SELECT value FROM json_each(?))`,
   ).bind(JSON.stringify(ids)).all<TicketEo>();
+  // THB: "Cho mua hang" chua len EO -> tt = "Cho mua hang"; da len EO -> tt = "Mua hang da len EO" (khong gui lai).
+  const { results: thb } = await db.prepare(
+    `SELECT t.id, 'THB' loai, t.id order_id, NULL dat_don_hang_id, t.nguon_id, t.ma_lk, COALESCE(t.ten_lk, lk.ten_linh_kien, t.ma_lk) ten_lk, t.so_luong,
+       t.mien kv, lk.nhan_hang, lk.nhom_lk, NULL nguoi_tao_don, t.ktv_ten ten_ktv, t.case_id,
+       CASE WHEN t.trang_thai = 'Cho mua hang' AND t.eo_len IS NOT NULL THEN 'Mua hang da len EO' ELSE t.trang_thai END tt
+     FROM thieu_hang_bh t LEFT JOIN linh_kien lk ON lk.ma_linh_kien = t.ma_lk
+     WHERE t.id IN (SELECT value FROM json_each(?))`,
+  ).bind(JSON.stringify(ids)).all<TicketEo>();
+  const results = [...tlk, ...thb];
   const tickets = new Map(results.map((r) => [r.id, r]));
   for (const id of ids) if (!tickets.has(id)) { kq.ket_qua[id] = "NOT_FOUND"; kq.thong_diep[id] = "Không tìm thấy ticket"; }
 
@@ -185,8 +211,8 @@ export async function lenEoMuaHang(env: Env, nguoi: string, idsVao: string[]): P
     const items = ds.map((t) => ({
       part_code: t.ma_lk, part_name: t.ten_lk, warehouse: khoTheoKhuVuc(cfg, t.kv)!, so_luong: t.so_luong,
       ...(nhom.supplier ? { supplier: nhom.supplier } : {}), reason: "Phát sinh",
-      crm_id: t.case_id || t.id, order_id: t.dat_don_hang_id,
-      ghi_chu: [t.id, t.ten_ktv ? `KTV ${t.ten_ktv}` : t.nguoi_tao_don, t.kv].filter(Boolean).join(" · "),
+      crm_id: t.case_id || t.id, order_id: t.order_id,
+      ghi_chu: [t.id, t.nguon_id ? `Đơn BH ${t.nguon_id}` : null, t.ten_ktv ? `KTV ${t.ten_ktv}` : t.nguoi_tao_don, t.kv].filter(Boolean).join(" · "),
     }));
     // PO Nhap dang gom cua (nguoi x nhom)
     const nhap = await db.prepare(
@@ -222,8 +248,8 @@ export async function lenEoMuaHang(env: Env, nguoi: string, idsVao: string[]): P
           kq.thong_diep[id] = `Đã thêm dòng vào EO ${eoCode} nhưng ticket vừa bị người khác xử lý — xoá dòng ${id} trên EO nếu không cần`;
         }
         kq.po.push({ nhom: nhom.ten, eo_code: eoCode, hanh_dong: String(r.body.hanh_dong ?? ""), so_dong: ok.length });
-        for (const t of ds.filter((x) => ok.includes(x.id))) {
-          await baoNguoiTaoDon(env, db, t.nguoi_tao_don, "cho_hang", `Mua hàng đã lên đơn đặt hàng (EO ${eoCode}) cho "${t.ten_lk} (x${t.so_luong})" — chờ duyệt mua`, t.dat_don_hang_id)
+        for (const t of ds.filter((x) => x.loai === "TLK" && ok.includes(x.id) && x.nguoi_tao_don && x.dat_don_hang_id)) {
+          await baoNguoiTaoDon(env, db, t.nguoi_tao_don!, "cho_hang", `Mua hàng đã lên đơn đặt hàng (EO ${eoCode}) cho "${t.ten_lk} (x${t.so_luong})" — chờ duyệt mua`, t.dat_don_hang_id!)
             .catch((e) => console.error("bao KTV len EO", e));
         }
         break;

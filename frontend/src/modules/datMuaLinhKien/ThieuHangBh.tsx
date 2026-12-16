@@ -15,6 +15,7 @@ import { describeApiError } from "./helpers";
 import { useTenNguoiLog } from "./SharedUi";
 import { TrangThaiRail, type Nhom } from "./ThieuLkStatusRail";
 import { EoVeDuBanner } from "./EoVeDu";
+import { useLenEoMutation, xacNhanLenEo } from "./lenEo";
 
 export const THB_TRANG_THAI: Record<string, { label: string; tone: Tone }> = {
   "Cho kho xu ly": { label: dichSau("Chờ Kho xử lý"), tone: "warning" },
@@ -59,6 +60,8 @@ export interface ThbRow {
   ngay_du_kien: string | null;
   ma_eo_mua: string | null;
   eo_ve_du?: string | null;
+  // v1.629 (migration 0147): ma PO Nhap EO khi Mua hang "Tạo luôn PO" - trang thai van "Cho mua hang" (app Doi tra khong biet trang thai moi).
+  eo_len?: string | null;
   ghi_chu_xu_ly: string | null;
   nguoi_xu_ly: string | null;
   nguoi_xu_ly_ten: string | null;
@@ -165,7 +168,7 @@ export function ThieuHangBhList({ addToast }: { addToast: (msg: string) => void 
   const soTrang = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const ten = useTenNguoiLog();
   const doi = (v: string) => { setTt(v); setPage(1); };
-  const canToi = (r: ThbRow) => (r.trang_thai === "Cho kho xu ly" && vai.kho) || (r.trang_thai === "Cho mua hang" && vai.mua_hang);
+  const canToi = (r: ThbRow) => (r.trang_thai === "Cho kho xu ly" && vai.kho) || (r.trang_thai === "Cho mua hang" && !r.eo_len && vai.mua_hang);
   const vachCam = "shadow-[inset_3px_0_0_var(--color-warning)]";
 
   return (
@@ -213,7 +216,7 @@ export function ThieuHangBhList({ addToast }: { addToast: (msg: string) => void 
               )}
               {data?.data.map((r) => {
                 const s = THB_TRANG_THAI[r.trang_thai];
-                const v = viecTiep(r.trang_thai);
+                const v = r.trang_thai === "Cho mua hang" && r.eo_len ? { text: t("Chờ PO {a} ban hành", { a: r.eo_len }), cua: null } : viecTiep(r.trang_thai);
                 return (
                   <tr key={r.id} className={`cursor-pointer hover:bg-[var(--color-surface-hover)] ${canToi(r) ? vachCam : ""}`} onClick={() => setMo(r)}>
                     <td className="font-mono font-semibold whitespace-nowrap">{r.id}</td>
@@ -304,15 +307,26 @@ function ThbDetailModal({ row, onClose, addToast, ten }: { row: ThbRow; onClose:
     },
     onError: (e) => addToast(t("Lỗi: {msg}", { msg: loi(e) })),
   });
+  // v1.629: "Tạo luôn PO" cho THB - cung API voi ticket TLK (POST /dat-mua-lk/thieu-lk/len-eo nhan ca ma THB).
+  const lenEo = useLenEoMutation(addToast, () => {
+    qc.invalidateQueries({ queryKey: ["thieu-hang-bh"] });
+    qc.invalidateQueries({ queryKey: ["thieu-hang-bh-ct", row.id] });
+    qc.invalidateQueries({ queryKey: ["dat-mua-lk-thieu-lk-status-counts"] });
+    qc.invalidateQueries({ queryKey: ["notifications-count"] });
+  });
   const tt = tk.trang_thai;
+  const daLenEo = tt === "Cho mua hang" && !!tk.eo_len;
   const nut: { den: string; label: string; variant?: "primary" | "danger" | "ghost" }[] = [];
   if (vai.kho && (tt === "Cho kho xu ly" || tt === "Kho da tiep nhan")) {
     nut.push({ den: "Kho da tiep nhan", label: tt === "Kho da tiep nhan" ? dichSau("Cập nhật ngày dự kiến") : dichSau("Tiếp nhận — chờ hàng về") });
     nut.push({ den: "Cho mua hang", label: dichSau("Chuyển Mua hàng") });
   }
   if (vai.kho && ["Cho kho xu ly", "Kho da tiep nhan", "Cho mua hang", "Mua hang da dat"].includes(tt)) nut.push({ den: "Kho xac nhan hang da ve", label: dichSau("✔ Hàng đã về / đã có hàng"), variant: "primary" });
+  // v1.628/1.629 (chu he thong "tách cho thao tác mua hàng 2 lựa chọn ... chỉ ghi nhận hoặc tạo luôn PO" + "Làm luôn cho ticket thiếu hàng bảo hành THB"):
+  // "Cho mua hang" chua len EO: Tạo luôn PO (nut chinh) | Chỉ ghi nhận (= Đã đặt hàng cu, nhap tay ma EO); da len EO: con Chỉ ghi nhận (du phong).
+  if (vai.mua_hang && tt === "Cho mua hang" && !daLenEo) nut.push({ den: "__LEN_EO__", label: dichSau("Tạo luôn PO"), variant: "primary" });
   if (vai.mua_hang && (tt === "Cho mua hang" || tt === "Mua hang da dat")) {
-    nut.push({ den: "Mua hang da dat", label: tt === "Mua hang da dat" ? dichSau("Cập nhật EO / ngày dự kiến") : dichSau("Đã đặt hàng"), variant: "primary" });
+    nut.push({ den: "Mua hang da dat", label: tt === "Mua hang da dat" ? dichSau("Cập nhật EO / ngày dự kiến") : dichSau("Chỉ ghi nhận"), variant: tt === "Mua hang da dat" ? "primary" : "ghost" });
     nut.push({ den: "Mua hang tu choi", label: dichSau("Không mua được"), variant: "danger" });
   }
   if (vai.kho && (tt === "Cho kho xu ly" || tt === "Kho da tiep nhan")) nut.push({ den: "Kho tu choi", label: dichSau("Từ chối (sai thông tin)"), variant: "danger" });
@@ -324,6 +338,7 @@ function ThbDetailModal({ row, onClose, addToast, ten }: { row: ThbRow; onClose:
       <div className="space-y-3 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           {s ? <Badge tone={s.tone}>{t(s.label)}</Badge> : tt}
+          {daLenEo && <Badge tone="info">{t("Đã lên EO nháp {a}", { a: tk.eo_len! })}</Badge>}
           <span className="text-[var(--ink-500)]">{t("Báo lúc")} {fmtDateTime(tk.ngay_tao)}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
@@ -339,6 +354,11 @@ function ThbDetailModal({ row, onClose, addToast, ten }: { row: ThbRow; onClose:
           {tk.ma_eo_mua && <div><span className="text-[var(--ink-500)]">{t("Mã EO")}: </span><span className="font-mono">{tk.ma_eo_mua}</span></div>}
         </div>
         <EoVeDuBanner raw={tk.eo_ve_du} trangThai={tk.trang_thai} />
+        {daLenEo && (
+          <p className="rounded-lg bg-[var(--surface-100)] px-3 py-2 text-xs text-[var(--ink-500)]">
+            {t("Ticket đã nằm trong PO Nháp {a} trên App EO Mua hàng — Mua hàng soát và gửi trình trên EO; PO ban hành thì ticket tự chuyển \"Mua hàng đã đặt\" kèm mã 3TDO.", { a: tk.eo_len! })}
+          </p>
+        )}
         {tk.ghi_chu && <p className="rounded-lg bg-[var(--surface-100)] px-3 py-2 whitespace-pre-wrap">{tk.ghi_chu}</p>}
 
         {canNhap && (
@@ -351,7 +371,7 @@ function ThbDetailModal({ row, onClose, addToast, ten }: { row: ThbRow; onClose:
               </label>
               {vai.mua_hang && (tt === "Cho mua hang" || tt === "Mua hang da dat") && (
                 <label className="block">
-                  <span className="text-xs text-[var(--ink-500)]">{t("Mã EO đặt hàng")}</span>
+                  <span className="text-xs text-[var(--ink-500)]">{t("Mã EO đặt hàng (bắt buộc khi Chỉ ghi nhận)")}</span>
                   <input value={eo} onChange={(e) => setEo(e.target.value)} className={`${INPUT} w-full`} />
                 </label>
               )}
@@ -359,7 +379,8 @@ function ThbDetailModal({ row, onClose, addToast, ten }: { row: ThbRow; onClose:
             <textarea value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} rows={2} placeholder={t("Ghi chú (bắt buộc khi từ chối / không mua được)")} className={`${INPUT} w-full`} />
             <div className="flex flex-wrap gap-2 justify-end">
               {nut.map((n) => (
-                <Btn key={n.den + n.label} size="sm" variant={n.variant ?? "ghost"} disabled={m.isPending} onClick={() => m.mutate(n.den)}>
+                <Btn key={n.den + n.label} size="sm" variant={n.variant ?? "ghost"} disabled={m.isPending || lenEo.isPending} loading={n.den === "__LEN_EO__" && lenEo.isPending}
+                  onClick={async () => { if (n.den === "__LEN_EO__") { if (await xacNhanLenEo(1)) lenEo.mutate([row.id]); } else m.mutate(n.den); }}>
                   {t(n.label)}
                 </Btn>
               ))}

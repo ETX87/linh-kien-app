@@ -5810,8 +5810,10 @@ function nguonTiepNhanLoc(c: Context<{ Bindings: Env }>): string[] | null {
   return ds.length ? ds : null;
 }
 const THB_SANG_TLK: Record<string, string> = { "Kho xac nhan hang da ve": "Da ket thuc", "Kho tu choi": "Da huy bo", "Mua hang tu choi": "Da huy bo", "Da huy": "Da huy bo" };
-const THB_TT_GOP_SQL = `(CASE trang_thai WHEN 'Kho xac nhan hang da ve' THEN 'Da ket thuc' WHEN 'Kho tu choi' THEN 'Da huy bo'
-  WHEN 'Mua hang tu choi' THEN 'Da huy bo' WHEN 'Da huy' THEN 'Da huy bo' ELSE trang_thai END)`;
+// v1.629: THB "Cho mua hang" da "Tạo luôn PO" (cot eo_len, migration 0147) hien / loc / dem nhu TLK "Mua hang da len EO" - khong con la viec cua Mua hang.
+const THB_TT_GOP_SQL = `(CASE WHEN trang_thai = 'Cho mua hang' AND eo_len IS NOT NULL THEN 'Mua hang da len EO'
+  WHEN trang_thai = 'Kho xac nhan hang da ve' THEN 'Da ket thuc' WHEN trang_thai IN ('Kho tu choi', 'Mua hang tu choi', 'Da huy') THEN 'Da huy bo'
+  ELSE trang_thai END)`;
 // Ai thay ticket THB: xemThbDuoc() (lib/thieuHangBh.ts - nguon duy nhat, gom ca Giam sat tu v1.569).
 function xemThbGop(c: Context<{ Bindings: Env }>): boolean {
   return xemThbDuoc(c.get("user"));
@@ -5837,7 +5839,7 @@ function thbGopWhere(c: Context<{ Bindings: Env }>, boQuaTrangThai = false, boQu
   if (tt === THIEU_LK_VIEC) {
     const ds = thbViec(c);
     if (!ds.length) return null;
-    whereSql += ` AND trang_thai IN (${ds.map(() => "?").join(",")})`;
+    whereSql += ` AND ${THB_TT_GOP_SQL} IN (${ds.map(() => "?").join(",")})`;
     binds.push(...ds);
   } else if (tt) {
     const ds = tt.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 20);
@@ -5870,7 +5872,7 @@ function thbSangDongTlk(r: ThbRow): Record<string, unknown> {
     id: r.id, loai_ticket: "bh", nguon_tiep_nhan: "bh", dat_don_hang_id: r.nguon_id, ma_lk: r.ma_lk, ten_lk_snapshot: r.ten_lk,
     so_luong_de_xuat: r.so_luong, nguoi_nhan_hang: r.ktv_email || r.ktv_ten || r.nguon_id, nguoi_tao: r.nguoi_bao, ngay_tao: r.ngay_tao,
     ngay_du_kien_co_hang: r.ngay_du_kien, ngay_hang_ve_thuc_te: r.trang_thai === "Kho xac nhan hang da ve" ? r.ngay_cap_nhat?.slice(0, 10) ?? null : null,
-    trang_thai: THB_SANG_TLK[r.trang_thai] ?? r.trang_thai, thb_trang_thai: r.trang_thai, ten_ly_do: r.ly_do, ma_eo_mua: r.ma_eo_mua,
+    trang_thai: r.trang_thai === "Cho mua hang" && r.eo_len ? "Mua hang da len EO" : THB_SANG_TLK[r.trang_thai] ?? r.trang_thai, thb_trang_thai: r.trang_thai, ten_ly_do: r.ly_do, ma_eo_mua: r.ma_eo_mua,
     case_id: r.case_id, mien: r.mien, ktv_ten: r.ktv_ten, uu_tien: 0, kho_du_hang: 0, kho_mot_phan: null, eo_ve_du: r.eo_ve_du ?? null,
   };
 }
@@ -6051,7 +6053,7 @@ datMuaLinhKien.get("/thieu-lk-status-counts", async (c) => {
   const thb = thbDemGoc ? { whereSql: thbDemGoc.whereSql + lcDem.thb.sql, binds: [...thbDemGoc.binds, ...lcDem.thb.binds] } : null;
   if (thb) {
     const { results: thbDem } = await c.env.DB.prepare(
-      `SELECT ${THB_TT_GOP_SQL} AS tt, SUM(CASE WHEN trang_thai IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END) AS viec, COUNT(*) AS n
+      `SELECT ${THB_TT_GOP_SQL} AS tt, SUM(CASE WHEN ${THB_TT_GOP_SQL} IN (SELECT value FROM json_each(?)) THEN 1 ELSE 0 END) AS viec, COUNT(*) AS n
        FROM thieu_hang_bh WHERE ${thb.whereSql} GROUP BY ${THB_TT_GOP_SQL}`,
     )
       .bind(JSON.stringify(thbViec(c)), ...thb.binds)

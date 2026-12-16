@@ -136,7 +136,10 @@ Thành tiền × VAT / 100. Mẫu CN, hỗ trợ / Chuyển kho không đổi (t
   Cron mỗi giờ: PO ban hành (3TDO) → ticket tự "Mua hàng đã đặt" + mã 3TDO (báo người tạo đơn); PO / dòng bị hủy hết → ticket về "Chờ mua hàng".
   Lỗi EO rõ ràng (NCC / lý do ngoài danh mục, tài khoản chưa có bên EO, chưa cài người duyệt) → ticket giữ "Chờ mua hàng", báo lỗi tiếng Việt. Mất kết nối → lần gửi ghi
   "chưa rõ", lần bấm sau tra lại EO theo mã gửi (`LK-GUI-<id>`, EO chống tạo trùng) trước khi gửi mới. Nút "Chỉ ghi nhận" (nhập tay mã EO) bấm được cả ở
-  "Mua hàng đã lên EO" (dự phòng). Cấu hình ở Cài đặt › **Kết nối EO Mua hàng** (Admin sửa; bật / tắt, kho Bắc / Nam, phòng ban, người duyệt mặc định, bảng nhóm). Nhật ký gửi: bảng `eo_po_gui`.
+  "Mua hàng đã lên EO" (dự phòng). **Ticket THB (v1.629, migration 0147)**: popup THB cũng có "Tạo luôn PO" / "Chỉ ghi nhận" (cùng API, cùng gom PO). THB KHÔNG
+  đổi trạng thái (app Đổi trả / khovan dùng danh sách trạng thái cố định) — giữ "Chờ mua hàng", đánh dấu cột `eo_len` (MH-…) + `ma_eo_mua`, đẩy bản tin sang app Đổi trả;
+  danh sách gộp hiện là "Mua hàng đã lên EO", không đếm vào việc cần làm của Mua hàng. Dòng EO: kho theo miền MB / MN, ID CRM = mã case hoặc mã THB, ID đặt hàng = mã THB,
+  ghi chú kèm mã đơn BH. Cron: PO ban hành → `thbGhiBuoc` "Mua hàng đã đặt" + 3TDO (báo app Đổi trả); PO hủy hết → xoá `eo_len`, về chờ Mua hàng. Cấu hình ở Cài đặt › **Kết nối EO Mua hàng** (Admin sửa; bật / tắt, kho Bắc / Nam, phòng ban, người duyệt mặc định, bảng nhóm). Nhật ký gửi: bảng `eo_po_gui`.
   **EO Mua hàng là nguồn chuẩn của ngày dự kiến (v1.568)**: mỗi giờ app hỏi EO cho mọi ticket THB / TLK đang mở; dòng EO đã ban hành, chưa kết thúc, có ngày dự kiến
   và ghi mã ticket (hoặc mã đơn DDH của TLK) ở ô ID CRM / ID đặt hàng, hoặc khớp "mã EO ticket ghi ~ mã LK" → ngày dự kiến của ticket bị GHI ĐÈ bằng ngày sớm nhất
   của EO (kể cả ngày Kho / Mua hàng đã nhập tay), kèm mã PO nếu ticket chưa ghi. EO chưa có ngày → giữ nguyên ticket. THB đổi ngày → thêm 1 dòng lịch sử

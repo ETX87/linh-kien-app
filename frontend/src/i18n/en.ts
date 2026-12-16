@@ -3424,5 +3424,9 @@ const tuDien: Record<string, string> = {
   "Tạo luôn PO": "Create PO now",
   "Chỉ ghi nhận: hệ thống KHÔNG tạo PO trên App EO — Mua hàng tự đặt trên EO rồi nhập mã EO ở đây. Muốn hệ thống tạo sẵn PO Nháp thì bấm \"Tạo luôn PO\".": "Record only: the system does NOT create a PO in the EO app — Purchasing orders in EO themselves and enters the EO code here. To have a draft PO created automatically, press \"Create PO now\".",
   "Tạo luôn PO cho {a} ticket? Hệ thống tự tạo / gom vào PO Nháp trên App EO Mua hàng (theo nhóm phân loại). Sau đó vào EO soát lại, chọn NCC nếu cần rồi bấm Gửi trình.": "Create a PO now for {a} tickets? The system creates / adds them to a draft PO in the EO Purchasing app (by category). Then review it in EO, pick the supplier if needed and press Submit.",
+  "Mã EO đặt hàng (bắt buộc khi Chỉ ghi nhận)": "EO order code (required for Record only)",
+  "Đã lên EO nháp {a}": "In EO draft {a}",
+  "Chờ PO {a} ban hành": "Waiting for PO {a} to be issued",
+  "Ticket đã nằm trong PO Nháp {a} trên App EO Mua hàng — Mua hàng soát và gửi trình trên EO; PO ban hành thì ticket tự chuyển \"Mua hàng đã đặt\" kèm mã 3TDO.": "This ticket is in draft PO {a} in the EO Purchasing app — Purchasing reviews and submits it in EO; once the PO is issued the ticket moves to \"Purchasing ordered\" with the 3TDO code automatically.",
 };
 export default tuDien;

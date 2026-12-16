@@ -2240,3 +2240,10 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - **v1.628 (16/12/2026)** — "tách cho thao tác mua hàng 2 lựa chọn (2 nút bấm): chỉ ghi nhận hoặc tạo luôn PO"; chốt "Chỉ ghi nhận" = nút "Đã đặt hàng" cũ (trạng thái
   "Mua hang da dat", bắt buộc mã EO). Chỉ đổi nhãn FE (`NHAN_HANH_DONG`: `LEN_EO` → "Tạo luôn PO" (nút chính), "Mua hang da dat" → "Chỉ ghi nhận") + câu xác nhận / gợi ý form,
   câu lỗi `EO_TAT`. Không đổi backend / trạng thái / migration.
+- **v1.629 (16/12/2026, migration `0147`)** — "Làm luôn cho ticket thiếu hàng bảo hành THB". THB KHÔNG thêm trạng thái (app Đổi trả `THB_MO_LOCAL` / khovan dùng danh sách
+  cố định — trạng thái lạ bị coi là đã đóng): giữ "Cho mua hang" + cột `thieu_hang_bh.eo_len` (MH-…), `eo_len_nguoi`. `lenEoMuaHang` nhận cả mã THB (`TicketEo.loai`):
+  THB `tt` = "Mua hang da len EO" khi `eo_len` có; ghi THB = UPDATE CAS `trang_thai='Cho mua hang' AND eo_len IS NULL` + log trạng thái "Cho mua hang" + `pushThieuHangBhToSuachua`.
+  Dòng EO THB: `order_id` = mã THB (cron khớp theo mã ticket), `crm_id` = case || THB, kho theo `mien`. `THB_TT_GOP_SQL` / `thbSangDongTlk` hiện THB đó là "Mua hang da len EO"
+  (lọc / đếm danh sách gộp, `__VIEC__` dùng `THB_TT_GOP_SQL`); route `/api/thieu-hang-bh` `can_xu_ly` + `notifications` bỏ THB có `eo_len`. Cron `dongBoNgayEo`: THB có `eo_len`
+  → dòng EO ISSUED (ưu tiên `eo_code = eo_len`) → `thbGhiBuoc(Cho mua hang → Mua hang da dat, ma_eo_mua = 3TDO, nguoi = eo_len_nguoi)`; PO hủy hết → xoá eo_len / ma_eo_mua + log.
+  FE `ThieuHangBh.tsx`: nút "Tạo luôn PO" (`__LEN_EO__`, `useLenEoMutation`) + "Chỉ ghi nhận" (= Mua hang da dat), badge "Đã lên EO nháp MH-…".

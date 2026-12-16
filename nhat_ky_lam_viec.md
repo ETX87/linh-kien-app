@@ -1434,3 +1434,15 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: ticket "Chờ mua hàng" hiện 2 nút cạnh nhau — **Tạo luôn PO** (nút chính, tự tạo / gom PO Nháp trên App EO, có chọn hàng loạt) và **Chỉ ghi nhận** (mở form nhập mã EO
   + ngày dự kiến, có dòng giải thích "hệ thống KHÔNG tạo PO trên App EO"). Đổi nhãn ở danh sách, tấm chi tiết, màn Luồng & logic, Cài đặt; dịch EN / ID. Không đổi backend.
 - Lên bản thật 16/12/2026: v1.628 (commit 0813cc0, không migration, Worker a4a7bc73).
+
+## 16/12/2026 — v1.629: "Tạo luôn PO" / "Chỉ ghi nhận" cho ticket thiếu hàng bảo hành (THB)
+
+- Yêu cầu (nguyên văn): "Làm luôn cho ticket thiếu hàng bảo hành THB".
+- Quyết định kỹ thuật: KHÔNG thêm trạng thái mới cho THB — trạng thái THB được đẩy sang app Đổi trả (bên đó coi trạng thái lạ là đã đóng) và khovan. Giữ "Chờ mua hàng",
+  đánh dấu "đã lên EO" bằng cột mới `eo_len` (migration 0147); app Đổi trả nhận bản tin với mã EO = MH-…, rồi "Mua hàng đã đặt" + 3TDO khi PO ban hành — không cần sửa app Đổi trả.
+- Đã làm: popup THB có 2 nút "Tạo luôn PO" / "Chỉ ghi nhận" (+ "Không mua được"); THB đã lên EO có badge "Đã lên EO nháp MH-…", danh sách Thiếu hàng gộp hiện "Mua hàng đã lên EO",
+  không còn tính vào việc cần làm / badge của Mua hàng; cron tự chuyển "Mua hàng đã đặt" khi PO ban hành, PO hủy thì trả lại.
+- Khoá (16/12/2026, Trợ lý Mây báo "3 khoá trên Cloudflare CHƯA có bản gốc trong kho khoá Google (etx87-khoa)"): đã cất bản gốc bằng `dat-khoa --chi-kho` —
+  `linhkien__MUAHANG_TAO_PO_KEY`, `muahang__TAO_PO_KEY_LINHKIEN` (dùng chung linhkien_muahang), `muahang__TAO_PO_API_KEY`; đối chiếu mã băm: khớp khoá đang chạy. Không đổi Cloudflare.
+- Kiểm thử (local, 2 Worker nối nhau): 2 THB → gom vào PO Nháp đang mở, kho theo miền, ID CRM = case / mã THB; THB giữ "Chờ mua hàng" + eo_len, không còn trong "cần xử lý";
+  bấm lại bị chặn; cron PO ban hành → THB "Mua hàng đã đặt" + 3TDO (đúng người bấm); popup THB hiện đủ 2 nút. Typecheck backend + frontend.

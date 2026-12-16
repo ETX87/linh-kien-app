@@ -376,7 +376,7 @@ export async function computeDatMuaLkBreakdown(db: D1Database, user: AppUser): P
   const thbCho = [...(isKho || user.vai_tro === "Admin" ? ["Cho kho xu ly"] : []), ...(user.la_mua_hang || user.vai_tro === "Admin" ? ["Cho mua hang"] : [])];
   if (thbCho.length > 0) {
     const row = await db
-      .prepare(`SELECT COUNT(*) as n FROM thieu_hang_bh WHERE trang_thai IN (${thbCho.map(() => "?").join(",")})`)
+      .prepare(`SELECT COUNT(*) as n FROM thieu_hang_bh WHERE trang_thai IN (${thbCho.map(() => "?").join(",")}) AND NOT (trang_thai = 'Cho mua hang' AND eo_len IS NOT NULL)`)
       .bind(...thbCho)
       .first<{ n: number }>()
       .catch(() => null);

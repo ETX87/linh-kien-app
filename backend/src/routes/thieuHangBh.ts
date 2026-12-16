@@ -49,7 +49,8 @@ r.get("/", async (c) => {
   if (tt === "can_xu_ly") {
     if (!canXuLy.length) where.push("0");
     else {
-      where.push(`trang_thai IN (${canXuLy.map(() => "?").join(",")})`);
+      // v1.629: THB "Cho mua hang" da "Tạo luôn PO" (eo_len) khong con la viec cua Mua hang (cho PO ban hanh).
+      where.push(`trang_thai IN (${canXuLy.map(() => "?").join(",")}) AND NOT (trang_thai = 'Cho mua hang' AND eo_len IS NOT NULL)`);
       binds.push(...canXuLy);
     }
   } else if (tt === "mo") {
@@ -78,6 +79,9 @@ r.get("/", async (c) => {
     db.prepare(`SELECT COUNT(*) AS n FROM thieu_hang_bh ${w}`).bind(...binds).first<{ n: number }>(),
     db.prepare(`SELECT trang_thai, COUNT(*) AS n FROM thieu_hang_bh ${wb} GROUP BY trang_thai`).bind(...baseBinds).all<{ trang_thai: string; n: number }>(),
   ]);
+  const daLenEo = canXuLy.includes("Cho mua hang")
+    ? ((await db.prepare(`SELECT COUNT(*) AS n FROM thieu_hang_bh ${wb ? `${wb} AND` : "WHERE"} trang_thai = 'Cho mua hang' AND eo_len IS NOT NULL`).bind(...baseBinds).first<{ n: number }>())?.n ?? 0)
+    : 0;
   const counts: Record<string, number> = {};
   for (const x of dem.results) counts[x.trang_thai] = x.n;
   return c.json({
@@ -86,7 +90,7 @@ r.get("/", async (c) => {
     page,
     pageSize,
     counts,
-    can_xu_ly: canXuLy.reduce((s, k) => s + (counts[k] ?? 0), 0),
+    can_xu_ly: canXuLy.reduce((s, k) => s + (counts[k] ?? 0), 0) - daLenEo,
     // vai = viec CUA MINH (khung "Cần tôi xử lý"); quyen bam nut van theo vaiKho / vaiMua (chi tiet ticket).
     vai: { kho: viecKho(c), mua_hang: vaiMua(c) },
   });
