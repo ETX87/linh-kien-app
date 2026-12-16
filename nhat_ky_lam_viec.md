@@ -1479,7 +1479,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   dòng ngày dự kiến không mở lại); SQL nguồn mới / cột THB / dòng nhật ký ngày dự kiến chạy trên D1 local; typecheck backend + frontend.
 - Lên bản thật 16/12/2026: v1.631 (commit 10a62f2, không migration, Worker 4c85871f); production phục vụ JS có "1.631". khovan lên v1.057 sau đó. Lượt quét 16:00 (giờ VN) đã quét nguồn `thieu_hang_bh_log`; THB-000400 (Chờ Mua hàng từ 10:02) chưa tới hạn → chưa có ca THB.
 
-## 16/12/2026 — (chưa phát hành) API cho khovan: giải trình vi phạm SLA bộ phận Kho ghi ngược về app này
+## 16/12/2026 — v1.632: API cho khovan: giải trình vi phạm SLA bộ phận Kho ghi ngược về app này
 
 - Yêu cầu (phiên khovan, chủ hệ thống đã duyệt kế hoạch): khovan kéo SLA + bắt buộc giải trình tồn / quá SLA từ các hệ gốc, và ghi giải trình NGƯỢC về hệ gốc.
 - Đã làm: `partnerKho.ts` — `GET /vi-pham/dang-mo` thêm cột `id, bo_phan, trang_thai, han_giai_trinh, ly_do, phan_loai_loi, nguoi_giai_trinh, giai_trinh_luc` (cột / điều kiện
