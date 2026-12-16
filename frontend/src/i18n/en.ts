@@ -3420,5 +3420,9 @@ const tuDien: Record<string, string> = {
   "Đã lên EO: {a}": "Sent to EO: {a}",
   "Đồng ý mua {a} ticket? Hệ thống tự tạo / gom vào PO Nháp trên App EO Mua hàng (theo nhóm phân loại). Sau đó vào EO soát lại, chọn NCC nếu cần rồi bấm Gửi trình.": "Approve purchase for {a} tickets? The system creates / adds them to a draft PO in the EO Purchasing app (by category). Then review it in EO, pick the supplier if needed and press Submit.",
   "Đồng ý mua · Lên EO": "Approve · Send to EO",
+  "Chỉ ghi nhận": "Record only",
+  "Tạo luôn PO": "Create PO now",
+  "Chỉ ghi nhận: hệ thống KHÔNG tạo PO trên App EO — Mua hàng tự đặt trên EO rồi nhập mã EO ở đây. Muốn hệ thống tạo sẵn PO Nháp thì bấm \"Tạo luôn PO\".": "Record only: the system does NOT create a PO in the EO app — Purchasing orders in EO themselves and enters the EO code here. To have a draft PO created automatically, press \"Create PO now\".",
+  "Tạo luôn PO cho {a} ticket? Hệ thống tự tạo / gom vào PO Nháp trên App EO Mua hàng (theo nhóm phân loại). Sau đó vào EO soát lại, chọn NCC nếu cần rồi bấm Gửi trình.": "Create a PO now for {a} tickets? The system creates / adds them to a draft PO in the EO Purchasing app (by category). Then review it in EO, pick the supplier if needed and press Submit.",
 };
 export default tuDien;

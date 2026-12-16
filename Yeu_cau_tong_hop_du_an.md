@@ -149,7 +149,8 @@ vẫn hoạt động) → Tác nghiệp duyệt tổng (đồng ý/từ chối) 
 - **Mua hàng đồng ý → tự tạo EO chờ đặt** (2026-12-15, v1.627): "Khi mua hàng xác nhận đồng ý chuyển sang mua hàng của một đơn thiếu linh kiện thì tự động trên
   hệ thống EO MUA HÀNG sẽ tạo ra một EO đơn chờ đặt với đầy đủ thông tin của đơn đặt hàng đó ... (1 PO có thể có nhiều yc) => sử dụng API tạo EO bên EO mua hàng".
   Chốt phương án: gom theo người Mua hàng × nhóm phân loại (nhãn hàng → NCC + loại hình PO); làm cho ticket TLK trước (THB chưa); Mua hàng soát + gửi trình trên EO;
-  PO ban hành thì ticket tự "Mua hàng đã đặt". DVBH tìm PO theo Case ID, không thấy thì theo mã DDH- liên quan của ca (đã có sẵn bên DVBH — dòng EO luôn ghi mã DDH).
+  PO ban hành thì ticket tự "Mua hàng đã đặt". **2 lựa chọn cho Mua hàng** (2026-12-16, v1.628 — "tách cho thao tác mua hàng 2 lựa chọn (2 nút bấm): chỉ ghi nhận hoặc tạo luôn PO"):
+  "Tạo luôn PO" (tự tạo PO Nháp trên EO) hoặc "Chỉ ghi nhận" (= nút "Đã đặt hàng" cũ, nhập tay mã EO). DVBH tìm PO theo Case ID, không thấy thì theo mã DDH- liên quan của ca (đã có sẵn bên DVBH — dòng EO luôn ghi mã DDH).
 
 ## PHẦN B — Yêu cầu bảo mật, phân quyền & kiến trúc dữ liệu
 

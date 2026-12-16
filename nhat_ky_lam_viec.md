@@ -1427,3 +1427,9 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Còn dở: Admin điền người duyệt mua mặc định; thử 1 ticket thật.
 - 15/12/2026 (chủ hệ thống "Đặt người này"): cấu hình `eo_tao_po.nguoi_duyet` trên D1 thật = người duyệt toàn bộ PO thiếu hàng 10–12/2026 (cũng là tài khoản Mua hàng duy nhất,
   đang hoạt động bên App EO). Tính năng đã đủ điều kiện chạy thật; còn dở: theo dõi lần bấm thật đầu tiên.
+
+## 16/12/2026 — v1.628: Mua hàng có 2 nút "Chỉ ghi nhận" / "Tạo luôn PO"
+
+- Yêu cầu (nguyên văn): "tách cho thao tác mua hàng 2 lựa chọn (2 nút bấm): chỉ ghi nhận hoặc tạo luôn PO". Chốt (hỏi lại): "Chỉ ghi nhận" = nút "Đã đặt hàng" cũ (nhập tay mã EO).
+- Đã làm: ticket "Chờ mua hàng" hiện 2 nút cạnh nhau — **Tạo luôn PO** (nút chính, tự tạo / gom PO Nháp trên App EO, có chọn hàng loạt) và **Chỉ ghi nhận** (mở form nhập mã EO
+  + ngày dự kiến, có dòng giải thích "hệ thống KHÔNG tạo PO trên App EO"). Đổi nhãn ở danh sách, tấm chi tiết, màn Luồng & logic, Cài đặt; dịch EN / ID. Không đổi backend.

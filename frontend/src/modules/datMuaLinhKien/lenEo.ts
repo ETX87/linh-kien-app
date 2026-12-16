@@ -4,7 +4,7 @@ import { xacNhan } from "../../components/ui/XacNhan";
 import { t } from "../../i18n";
 import { describeApiError, invalidatePipelineCounts } from "./helpers";
 
-// v1.627 (migration 0146): Mua hang "Đồng ý mua · Lên EO" - hanh dong GIA (khong phai trang thai gui len /log): goi POST
+// v1.627 (migration 0146): Mua hang "Tạo luôn PO" (v1.628 doi ten tu "Đồng ý mua · Lên EO", nut con lai "Chỉ ghi nhận") - hanh dong GIA (khong phai trang thai gui len /log): goi POST
 // /dat-mua-lk/thieu-lk/len-eo, backend lib/lenEoMuaHang.ts tu tao / gom PO Nhap ben App EO Mua hang, ticket -> "Mua hang da len EO".
 export const LEN_EO = "Len EO";
 
@@ -16,7 +16,7 @@ export interface KetQuaLenEo {
 
 export async function xacNhanLenEo(n: number): Promise<boolean> {
   return xacNhan(
-    t("Đồng ý mua {a} ticket? Hệ thống tự tạo / gom vào PO Nháp trên App EO Mua hàng (theo nhóm phân loại). Sau đó vào EO soát lại, chọn NCC nếu cần rồi bấm Gửi trình.", { a: n }),
+    t("Tạo luôn PO cho {a} ticket? Hệ thống tự tạo / gom vào PO Nháp trên App EO Mua hàng (theo nhóm phân loại). Sau đó vào EO soát lại, chọn NCC nếu cần rồi bấm Gửi trình.", { a: n }),
   );
 }
 

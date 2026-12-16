@@ -147,7 +147,7 @@ export async function lenEoMuaHang(env: Env, nguoi: string, idsVao: string[]): P
   const db = env.DB;
   if (!env.MUAHANG_SERVICE || !env.MUAHANG_TAO_PO_KEY) return { error: "EO_CHUA_KET_NOI", status: 503, message: "Chưa cài khoá kết nối App EO Mua hàng — báo Admin" };
   const cfg = await docCauHinhEo(db);
-  if (!cfg.bat) return { error: "EO_TAT", status: 400, message: "Admin đang tắt tự tạo EO (Cài đặt › Kết nối EO Mua hàng) — dùng nút Đã đặt hàng nhập tay" };
+  if (!cfg.bat) return { error: "EO_TAT", status: 400, message: "Admin đang tắt tự tạo EO (Cài đặt › Kết nối EO Mua hàng) — dùng nút \"Chỉ ghi nhận\" (nhập tay mã EO)" };
   const ids = [...new Set(idsVao.map((x) => String(x).trim()).filter(Boolean))];
   const kq: KetQuaLenEo = { ket_qua: {}, thong_diep: {}, po: [] };
   const { results } = await db.prepare(

@@ -104,7 +104,8 @@ function nextStatesForThieuLk(
       { trangThai: "Da huy bo", canDo: isCreator || ctx.canKho || !!ctx.canMuaHang },
     ];
   // "Kho da cap nhat" (2026-09-28): sau tiep nhan, Kho cap nhat lai ngay du kien/ghi chu (lap lai duoc).
-  // v1.627: "Đồng ý mua · Lên EO" = buoc chinh (tu tao / gom PO Nhap ben App EO Mua hang); "Đã đặt hàng" nhap tay ma EO giu lam du phong.
+  // v1.628 (chu he thong 16/12/2026 "tách cho thao tác mua hàng 2 lựa chọn (2 nút bấm): chỉ ghi nhận hoặc tạo luôn PO"): Mua hang chon 1 trong 2 -
+  // "Tạo luôn PO" (LEN_EO, buoc chinh: tu tao / gom PO Nhap ben App EO) hoac "Chỉ ghi nhận" (= "Mua hang da dat" cu: tu dat tren EO, nhap tay ma EO).
   if (r.trang_thai === "Cho mua hang")
     return [
       { trangThai: LEN_EO, canDo: !!ctx.canMuaHang },
@@ -165,9 +166,9 @@ const NHAN_HANH_DONG: Record<string, string> = {
   "Da co hang": dichSau("Đã có hàng"),
   "Da ket thuc": dichSau("TN duyệt"),
   "Cho mua hang": dichSau("Chuyển Mua hàng"),
-  "Mua hang da dat": dichSau("Đã đặt hàng"),
+  "Mua hang da dat": dichSau("Chỉ ghi nhận"),
   "Mua hang tu choi": dichSau("Không mua được"),
-  [LEN_EO]: dichSau("Đồng ý mua · Lên EO"),
+  [LEN_EO]: dichSau("Tạo luôn PO"),
   [DOI_MA_TUONG_DUONG]: dichSau("Đổi LK tương đương"),
 };
 // Buoc "di tiep" cua luong (nut primary duy nhat o chan Drawer) - cac nut con lai la phu/nguy hiem.
@@ -336,7 +337,7 @@ function ThieuLkActionForm({
       {isTuChoi && <div className="text-[11px] text-[var(--color-danger-strong)]">{t("Đơn gốc đang chờ hàng sẽ tự hủy (tiền đã trả về quỹ của KTV) và KTV nhận được lý do này.")}</div>}
       {isHuyBo && <div className="text-[11px] text-[var(--color-danger-strong)]">{t("Hủy ticket = hủy luôn đơn gốc đang chờ hàng (tiền đã trả về quỹ của KTV); KTV nhận được lý do này.")}</div>}
       {isChuyenMua && <div className="text-[11px] text-[var(--color-text-secondary)]">{t("Ticket chuyển sang Mua hàng đặt hàng (Mua hàng nhận thông báo). Khi Mua hàng báo đã đặt, ticket về chờ hàng về như sau khi Kho tiếp nhận; Kho vẫn xác nhận \"Hàng đã về\".")}</div>}
-      {isDatHang && <div className="text-[11px] text-[var(--color-text-secondary)]">{t("Người đặt đơn được báo mã EO + ngày dự kiến. Hàng về: Kho bấm \"Hàng đã về\" như thường lệ.")}</div>}
+      {isDatHang && <div className="text-[11px] text-[var(--color-text-secondary)]">{t("Chỉ ghi nhận: hệ thống KHÔNG tạo PO trên App EO — Mua hàng tự đặt trên EO rồi nhập mã EO ở đây. Muốn hệ thống tạo sẵn PO Nháp thì bấm \"Tạo luôn PO\".")} {t("Người đặt đơn được báo mã EO + ngày dự kiến. Hàng về: Kho bấm \"Hàng đã về\" như thường lệ.")}</div>}
       {isGiaiTrinh && goiY.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {goiY.map((l) => (

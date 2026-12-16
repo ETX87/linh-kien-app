@@ -3420,5 +3420,9 @@ const tuDien: Record<string, string> = {
   "Đã lên EO: {a}": "Sudah masuk EO: {a}",
   "Đồng ý mua {a} ticket? Hệ thống tự tạo / gom vào PO Nháp trên App EO Mua hàng (theo nhóm phân loại). Sau đó vào EO soát lại, chọn NCC nếu cần rồi bấm Gửi trình.": "Setujui pembelian {a} tiket? Sistem membuat / menggabungkan ke PO draf di aplikasi EO Pembelian (per kategori). Lalu periksa di EO, pilih pemasok bila perlu dan tekan Ajukan.",
   "Đồng ý mua · Lên EO": "Setujui · Kirim ke EO",
+  "Chỉ ghi nhận": "Catat saja",
+  "Tạo luôn PO": "Buat PO sekarang",
+  "Chỉ ghi nhận: hệ thống KHÔNG tạo PO trên App EO — Mua hàng tự đặt trên EO rồi nhập mã EO ở đây. Muốn hệ thống tạo sẵn PO Nháp thì bấm \"Tạo luôn PO\".": "Catat saja: sistem TIDAK membuat PO di aplikasi EO — Pembelian memesan sendiri di EO lalu memasukkan kode EO di sini. Agar sistem membuat PO draf, tekan \"Buat PO sekarang\".",
+  "Tạo luôn PO cho {a} ticket? Hệ thống tự tạo / gom vào PO Nháp trên App EO Mua hàng (theo nhóm phân loại). Sau đó vào EO soát lại, chọn NCC nếu cần rồi bấm Gửi trình.": "Buat PO sekarang untuk {a} tiket? Sistem membuat / menggabungkan ke PO draf di aplikasi EO Pembelian (per kategori). Lalu periksa di EO, pilih pemasok bila perlu dan tekan Ajukan.",
 };
 export default tuDien;

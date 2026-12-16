@@ -2237,3 +2237,6 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   `ThieuLkStatusRail` / `constants.ts`, `luongHeThong/noiDung.ts`.
 - Thử local: chép `wrangler.jsonc` bỏ `"remote": true` (binding `muahang` nối Worker EO chạy local cổng 8790), `.dev.vars` thêm `MUAHANG_TAO_PO_KEY` thử. KHÔNG thử bằng cấu hình
   gốc — `MUAHANG_SERVICE` remote sẽ tạo PO thật.
+- **v1.628 (16/12/2026)** — "tách cho thao tác mua hàng 2 lựa chọn (2 nút bấm): chỉ ghi nhận hoặc tạo luôn PO"; chốt "Chỉ ghi nhận" = nút "Đã đặt hàng" cũ (trạng thái
+  "Mua hang da dat", bắt buộc mã EO). Chỉ đổi nhãn FE (`NHAN_HANH_DONG`: `LEN_EO` → "Tạo luôn PO" (nút chính), "Mua hang da dat" → "Chỉ ghi nhận") + câu xác nhận / gợi ý form,
+  câu lỗi `EO_TAT`. Không đổi backend / trạng thái / migration.

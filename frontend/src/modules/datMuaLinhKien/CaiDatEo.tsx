@@ -50,7 +50,7 @@ export function CaiDatEoTab() {
           {data?.da_ket_noi ? <Badge tone="teal">Đã có khoá kết nối</Badge> : <Badge tone="coral">Chưa cài khoá kết nối</Badge>}
         </div>
         <div className="text-xs text-[var(--ink-500)] max-w-3xl">
-          Mua hàng bấm <b>"Đồng ý mua · Lên EO"</b> trên ticket "Chờ mua hàng" → hệ thống tự tạo PO Nháp (hoặc gom vào PO Nháp đang mở của
+          Mua hàng bấm <b>"Tạo luôn PO"</b> trên ticket "Chờ mua hàng" (nút <b>"Chỉ ghi nhận"</b> = tự đặt trên EO, nhập tay mã EO) → hệ thống tự tạo PO Nháp (hoặc gom vào PO Nháp đang mở của
           cùng người + cùng nhóm) trên App EO Mua hàng, mỗi ticket 1 dòng (lý do "Phát sinh", ID CRM = mã case / mã ticket, ID đặt hàng = mã đơn DDH).
           Mua hàng vào EO soát lại rồi bấm Gửi trình; PO ban hành thì ticket tự chuyển "Mua hàng đã đặt" kèm mã 3TDO.
         </div>

@@ -127,16 +127,16 @@ Thành tiền × VAT / 100. Mẫu CN, hỗ trợ / Chuyển kho không đổi (t
   phiếu. Đơn rời phiếu MANG THEO tiền đã trả, ticket mở thẳng ở "Chờ mua hàng". Nút "Chờ hàng" của Tác nghiệp chỉ có khi Kế toán CHƯA duyệt tiền phiếu.
   Ngày dự kiến có hàng (Kho tiếp nhận / cập nhật, Mua hàng "Đã đặt hàng", cả ticket bảo hành) là TUỲ CHỌN — Mua hàng chưa rõ ngày thì bỏ trống (mã EO vẫn bắt buộc);
   nếu nhập phải là ngày thật từ hôm nay tới tối đa 1 năm sau; giá trị 01/01/1900 coi như trống (`lib/ngayDuKien.ts`, v1.545).
-  **Mua hàng đồng ý → tự tạo EO Nháp (v1.627, migration 0146, `lib/lenEoMuaHang.ts`)**: ticket "Chờ mua hàng" có nút **"Đồng ý mua · Lên EO"** (1 ticket hoặc chọn
-  nhiều). Hệ thống gọi API tạo PO của App EO Mua hàng (khoá riêng nguồn `linhkien`): mỗi ticket = 1 dòng (mã LK, tên, SL đề xuất, kho theo khu vực — mã có "MB" → kho
+  **Mua hàng đồng ý → tự tạo EO Nháp (v1.627, migration 0146, `lib/lenEoMuaHang.ts`)**: ticket "Chờ mua hàng" có **2 nút** cho Mua hàng (v1.628): **"Tạo luôn PO"** (1 ticket hoặc chọn
+  nhiều — luồng dưới đây) và **"Chỉ ghi nhận"** (= nút "Đã đặt hàng" cũ: Mua hàng tự đặt trên EO, nhập tay mã EO bắt buộc + ngày dự kiến tuỳ chọn → "Mua hàng đã đặt"). Hệ thống gọi API tạo PO của App EO Mua hàng (khoá riêng nguồn `linhkien`): mỗi ticket = 1 dòng (mã LK, tên, SL đề xuất, kho theo khu vực — mã có "MB" → kho
   Miền Bắc, "MN" → kho Miền Nam —, lý do "Phát sinh", ID CRM = mã case của đơn hoặc mã ticket nếu đơn không có case, ID đặt hàng = mã đơn DDH, ghi chú = ticket · KTV ·
   khu vực). Ticket chia **nhóm phân loại** theo mã nhãn hàng của LK (rồi nhóm LK, cuối cùng nhóm Mặc định) → NCC + loại hình PO + người duyệt mua. Mỗi
   (người Mua hàng × nhóm) GOM vào 1 PO Nháp đang mở; PO đó đã gửi trình / ban hành → tự tạo PO Nháp mới (tiêu đề "PO.Dxxx.<NHÓM> - ĐƠN LK PHÁT SINH (dd.mm.yyyy)").
   Thành công → ticket "Mua hàng đã lên EO" + mã MH-… (báo người tạo đơn; SLA bước Mua hàng dừng ở đây). Mua hàng vào EO soát, chọn NCC nếu cần, Gửi trình.
   Cron mỗi giờ: PO ban hành (3TDO) → ticket tự "Mua hàng đã đặt" + mã 3TDO (báo người tạo đơn); PO / dòng bị hủy hết → ticket về "Chờ mua hàng".
   Lỗi EO rõ ràng (NCC / lý do ngoài danh mục, tài khoản chưa có bên EO, chưa cài người duyệt) → ticket giữ "Chờ mua hàng", báo lỗi tiếng Việt. Mất kết nối → lần gửi ghi
-  "chưa rõ", lần bấm sau tra lại EO theo mã gửi (`LK-GUI-<id>`, EO chống tạo trùng) trước khi gửi mới. Nút "Đã đặt hàng" nhập tay mã EO vẫn giữ làm dự phòng (cả ở
-  "Mua hàng đã lên EO"). Cấu hình ở Cài đặt › **Kết nối EO Mua hàng** (Admin sửa; bật / tắt, kho Bắc / Nam, phòng ban, người duyệt mặc định, bảng nhóm). Nhật ký gửi: bảng `eo_po_gui`.
+  "chưa rõ", lần bấm sau tra lại EO theo mã gửi (`LK-GUI-<id>`, EO chống tạo trùng) trước khi gửi mới. Nút "Chỉ ghi nhận" (nhập tay mã EO) bấm được cả ở
+  "Mua hàng đã lên EO" (dự phòng). Cấu hình ở Cài đặt › **Kết nối EO Mua hàng** (Admin sửa; bật / tắt, kho Bắc / Nam, phòng ban, người duyệt mặc định, bảng nhóm). Nhật ký gửi: bảng `eo_po_gui`.
   **EO Mua hàng là nguồn chuẩn của ngày dự kiến (v1.568)**: mỗi giờ app hỏi EO cho mọi ticket THB / TLK đang mở; dòng EO đã ban hành, chưa kết thúc, có ngày dự kiến
   và ghi mã ticket (hoặc mã đơn DDH của TLK) ở ô ID CRM / ID đặt hàng, hoặc khớp "mã EO ticket ghi ~ mã LK" → ngày dự kiến của ticket bị GHI ĐÈ bằng ngày sớm nhất
   của EO (kể cả ngày Kho / Mua hàng đã nhập tay), kèm mã PO nếu ticket chưa ghi. EO chưa có ngày → giữ nguyên ticket. THB đổi ngày → thêm 1 dòng lịch sử
