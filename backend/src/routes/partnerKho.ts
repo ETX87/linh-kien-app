@@ -511,4 +511,22 @@ partnerKho.get("/gs-may/trang-thai", async (c) => {
   return c.json({ phieu: results });
 });
 
+// GET /vi-pham/dang-mo — 16/12/2026 (khovan chia menu "Tồn quá hạn" theo SLA hệ gốc; chủ hệ thống: "kéo về từ các mốc sla của từng hệ thống gốc").
+// Chỉ đọc: vi phạm SLA CÒN MỞ (thực thể chưa rời bước, lib/viPham.ts quetViPham ghi) của các bước liên quan Kho + GS xác nhận máy từ kho,
+// kèm cấu hình sla_buoc của các bước đó. khovan kéo mỗi 30 phút và thay toàn bộ bản sao. gs_xac_nhan_may: doi_tuong_id = ma_phieu,
+// khovan_id = id phiếu bên khovan (gs_xac_nhan_may.id do khovan đặt).
+const BUOC_KHOVAN = ["kho_thieu", "mua_hang_dat", "kho_xuat", "th_kho", "gs_xac_nhan_may"];
+partnerKho.get("/vi-pham/dang-mo", async (c) => {
+  const ds = JSON.stringify(BUOC_KHOVAN);
+  const [vp, sla] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `SELECT v.buoc, v.doi_tuong_id, v.phieu_xuat_kho_id, v.moc_vao, v.han, v.so_gio_sla,
+              CASE WHEN v.buoc = 'gs_xac_nhan_may' THEN (SELECT g.id FROM gs_xac_nhan_may g WHERE g.ma_phieu = v.doi_tuong_id ORDER BY g.tao_luc DESC LIMIT 1) END AS khovan_id
+         FROM vi_pham v WHERE v.ket_thuc_luc IS NULL AND v.buoc IN (SELECT value FROM json_each(?)) ORDER BY v.han LIMIT 5000`,
+    ).bind(ds),
+    c.env.DB.prepare("SELECT ma, so_gio, tinh_cuoi_tuan, bat_tat FROM sla_buoc WHERE ma IN (SELECT value FROM json_each(?))").bind(ds),
+  ]);
+  return c.json({ vi_pham: vp.results, sla: sla.results, doc_luc: nowVN() });
+});
+
 export default partnerKho;

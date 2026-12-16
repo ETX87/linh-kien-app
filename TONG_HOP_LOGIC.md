@@ -213,6 +213,7 @@ cuối). Danh sách không đổi so với lần gửi thành công trước th�
 
 Cờ phụ `phieu_xuat_kho.da_in_phieu` (Kho đánh dấu đã in khi phiếu chờ Kho gửi) đồng bộ 2 chiều với khovan (Gửi đi "Chờ kho in / Kho đã in"): khovan gọi
 `POST /api/khovan-partner/kho-action/phieu-xuat-kho/:id/da-in-phieu`; đổi cờ ở bất kỳ đâu → trigger `trg_kvo_pxk` → hàng đợi báo khovan (`da_in` trong bản tin PXK).
+khovan đọc vi phạm SLA còn mở của bước Kho / Mua hàng / GS qua `GET /api/khovan-partner/kho-action/vi-pham/dang-mo` (16/12/2026, chỉ đọc, 30 phút / lần) để chia nhánh "Tồn quá hạn" bên khovan — hạn vẫn tính duy nhất ở app này (`sla_buoc`, `vi_pham`).
 
 ## 10c. GS khu vực xác nhận máy từ kho (từ khovan, 15/12/2026, migration 0144)
 

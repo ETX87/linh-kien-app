@@ -1447,3 +1447,11 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử (local, 2 Worker nối nhau): 2 THB → gom vào PO Nháp đang mở, kho theo miền, ID CRM = case / mã THB; THB giữ "Chờ mua hàng" + eo_len, không còn trong "cần xử lý";
   bấm lại bị chặn; cron PO ban hành → THB "Mua hàng đã đặt" + 3TDO (đúng người bấm); popup THB hiện đủ 2 nút. Typecheck backend + frontend.
 - Lên bản thật 16/12/2026: v1.629 (commit 2ef17b1, migration 0147 lên D1 thật, Worker f79583ce). Lúc phát hành chưa có THB nào ở "Chờ mua hàng" (1 Chờ Kho, 15 Kho đã tiếp nhận).
+
+## 16/12/2026 — (chưa phát hành) API cho khovan: vi phạm SLA còn mở của bước Kho / GS
+
+- Yêu cầu (khovan, nguyên văn chủ hệ thống): "danh sách tất cả chia nhỏ thành nhánh: đơn đang tồn, tồn quá hạn, đã xong, đã hủy" → "quá hạn" = "kéo về từ các mốc sla của từng hệ thống gốc".
+- Đã làm: `GET /api/khovan-partner/kho-action/vi-pham/dang-mo` (khoá X-Khovan-Key, chỉ đọc) — vi phạm `ket_thuc_luc IS NULL` của `kho_thieu`, `mua_hang_dat`, `kho_xuat`, `th_kho`,
+  `gs_xac_nhan_may` (kèm `khovan_id` = id phiếu GS do khovan đặt) + cấu hình `sla_buoc` các bước đó. khovan kéo 30 phút / lần. Không đổi dữ liệu, không migration.
+- Kiểm thử: chạy câu SQL trên D1 local (ra vi phạm + cấu hình 8h), typecheck backend.
+
