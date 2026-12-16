@@ -1455,3 +1455,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   `gs_xac_nhan_may` (kèm `khovan_id` = id phiếu GS do khovan đặt) + cấu hình `sla_buoc` các bước đó. khovan kéo 30 phút / lần. Không đổi dữ liệu, không migration.
 - Kiểm thử: chạy câu SQL trên D1 local (ra vi phạm + cấu hình 8h), typecheck backend.
 
+
+## 16/12/2026 — v1.630: Gom tất cả đơn cùng loại hình PO vào chung 1 PO Nháp
+
+- Yêu cầu (nguyên văn): "khi tạo đơn PO, nếu đủ điều kiện thì ghép tất cả các đơn đặt PO tự động (nháp) vào cùng 1 PO thay vì tách mỗi đơn đặt 1 PO như hiện tại".
+- Nguyên nhân (dữ liệu thật): 2 ticket Mishio cùng loại hình PO.D102.Khác ra 2 PO — 1 LK có nhãn hàng (nhóm MISHIO), 1 LK `A041-415` chưa khai nhãn hàng trong danh mục
+  (rơi vào nhóm KHÁC); trước đây gom theo nhóm (hãng) nên tách 2 PO.
+- Đã làm: điều kiện ghép = cùng người Mua hàng + cùng loại hình PO + PO còn Nháp (NCC khác nhau vẫn chung PO, NCC ghi từng dòng); LK chưa khai nhãn hàng thì lấy đầu mã LK
+  (A041-415 → A041 → Mishio). Tiêu đề PO mới "PO.Dxxx - ĐƠN LK PHÁT SINH (dd.mm.yyyy)". Câu mô tả ở Cài đặt › Kết nối EO Mua hàng sửa theo.
+- Kiểm thử (local, 2 Worker nối nhau): 4 ticket (Karofi D101; A041-266 có nhãn; A041-415 chưa nhãn; DEMO hãng khác — cả 3 D102) → 2 PO: D101 tạo mới,
+  3 ticket D102 gom chung PO Nháp đang mở (NCC từng dòng: Mishio, Mishio, trống). Typecheck backend + frontend.

@@ -44,9 +44,13 @@ export async function docCauHinhEo(db: D1Database): Promise<CauHinhEo> {
   try { return chuanCauHinh(JSON.parse(r?.value ?? "{}")); } catch { return chuanCauHinh({}); }
 }
 
-/** Nhom phan loai cua 1 LK: khop ma nhan hang truoc, roi nhom LK (khi LK chua co nhan hang), cuoi cung nhom mac dinh. */
-export function chonNhom(cfg: CauHinhEo, nhanHang: string | null, nhomLk: string | null): NhomEo | null {
-  const nh = (nhanHang ?? "").trim().toUpperCase(), nl = (nhomLk ?? "").trim().toLowerCase();
+/** Ma nhan hang suy tu dau ma LK khi danh muc chua khai (v1.630 - LK "A041-415" thieu nhan_hang bi roi vao nhom KHÁC, tach PO rieng). */
+export function nhanHangTuMaLk(maLk: string | null | undefined): string | null {
+  return /^([A-Z]{1,3}\d{2,4})-/.exec((maLk ?? "").trim().toUpperCase())?.[1] ?? null;
+}
+/** Nhom phan loai cua 1 LK: khop ma nhan hang (danh muc, khong co thi suy tu dau ma LK) truoc, roi nhom LK, cuoi cung nhom mac dinh. */
+export function chonNhom(cfg: CauHinhEo, nhanHang: string | null, nhomLk: string | null, maLk?: string | null): NhomEo | null {
+  const nh = ((nhanHang ?? "").trim() || nhanHangTuMaLk(maLk) || "").toUpperCase(), nl = (nhomLk ?? "").trim().toLowerCase();
   return (nh && cfg.nhom.find((n) => n.nhan_hang.includes(nh)))
     || (nl && cfg.nhom.find((n) => n.nhom_lk.includes(nl)))
     || cfg.nhom.find((n) => n.mac_dinh) || null;
@@ -189,35 +193,43 @@ export async function lenEoMuaHang(env: Env, nguoi: string, idsVao: string[]): P
   for (const id of ids) if (!tickets.has(id)) { kq.ket_qua[id] = "NOT_FOUND"; kq.thong_diep[id] = "Không tìm thấy ticket"; }
 
   const xong = await giaiQuyetChuaRo(env, ids.filter((id) => tickets.has(id)), tickets, nguoi, kq);
-  // Gom theo nhom phan loai
-  const nhomMap = new Map<string, { nhom: NhomEo; ds: TicketEo[] }>();
+  // GOM theo LOAI HINH PO (v1.630, chu he thong 16/12/2026 "khi tạo đơn PO, nếu đủ điều kiện thì ghép tất cả các đơn đặt PO tự động (nháp) vào cùng
+  // 1 PO thay vì tách mỗi đơn đặt 1 PO"): dieu kien ghep = cung nguoi Mua hang + cung loai hinh PO (phan loai duyet) + PO con Nhap. Nhom (hang) chi con quyet
+  // dinh NCC cua TUNG DONG + loai hinh; truoc v1.630 gom theo nhom -> 2 hang cung PO.D102 thanh 2 PO.
+  const nhomMap = new Map<string, { loaiHinh: string; nhom: NhomEo; ds: TicketEo[]; nhomCua: Map<string, NhomEo> }>();
   for (const t of results) {
     if (xong.has(t.id)) continue;
     if (t.tt !== "Cho mua hang") { kq.ket_qua[t.id] = "INVALID_TRANG_THAI"; kq.thong_diep[t.id] = "Ticket không còn ở bước Chờ mua hàng"; continue; }
-    const nhom = chonNhom(cfg, t.nhan_hang, t.nhom_lk);
+    const nhom = chonNhom(cfg, t.nhan_hang, t.nhom_lk, t.ma_lk);
     if (!nhom) { kq.ket_qua[t.id] = "CHUA_CAU_HINH_NHOM"; kq.thong_diep[t.id] = "Chưa có nhóm phân loại cho LK này (Cài đặt › Kết nối EO Mua hàng)"; continue; }
     if (!khoTheoKhuVuc(cfg, t.kv)) { kq.ket_qua[t.id] = "KHONG_XAC_DINH_KHO"; kq.thong_diep[t.id] = `Khu vực ${t.kv ?? "—"} không xác định được kho nhận Bắc / Nam`; continue; }
-    const g = nhomMap.get(nhom.ten) ?? { nhom, ds: [] };
+    const khoa = nhom.loai_hinh || `NHOM:${nhom.ten}`;
+    const g = nhomMap.get(khoa) ?? { loaiHinh: nhom.loai_hinh, nhom, ds: [] as TicketEo[], nhomCua: new Map<string, NhomEo>() };
     g.ds.push(t);
-    nhomMap.set(nhom.ten, g);
+    g.nhomCua.set(t.id, nhom);
+    // Nguoi duyet: nhom dau tien trong PO co cai rieng (cung loai hinh thuong cung nguoi duyet).
+    if (!g.nhom.nguoi_duyet && nhom.nguoi_duyet) g.nhom = nhom;
+    nhomMap.set(khoa, g);
   }
 
-  for (const { nhom, ds } of nhomMap.values()) {
-    const nguoiDuyet = nhom.nguoi_duyet || cfg.nguoi_duyet;
+  for (const { loaiHinh, nhom: nhomDau, ds, nhomCua } of nhomMap.values()) {
+    const nguoiDuyet = nhomDau.nguoi_duyet || cfg.nguoi_duyet;
+    // Nhan PO (ghi eo_po_gui.nhom, log ticket, ket qua): loai hinh; khong co loai hinh thi ten nhom.
+    const nhom = { ...nhomDau, ten: loaiHinh || nhomDau.ten };
     if (!nguoiDuyet) {
       for (const t of ds) { kq.ket_qua[t.id] = "CHUA_CAU_HINH_NGUOI_DUYET"; kq.thong_diep[t.id] = moTaLoi({ error: "NGUOI_DUYET_REQUIRED" }); }
       continue;
     }
     const items = ds.map((t) => ({
       part_code: t.ma_lk, part_name: t.ten_lk, warehouse: khoTheoKhuVuc(cfg, t.kv)!, so_luong: t.so_luong,
-      ...(nhom.supplier ? { supplier: nhom.supplier } : {}), reason: "Phát sinh",
+      ...(nhomCua.get(t.id)?.supplier ? { supplier: nhomCua.get(t.id)!.supplier } : {}), reason: "Phát sinh",
       crm_id: t.case_id || t.id, order_id: t.order_id,
       ghi_chu: [t.id, t.nguon_id ? `Đơn BH ${t.nguon_id}` : null, t.ten_ktv ? `KTV ${t.ten_ktv}` : t.nguoi_tao_don, t.kv].filter(Boolean).join(" · "),
     }));
-    // PO Nhap dang gom cua (nguoi x nhom)
+    // PO Nhap dang gom cua (nguoi x loai hinh) - ke ca PO tao truoc v1.630 (gom theo nhom, cot loai_hinh van co).
     const nhap = await db.prepare(
-      "SELECT eo_code FROM eo_po_gui WHERE nguoi = ? AND nhom = ? AND trang_thai = 'OK' AND po_dong = 0 AND eo_code IS NOT NULL ORDER BY id DESC LIMIT 1",
-    ).bind(nguoi, nhom.ten).first<{ eo_code: string }>();
+      `SELECT eo_code FROM eo_po_gui WHERE nguoi = ? AND ${loaiHinh ? "loai_hinh = ?" : "nhom = ?"} AND trang_thai = 'OK' AND po_dong = 0 AND eo_code IS NOT NULL ORDER BY id DESC LIMIT 1`,
+    ).bind(nguoi, loaiHinh || nhom.ten).first<{ eo_code: string }>();
     let poDich: string | null = nhap?.eo_code ?? null;
     for (let lan = 0; lan < 2; lan++) {
       const now = nowVN();
@@ -231,7 +243,7 @@ export async function lenEoMuaHang(env: Env, nguoi: string, idsVao: string[]): P
         nguon: NGUON, ma_ngoai: maNgoai, trang_thai: "MOI_TAO", items,
         ...(poDich ? { po: poDich, chi_them_neu_nhap: true } : {
           nguoi_tao: nguoi, nguoi_duyet: nguoiDuyet, loai_hinh: nhom.loai_hinh || undefined, phong_ban: cfg.phong_ban || undefined,
-          tieu_de: `${maD}.${nhom.ten.toUpperCase()} - ĐƠN LK PHÁT SINH (${ngayDMY(now)})`,
+          tieu_de: `${maD} - ĐƠN LK PHÁT SINH (${ngayDMY(now)})`,
           noi_dung: "Đơn linh kiện phát sinh — ticket thiếu hàng Kho chuyển Mua hàng (tự tạo từ App Đặt linh kiện)",
         }),
       };

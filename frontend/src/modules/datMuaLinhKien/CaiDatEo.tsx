@@ -51,7 +51,7 @@ export function CaiDatEoTab() {
         </div>
         <div className="text-xs text-[var(--ink-500)] max-w-3xl">
           Mua hàng bấm <b>"Tạo luôn PO"</b> trên ticket "Chờ mua hàng" (nút <b>"Chỉ ghi nhận"</b> = tự đặt trên EO, nhập tay mã EO) → hệ thống tự tạo PO Nháp (hoặc gom vào PO Nháp đang mở của
-          cùng người + cùng nhóm) trên App EO Mua hàng, mỗi ticket 1 dòng (lý do "Phát sinh", ID CRM = mã case / mã ticket, ID đặt hàng = mã đơn DDH).
+          cùng người + cùng loại hình PO) trên App EO Mua hàng, mỗi ticket 1 dòng (lý do "Phát sinh", ID CRM = mã case / mã ticket, ID đặt hàng = mã đơn DDH).
           Mua hàng vào EO soát lại rồi bấm Gửi trình; PO ban hành thì ticket tự chuyển "Mua hàng đã đặt" kèm mã 3TDO.
         </div>
         <label className="flex items-center gap-2 text-sm">
@@ -79,9 +79,10 @@ export function CaiDatEoTab() {
       </div>
 
       <div className="border border-[var(--line)] rounded-xl bg-[var(--surface)] p-4">
-        <div className="font-semibold text-sm mb-1">Nhóm phân loại (mỗi nhóm = 1 PO Nháp riêng)</div>
+        <div className="font-semibold text-sm mb-1">Nhóm phân loại (các nhóm cùng loại hình PO gom chung 1 PO Nháp)</div>
         <div className="text-xs text-[var(--ink-500)] mb-3">
-          LK khớp nhóm theo <b>mã nhãn hàng</b> trước, rồi <b>nhóm LK</b> (khi LK chưa có nhãn hàng), không khớp thì vào nhóm <b>Mặc định</b>.
+          LK khớp nhóm theo <b>mã nhãn hàng</b> (danh mục chưa khai thì lấy đầu mã LK, vd A041-415 → A041) trước, rồi <b>nhóm LK</b>, không khớp thì vào nhóm <b>Mặc định</b>.
+          Nhóm quyết định NCC của từng dòng + loại hình PO; mọi ticket cùng người bấm + cùng loại hình PO vào chung 1 PO Nháp (NCC khác nhau vẫn chung PO).
           NCC và loại hình phải đúng danh mục App EO. Người duyệt để trống = dùng người duyệt mặc định.
         </div>
         <datalist id="eo-loai-hinh">{LOAI_HINH_GOI_Y.map((x) => <option key={x} value={x} />)}</datalist>

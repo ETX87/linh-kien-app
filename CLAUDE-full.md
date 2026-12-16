@@ -2247,3 +2247,8 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   (lọc / đếm danh sách gộp, `__VIEC__` dùng `THB_TT_GOP_SQL`); route `/api/thieu-hang-bh` `can_xu_ly` + `notifications` bỏ THB có `eo_len`. Cron `dongBoNgayEo`: THB có `eo_len`
   → dòng EO ISSUED (ưu tiên `eo_code = eo_len`) → `thbGhiBuoc(Cho mua hang → Mua hang da dat, ma_eo_mua = 3TDO, nguoi = eo_len_nguoi)`; PO hủy hết → xoá eo_len / ma_eo_mua + log.
   FE `ThieuHangBh.tsx`: nút "Tạo luôn PO" (`__LEN_EO__`, `useLenEoMutation`) + "Chỉ ghi nhận" (= Mua hang da dat), badge "Đã lên EO nháp MH-…".
+- **v1.630 (16/12/2026)** — "khi tạo đơn PO, nếu đủ điều kiện thì ghép tất cả các đơn đặt PO tự động (nháp) vào cùng 1 PO thay vì tách mỗi đơn đặt 1 PO". Dữ liệu thật:
+  TLK-002076 (A041-266, nhãn A041 → MISHIO) và TLK-002077 (A041-415, CHƯA khai `nhan_hang` → nhóm KHÁC) cùng PO.D102.Khác nhưng ra 2 PO (MH-000127, MH-000128 — Mua hàng
+  phải huỷ 128, thêm tay vào 127). Sửa `lenEoMuaHang`: khoá gom = `loai_hinh` của nhóm (không có loại hình thì tên nhóm); NCC theo nhóm của TỪNG dòng (`nhomCua`);
+  người duyệt = nhóm đầu tiên trong PO có cài riêng || mặc định; tìm PO Nháp đang gom theo `eo_po_gui.loai_hinh` (dùng được cả dòng gửi trước v1.630); tiêu đề bỏ tên nhóm.
+  `chonNhom(..., maLk)` + `nhanHangTuMaLk`: thiếu `nhan_hang` thì lấy tiền tố mã LK `^[A-Z]{1,3}\d{2,4}-`.
