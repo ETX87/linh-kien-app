@@ -1446,3 +1446,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   `linhkien__MUAHANG_TAO_PO_KEY`, `muahang__TAO_PO_KEY_LINHKIEN` (dùng chung linhkien_muahang), `muahang__TAO_PO_API_KEY`; đối chiếu mã băm: khớp khoá đang chạy. Không đổi Cloudflare.
 - Kiểm thử (local, 2 Worker nối nhau): 2 THB → gom vào PO Nháp đang mở, kho theo miền, ID CRM = case / mã THB; THB giữ "Chờ mua hàng" + eo_len, không còn trong "cần xử lý";
   bấm lại bị chặn; cron PO ban hành → THB "Mua hàng đã đặt" + 3TDO (đúng người bấm); popup THB hiện đủ 2 nút. Typecheck backend + frontend.
+- Lên bản thật 16/12/2026: v1.629 (commit 2ef17b1, migration 0147 lên D1 thật, Worker f79583ce). Lúc phát hành chưa có THB nào ở "Chờ mua hàng" (1 Chờ Kho, 15 Kho đã tiếp nhận).
