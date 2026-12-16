@@ -1465,3 +1465,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   (A041-415 → A041 → Mishio). Tiêu đề PO mới "PO.Dxxx - ĐƠN LK PHÁT SINH (dd.mm.yyyy)". Câu mô tả ở Cài đặt › Kết nối EO Mua hàng sửa theo.
 - Kiểm thử (local, 2 Worker nối nhau): 4 ticket (Karofi D101; A041-266 có nhãn; A041-415 chưa nhãn; DEMO hãng khác — cả 3 D102) → 2 PO: D101 tạo mới,
   3 ticket D102 gom chung PO Nháp đang mở (NCC từng dòng: Mishio, Mishio, trống). Typecheck backend + frontend.
+- Lên bản thật 16/12/2026: v1.630 (commit b206038, không migration, Worker 67dfe4c9).
