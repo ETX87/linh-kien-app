@@ -1433,3 +1433,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Yêu cầu (nguyên văn): "tách cho thao tác mua hàng 2 lựa chọn (2 nút bấm): chỉ ghi nhận hoặc tạo luôn PO". Chốt (hỏi lại): "Chỉ ghi nhận" = nút "Đã đặt hàng" cũ (nhập tay mã EO).
 - Đã làm: ticket "Chờ mua hàng" hiện 2 nút cạnh nhau — **Tạo luôn PO** (nút chính, tự tạo / gom PO Nháp trên App EO, có chọn hàng loạt) và **Chỉ ghi nhận** (mở form nhập mã EO
   + ngày dự kiến, có dòng giải thích "hệ thống KHÔNG tạo PO trên App EO"). Đổi nhãn ở danh sách, tấm chi tiết, màn Luồng & logic, Cài đặt; dịch EN / ID. Không đổi backend.
+- Lên bản thật 16/12/2026: v1.628 (commit 0813cc0, không migration, Worker a4a7bc73).
