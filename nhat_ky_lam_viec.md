@@ -1500,3 +1500,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: `ThieuLkTab.tsx` — Drawer tải trước danh sách mã tương đương + tồn khu vực đơn (hàm chung `taiLkThayThe`, cùng query key với form); chỉ hiện nút khi có ít nhất
   1 mã đủ SL đơn. Không đủ → không có nút, ticket ở lại danh sách chờ LK, Kho dùng các bước thường (Tiếp nhận / Chuyển Mua hàng / Hàng đã về).
 - Kiểm thử: typecheck frontend.
+- Lên bản thật 16/12/2026: v1.633 (commit 8937e5e, không migration, Worker 0cce5c93); production phục vụ JS có "1.633".
