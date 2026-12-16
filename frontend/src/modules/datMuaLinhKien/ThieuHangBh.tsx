@@ -21,6 +21,7 @@ export const THB_TRANG_THAI: Record<string, { label: string; tone: Tone }> = {
   "Cho kho xu ly": { label: dichSau("Chờ Kho xử lý"), tone: "warning" },
   "Kho da tiep nhan": { label: dichSau("Kho đã tiếp nhận — chờ hàng về"), tone: "info" },
   "Cho mua hang": { label: dichSau("Chờ Mua hàng"), tone: "warning" },
+  "Mua hang da len EO": { label: dichSau("Mua hàng đã lên EO"), tone: "info" }, // 16/12/2026: chỉ xuất hiện ở nhật ký (ticket vẫn "Chờ Mua hàng")
   "Mua hang da dat": { label: dichSau("Mua hàng đã đặt"), tone: "info" },
   "Kho xac nhan hang da ve": { label: dichSau("Hàng đã về"), tone: "success" },
   "Kho tu choi": { label: dichSau("Kho từ chối"), tone: "danger" },

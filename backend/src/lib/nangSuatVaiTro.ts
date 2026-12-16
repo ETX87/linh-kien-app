@@ -47,6 +47,7 @@ export interface NangSuatPayload {
 type NguonLog = keyof typeof TRANG_THAI_THAT;
 const FK: Record<NguonLog, string> = {
   dat_don_hang_log: "dat_don_hang_id", tra_hang_log: "dat_don_hang_id", thieu_lk_log: "thieu_lk_id", phieu_xuat_kho_log: "phieu_xuat_kho_id",
+  thieu_hang_bh_log: "thieu_hang_bh_id", // 16/12/2026: nguồn phụ SLA THB — báo cáo năng suất chỉ đọc nguồn chính của bước (chưa tính THB)
 };
 
 /** Khoang roi buoc trong [tu, den) cua 1 nguon log (doc toan bo log < den cua cac thuc the co log trong thang). */

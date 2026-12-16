@@ -38,7 +38,11 @@ export const VI_PHAM_COT_SQL = `
   v.trang_thai, v.han_giai_trinh, v.ly_do, v.phan_loai_loi, v.bang_chung AS bang_chung_json, v.giai_trinh, v.nguoi_giai_trinh, ${tenNguoiNullSql("v.nguoi_giai_trinh")} AS nguoi_giai_trinh_ten,
   (SELECT u.ma_nhan_su FROM users u WHERE u.email = v.nguoi_giai_trinh) AS nguoi_giai_trinh_ma_nhan_su,
   v.giai_trinh_luc, v.giai_trinh_tu_dong, v.nhac_luc, v.gan_the_luc, v.tao_luc, v.cap_nhat_luc,
-  d.ma_yeu_cau_su_co, d.ma_lada, d.ma_lk, d.ten_lk_snapshot AS ten_lk, d.loai_de_xuat,
+  -- 16/12/2026: vi phạm ticket THB (không có đơn gốc) lấy mã LK / tên / case từ thieu_hang_bh
+  COALESCE(d.ma_yeu_cau_su_co, CASE WHEN v.doi_tuong_id LIKE 'THB-%' THEN (SELECT b.case_id FROM thieu_hang_bh b WHERE b.id = v.doi_tuong_id) END) AS ma_yeu_cau_su_co,
+  d.ma_lada,
+  COALESCE(d.ma_lk, CASE WHEN v.doi_tuong_id LIKE 'THB-%' THEN (SELECT b.ma_lk FROM thieu_hang_bh b WHERE b.id = v.doi_tuong_id) END) AS ma_lk,
+  COALESCE(d.ten_lk_snapshot, CASE WHEN v.doi_tuong_id LIKE 'THB-%' THEN (SELECT b.ten_lk FROM thieu_hang_bh b WHERE b.id = v.doi_tuong_id) END) AS ten_lk, d.loai_de_xuat,
   CASE WHEN v.doi_tuong = 'phieu' THEN (SELECT json_group_array(pd.dat_don_hang_id) FROM phieu_xuat_kho_dong pd WHERE pd.phieu_xuat_kho_id = v.phieu_xuat_kho_id) END AS don_ids_json`;
 export const VI_PHAM_FROM_SQL = "FROM vi_pham v LEFT JOIN dat_don_hang d ON d.id = v.dat_don_hang_id";
 

@@ -1466,3 +1466,15 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử (local, 2 Worker nối nhau): 4 ticket (Karofi D101; A041-266 có nhãn; A041-415 chưa nhãn; DEMO hãng khác — cả 3 D102) → 2 PO: D101 tạo mới,
   3 ticket D102 gom chung PO Nháp đang mở (NCC từng dòng: Mishio, Mishio, trống). Typecheck backend + frontend.
 - Lên bản thật 16/12/2026: v1.630 (commit b206038, không migration, Worker 67dfe4c9).
+
+## 16/12/2026 — (chưa phát hành) SLA cho ticket thiếu hàng bảo hành (THB)
+
+- Yêu cầu (nguyên văn): "Thêm SLA cho THB bên app Đặt LK" → chốt "Dùng chung bước TLK", "Dừng khi lên EO".
+- Đã làm: `lib/viPham.ts` thêm nguồn log `thieu_hang_bh_log` làm nguồn phụ của `kho_thieu` ("Cho kho xu ly") và `mua_hang_dat` ("Cho mua hang") — cùng cấu hình
+  `sla_buoc`, không migration. "Tạo luôn PO" ghi nhật ký THB "Mua hang da len EO" (trước ghi "Cho mua hang"; ticket vẫn "Cho mua hang") → dừng đồng hồ Mua hàng;
+  `dongBoNgayEo` ghi dòng ngày dự kiến THB với trạng thái nhật ký gần nhất (không mở lại đồng hồ). Màn Quá hạn & vi phạm: ca THB hiện mã LK / tên / case từ
+  `thieu_hang_bh`, bấm mã mở chi tiết THB; nhật ký THB có nhãn "Mua hàng đã lên EO". khovan tự tính THB vào "Tồn quá hạn" qua API `vi-pham/dang-mo` sẵn có.
+- Lần quét đầu sau khi lên bản: THB đang ở "Chờ Kho xử lý" / "Chờ Mua hàng" quá hạn được ghi ca ngay (khoảng đã đóng trước đó không quét ngược).
+- Kiểm thử: chạy `tachKhoang` + `tinhHan` thật trên chuỗi nhật ký THB mẫu (Kho 1h → đúng hạn; Mua hàng T2 10:00 → lên EO T4 15:00 = quá hạn 16 giờ làm việc;
+  dòng ngày dự kiến không mở lại); SQL nguồn mới / cột THB / dòng nhật ký ngày dự kiến chạy trên D1 local; typecheck backend + frontend.
+

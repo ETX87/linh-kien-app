@@ -156,7 +156,10 @@ export async function dongBoNgayEo(env: Env, chayThu = false) {
     if (t.loai === "THB") {
       ghi.push(db.prepare("UPDATE thieu_hang_bh SET ngay_du_kien = ?, ma_eo_mua = ?, ngay_cap_nhat = ? WHERE id = ?").bind(moi, maEoMoi, now, t.id));
       ghi.push(db.prepare(
-        "INSERT INTO thieu_hang_bh_log (thieu_hang_bh_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) SELECT id, trang_thai, ?, ?, ? FROM thieu_hang_bh WHERE id = ?",
+        // 16/12/2026: dòng nhật ký chỉ ghi ngày → giữ trạng thái NHẬT KÝ gần nhất (vd "Mua hang da len EO") để không mở lại đồng hồ SLA Mua hàng.
+        `INSERT INTO thieu_hang_bh_log (thieu_hang_bh_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu)
+         SELECT b.id, COALESCE((SELECT l.trang_thai FROM thieu_hang_bh_log l WHERE l.thieu_hang_bh_id = b.id ORDER BY l.id DESC LIMIT 1), b.trang_thai), ?, ?, ?
+           FROM thieu_hang_bh b WHERE b.id = ?`,
       ).bind(NGUOI_HE_THONG, now, `Dự kiến có hàng: ${moi} | Mã EO: ${po ?? ""} (tự động theo EO Mua hàng${t.ngay ? `, trước: ${t.ngay.slice(0, 10)}` : ""})`, t.id));
       thbDoi.push(t.id);
     } else {

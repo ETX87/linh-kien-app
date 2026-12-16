@@ -182,6 +182,11 @@ tiêu hao bên app Bảo hành → tự tạo đơn TRỪ CÔNG NỢ - SỬA CH�
 
 13 bước có SLA (bảng `sla_buoc`, thêm "GS xác nhận máy từ kho" 15/12/2026 — mục 10c, Admin sửa ở menu "Quá hạn & vi phạm" › Cấu hình SLA): TBP xác nhận, GS duyệt vượt trần, Duyệt đơn
 (TN), Kho tiếp nhận thiếu hàng, Mua hàng đặt hàng, Kế toán xác nhận chuyển tiền, Kế toán chốt phiếu, Kho xuất hàng, 4 bước trả hàng.
+**Ticket thiếu hàng bảo hành (THB) dùng CHUNG 2 bước "Kho tiếp nhận thiếu hàng" / "Mua hàng đặt hàng" với TLK** (16/12/2026, chốt "Dùng chung bước TLK"):
+cùng số giờ / bật tắt, nguồn phụ `thieu_hang_bh_log` (`BUOC_VI_PHAM[].nguonPhu`); ca vi phạm `doi_tuong_id` = THB-…, không có đơn gốc (mã LK / tên / case lấy từ
+`thieu_hang_bh`, bấm mã mở chi tiết THB). Đồng hồ Mua hàng dừng khi "Tạo luôn PO" (nhật ký THB ghi "Mua hang da len EO", ticket VẪN "Cho mua hang" —
+app Đổi trả / khovan đọc cột trạng thái, không đọc nhật ký); dòng nhật ký chỉ ghi ngày dự kiến giữ trạng thái nhật ký gần nhất; PO huỷ → nhật ký "Cho mua hang"
+= Mua hàng bắt đầu lại đồng hồ. Báo cáo năng suất vai trò chưa tính THB.
 **Mọi hạn SLA tính theo GIỜ LÀM VIỆC** (`lib/gioLamViec.ts`, từ v1.527): T2–T6 08:00–12:00 + 13:00–17:00 (8h), T7 08:00–12:00 (4h),
 CN nghỉ, chưa trừ ngày lễ. Mặc định mỗi bước 8 giờ làm việc (Mua hàng đặt hàng 16), hạn giải trình 8; hạn "Lý do chậm" của TN và hạn từng
 giai đoạn trả hàng cố định 8 giờ làm việc (`GIO_SLA_LY_DO_CHAM`). Hạn = lúc vào bước + số giờ làm việc (vào ngoài giờ thì đếm từ đầu ca kế

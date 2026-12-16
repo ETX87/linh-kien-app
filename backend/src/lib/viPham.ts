@@ -27,7 +27,7 @@ import { sendPushToUser } from "./webPush";
 import { traHangTuHuySql, TRA_HANG_TU_HUY_NGAY } from "./hanLyDoCham";
 
 export type BoPhan = "tbp" | "gs" | "tn" | "kho" | "mua_hang" | "ke_toan" | "qc";
-type Nguon = "dat_don_hang_log" | "tra_hang_log" | "thieu_lk_log" | "phieu_xuat_kho_log" | "khoan_chuyen_tien" | "gs_xac_nhan_may";
+type Nguon = "dat_don_hang_log" | "tra_hang_log" | "thieu_lk_log" | "thieu_hang_bh_log" | "phieu_xuat_kho_log" | "khoan_chuyen_tien" | "gs_xac_nhan_may";
 
 export interface BuocViPham {
   ma: string;
@@ -35,6 +35,8 @@ export interface BuocViPham {
   /** null = theo loai cua phieu (phieu tra hang -> tra_hang). */
   loai: "dat_hang" | "tra_hang" | null;
   nguon: Nguon;
+  /** 16/12/2026: nguồn log phụ dùng CHUNG mã bước + cấu hình SLA (THB dùng chung kho_thieu / mua_hang_dat với TLK — chủ hệ thống chốt "Dùng chung bước TLK"). */
+  nguonPhu?: Nguon[];
   trangThai: string;
   boPhan: BoPhan;
   doiTuong: "don" | "ticket" | "phieu";
@@ -45,8 +47,8 @@ export const BUOC_VI_PHAM: BuocViPham[] = [
   { ma: "tbp_xac_nhan", ten: "TBP xác nhận LK đặc thù", loai: "dat_hang", nguon: "dat_don_hang_log", trangThai: "Cho TBP xac nhan", boPhan: "tbp", doiTuong: "don" },
   { ma: "gs_duyet", ten: "GS duyệt đơn vượt trần", loai: "dat_hang", nguon: "dat_don_hang_log", trangThai: "Cho GS duyet", boPhan: "gs", doiTuong: "don" },
   { ma: "tn_duyet", ten: "Duyệt đơn (Kế toán thay TN)", loai: "dat_hang", nguon: "dat_don_hang_log", trangThai: "Cho TN duyet", boPhan: "tn", doiTuong: "don" },
-  { ma: "kho_thieu", ten: "Kho tiếp nhận thiếu hàng", loai: "dat_hang", nguon: "thieu_lk_log", trangThai: "Cho kho xu ly", boPhan: "kho", doiTuong: "ticket" },
-  { ma: "mua_hang_dat", ten: "Mua hàng đặt hàng", loai: "dat_hang", nguon: "thieu_lk_log", trangThai: "Cho mua hang", boPhan: "mua_hang", doiTuong: "ticket" },
+  { ma: "kho_thieu", ten: "Kho tiếp nhận thiếu hàng", loai: "dat_hang", nguon: "thieu_lk_log", nguonPhu: ["thieu_hang_bh_log"], trangThai: "Cho kho xu ly", boPhan: "kho", doiTuong: "ticket" },
+  { ma: "mua_hang_dat", ten: "Mua hàng đặt hàng", loai: "dat_hang", nguon: "thieu_lk_log", nguonPhu: ["thieu_hang_bh_log"], trangThai: "Cho mua hang", boPhan: "mua_hang", doiTuong: "ticket" },
   { ma: "kt_duyet_tien", ten: "Kế toán xác nhận chuyển tiền", loai: null, nguon: "khoan_chuyen_tien", trangThai: "KTV da chuyen", boPhan: "ke_toan", doiTuong: "phieu" },
   { ma: "kt_chot_phieu", ten: "Kế toán chốt phiếu xuất", loai: null, nguon: "phieu_xuat_kho_log", trangThai: "Cho ke toan", boPhan: "ke_toan", doiTuong: "phieu" },
   { ma: "kho_xuat", ten: "Kho xuất hàng", loai: null, nguon: "phieu_xuat_kho_log", trangThai: "Da chot xong don xuat", boPhan: "kho", doiTuong: "phieu" },
@@ -81,6 +83,8 @@ export const TRANG_THAI_THAT: Record<Exclude<Nguon, "khoan_chuyen_tien" | "gs_xa
   dat_don_hang_log: new Set(["Cho Tram duyet", "Cho TN duyet", "Cho TBP xac nhan", "TN da duyet", "TN tu choi", "Cho hang", "Da huy", "Cho GS duyet", "Cho thanh toan"]),
   tra_hang_log: new Set(["Cho ke toan duyet mem", "Cho kho xac nhan", "Cho QC xac nhan", "Cho TN duyet tong", "TN da duyet", "Tu choi", "Da huy"]),
   thieu_lk_log: new Set(["Cho kho xu ly", "Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da len EO", "Mua hang da dat", "Mua hang tu choi", "Kho xac nhan hang da ve", "Kho tu choi sai TT", "Da huy bo", "Da ket thuc"]),
+  // 16/12/2026: THB (thiếu hàng bảo hành). "Mua hang da len EO" = dòng nhật ký lúc Mua hàng "Tạo luôn PO" (ticket vẫn "Cho mua hang") → dừng đồng hồ Mua hàng như TLK.
+  thieu_hang_bh_log: new Set(["Cho kho xu ly", "Kho da tiep nhan", "Cho mua hang", "Mua hang da len EO", "Mua hang da dat", "Kho xac nhan hang da ve", "Kho tu choi", "Mua hang tu choi", "Da huy"]),
   phieu_xuat_kho_log: new Set(["Dang tao phieu", "Cho ke toan", "Da chot xong don xuat", "Dang gui KTV", "KTV da nhan", "Ke toan huy", "Hang tru kho", "Kho da ket thuc", "Kho da nhan hang tra"]),
 };
 
@@ -193,6 +197,14 @@ const NGUON_LOG = {
     thucThe: `SELECT t.id, t.dat_don_hang_id, NULL AS phieu_xuat_kho_id, COALESCE(d.khu_vuc_chon, d.khu_vuc_ma) AS khu_vuc_ma,
                 d.nguoi_nhan_hang, d.loai_don, t.ngay_tao, d.email_gs, (SELECT lk.nhom_lk FROM linh_kien lk WHERE lk.ma_linh_kien = d.ma_lk) AS nhom_lk
               FROM thieu_lk t JOIN dat_don_hang d ON d.id = t.dat_don_hang_id WHERE t.id IN (SELECT value FROM json_each(?))`,
+  },
+  // 16/12/2026: THB không có đơn gốc / khu vực (chỉ miền) → phụ trách Kho / Mua hàng theo nhóm LK như TLK không khu vực.
+  thieu_hang_bh_log: {
+    fk: "thieu_hang_bh_id",
+    dangO: "SELECT id FROM thieu_hang_bh WHERE trang_thai IN (SELECT value FROM json_each(?))",
+    thucThe: `SELECT b.id, NULL AS dat_don_hang_id, NULL AS phieu_xuat_kho_id, NULL AS khu_vuc_ma, NULL AS nguoi_nhan_hang, NULL AS loai_don,
+                b.ngay_tao, NULL AS email_gs, (SELECT lk.nhom_lk FROM linh_kien lk WHERE lk.ma_linh_kien = b.ma_lk) AS nhom_lk
+              FROM thieu_hang_bh b WHERE b.id IN (SELECT value FROM json_each(?))`,
   },
   phieu_xuat_kho_log: {
     fk: "phieu_xuat_kho_id",
@@ -619,8 +631,8 @@ export async function quetViPham(env: Env): Promise<KetQuaQuet> {
   const ungVien: UngVien[] = [];
   const lenhPhu: D1PreparedStatement[] = [];
 
-  for (const nguon of ["dat_don_hang_log", "tra_hang_log", "thieu_lk_log", "phieu_xuat_kho_log"] as const) {
-    const buocs = dangBat.filter((b) => b.nguon === nguon);
+  for (const nguon of ["dat_don_hang_log", "tra_hang_log", "thieu_lk_log", "thieu_hang_bh_log", "phieu_xuat_kho_log"] as const) {
+    const buocs = dangBat.filter((b) => b.nguon === nguon || b.nguonPhu?.includes(nguon));
     if (buocs.length === 0) continue;
     const kq = await quetNguonLog(db, nguon, buocs, cfg, now);
     ungVien.push(...kq.ungVien);

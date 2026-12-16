@@ -10,6 +10,7 @@ import { t } from "../../i18n";
 const PxkDetailModal = lazy(() => import("./PhieuXuatKhoTab").then((m) => ({ default: m.PxkDetailModal })));
 const DonHangDetailModal = lazy(() => import("./DonCuaToiTab").then((m) => ({ default: m.DonHangDetailModal })));
 const ThieuLkDetailModal = lazy(() => import("./ThieuLkTab").then((m) => ({ default: m.ThieuLkDetailModal })));
+const XemThieuHangBh = lazy(() => import("./ThieuHangBh").then((m) => ({ default: m.XemThieuHangBh })));
 
 const CLS = "code-link font-semibold underline underline-offset-2 hover:opacity-80";
 
@@ -89,7 +90,13 @@ export function MaTicketLink({ id, nhan, className }: { id: string; nhan?: React
       <button type="button" className={className ?? CLS} title={t("Mở chi tiết ticket thiếu hàng")} onClick={(e) => { e.stopPropagation(); setMo(true); }}>
         {nhan ?? id}
       </button>
-      {mo && u && (
+      {/* 16/12/2026: ticket thiếu hàng bảo hành (THB-…) — vi phạm SLA THB dùng chung bước kho_thieu / mua_hang_dat với TLK */}
+      {mo && u && id.toUpperCase().startsWith("THB-") && (
+        <Suspense fallback={null}>
+          <XemThieuHangBh id={id} onClose={() => setMo(false)} addToast={addToast} />
+        </Suspense>
+      )}
+      {mo && u && !id.toUpperCase().startsWith("THB-") && (
         <Suspense fallback={null}>
           <ThieuLkDetailModal
             id={id}

@@ -112,7 +112,9 @@ async function ghiTicketDaLen(env: Env, ds: TicketEo[], eoCode: string, nhom: st
         "UPDATE thieu_hang_bh SET eo_len = ?, eo_len_nguoi = ?, ma_eo_mua = ?, ngay_cap_nhat = ? WHERE id = ? AND trang_thai = 'Cho mua hang' AND eo_len IS NULL",
       ).bind(eoCode, nguoi, eoCode, now, t.id).run();
       if ((upd.meta?.changes ?? 0) === 0) { doi.push(t.id); continue; }
-      await db.prepare("INSERT INTO thieu_hang_bh_log (thieu_hang_bh_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, 'Cho mua hang', ?, ?, ?)")
+      // 16/12/2026 (SLA THB, chốt "Dừng khi lên EO"): nhật ký ghi "Mua hang da len EO" (ticket VẪN "Cho mua hang" — app Đổi trả / khovan đọc
+      // cột trang_thai, không đọc nhật ký) để bộ quét vi phạm dừng đồng hồ bước Mua hàng như TLK.
+      await db.prepare("INSERT INTO thieu_hang_bh_log (thieu_hang_bh_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, 'Mua hang da len EO', ?, ?, ?)")
         .bind(t.id, nguoi, now, `Tạo luôn PO: EO nháp ${eoCode} · nhóm ${nhom} — Mua hàng soát và gửi trình trên App EO Mua hàng`).run();
       ok.push(t.id);
       continue;
