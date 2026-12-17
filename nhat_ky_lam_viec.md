@@ -1501,3 +1501,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   1 mã đủ SL đơn. Không đủ → không có nút, ticket ở lại danh sách chờ LK, Kho dùng các bước thường (Tiếp nhận / Chuyển Mua hàng / Hàng đã về).
 - Kiểm thử: typecheck frontend.
 - Lên bản thật 16/12/2026: v1.633 (commit 8937e5e, không migration, Worker 0cce5c93); production phục vụ JS có "1.633".
+
+## 17/12/2026 — v1.634: Cho đổi LK tương đương kể cả khi mã tương đương hết hàng (chỉ đổi mã, vẫn chờ hàng)
+
+- Yêu cầu (nguyên văn): "cho phép đổi kể cả lk tương đương đó hết hàng => nghĩa là hết hàng vẫn phải hiện ra cho kho đổi. (vì hết hàng thì người ta mới đi đặt)
+  => nếu đang hết hàng thì ko đẩy sang kế toán" (TLK-002127: 2011020002 → 2011020466 tồn 0). Thay luật v1.633 (ẩn nút khi không mã nào đủ tồn).
+- Đã làm: backend `applyThieuLkLog` — mã mới chưa đủ tồn: chỉ đổi mã / tên / giá đơn gốc + ghi lịch sử ticket cùng trạng thái hiện tại, không ghi hàng về, đơn vẫn
+  "Cho hang" (không tự duyệt, không vào phiếu, không sang Kế toán); báo người tạo đơn; chặn khi Mua hàng đã đặt / lên PO mã cũ. Mã đủ tồn giữ như cũ.
+  FE `ThieuLkTab.tsx`: nút "Đổi LK tương đương" hiện khi mã có mã tương đương; form cho chọn cả mã hết hàng, báo trước "đủ hàng → vào phiếu" / "chưa đủ → tiếp tục chờ hàng".
+  Thêm bản dịch en / id.
+- Kiểm thử: typecheck backend + frontend; kiểm dịch không còn câu mới thiếu; 2 lệnh chặn ghi chồng theo trạng thái ticket chạy trên D1 local (đúng trạng thái → qua,
+  sai trạng thái → lỗi CHECK → rollback). Chưa bấm thử trên giao diện (cần phiên Kho).

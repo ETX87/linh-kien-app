@@ -283,8 +283,8 @@ function ThieuLkActionForm({
       {isDoiMa && (
         <div className="space-y-1.5">
           <div className="text-[11px] text-[var(--color-text-secondary)]">
-            {t("Đơn gốc đang đặt {ma}. Chọn linh kiện tương đương (cùng nhóm thay thế) Kho đang có — đơn đổi sang mã mới (giá theo mã mới), ticket ghi hàng đã về, đơn tự duyệt và vào phiếu xuất kho.", { ma: maLkHienTai ?? "" })}
-            {" "}{t("Chỉ chọn được mã còn đủ tồn kho công ty khu vực {kv} (đã trừ các đơn khác đang giữ).", { kv: khuVucDon ?? "—" })}
+            {t("Đơn gốc đang đặt {ma}. Chọn linh kiện tương đương (cùng nhóm thay thế) — đơn đổi sang mã mới (giá theo mã mới).", { ma: maLkHienTai ?? "" })}
+            {" "}{t("Mã còn đủ tồn kho công ty khu vực {kv} (đã trừ các đơn khác đang giữ): ticket ghi hàng đã về, đơn tự duyệt và vào phiếu xuất kho. Mã hết hàng: chỉ đổi mã, ticket tiếp tục chờ hàng (không sang Kế toán).", { kv: khuVucDon ?? "—" })}
           </div>
           {dangTaiTuongDuong ? (
             <div className="text-[12px] text-[var(--color-text-secondary)]">{t("Đang tải…")}</div>
@@ -297,10 +297,10 @@ function ThieuLkActionForm({
               {(tuongDuong?.rows ?? []).map((r) => (
                 <label
                   key={r.ma_linh_kien}
-                  title={duTon(r.ton) ? undefined : t("Không đủ tồn — không đổi được")}
-                  className={`flex min-h-10 items-center gap-2 rounded-[var(--radius-btn)] border px-2.5 py-1.5 ${!duTon(r.ton) ? "cursor-not-allowed border-[var(--color-border)] bg-[var(--color-subtle)] opacity-60" : maLkMoi === r.ma_linh_kien ? "cursor-pointer border-[var(--color-primary)] bg-[var(--color-primary-soft)]" : "cursor-pointer border-[var(--color-border)] bg-[var(--color-surface)]"}`}
+                  title={duTon(r.ton) ? undefined : t("Chưa đủ tồn — chỉ đổi mã, ticket tiếp tục chờ hàng")}
+                  className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-btn)] border px-2.5 py-1.5 ${maLkMoi === r.ma_linh_kien ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)]" : "border-[var(--color-border)] bg-[var(--color-surface)]"}`}
                 >
-                  <input type="radio" name="ma-lk-tuong-duong" disabled={!duTon(r.ton)} checked={maLkMoi === r.ma_linh_kien} onChange={() => setMaLkMoi?.(r.ma_linh_kien)} />
+                  <input type="radio" name="ma-lk-tuong-duong" checked={maLkMoi === r.ma_linh_kien} onChange={() => setMaLkMoi?.(r.ma_linh_kien)} />
                   <span className="shrink-0 font-mono text-[12px] font-semibold text-[var(--color-text)]">{r.ma_linh_kien}</span>
                   <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--color-text-body)]" title={r.ten_linh_kien}>{r.ten_linh_kien}</span>
                   {r.gia_ban != null && <span className="shrink-0 text-[12px] tabular-nums text-[var(--color-text-secondary)]">{r.gia_ban.toLocaleString("vi-VN")}đ</span>}
@@ -311,6 +311,15 @@ function ThieuLkActionForm({
               ))}
             </div>
           )}
+          {(() => {
+            const chon = (tuongDuong?.rows ?? []).find((r) => r.ma_linh_kien === maLkMoi);
+            if (!chon) return null;
+            return duTon(chon.ton) ? (
+              <div className="text-[11px] text-[var(--color-success)]">{t("Mã {ma} đủ hàng — xác nhận sẽ ghi hàng đã về, đơn tự duyệt và vào phiếu xuất kho.", { ma: chon.ma_linh_kien })}</div>
+            ) : (
+              <div className="text-[11px] text-[var(--color-warning-strong)]">{t("Mã {ma} chưa đủ hàng — chỉ đổi mã trên đơn, ticket tiếp tục chờ hàng (Tiếp nhận / Chuyển Mua hàng như thường), không sang Kế toán.", { ma: chon.ma_linh_kien })}</div>
+            );
+          })()}
         </div>
       )}
       {isDatHang && (
@@ -1481,17 +1490,16 @@ export function ThieuLkDetailModal({
     : [];
   // "Đổi LK tương đương" (2026-10-20, "cho phép kho có quyền sửa lại linh kiện chờ hàng sang linh kiện tương đương rồi xác nhận đã có
   // hàng"): chi trong Drawer (khong them nut o danh sach - da chat), khi nguoi xem bam duoc "Đã có hàng" / "Hàng đã về".
-  // + chi hien khi CO IT NHAT 1 ma tuong duong du ton kho cong ty khu vuc don (sua 2026-12-16, v1.633 - TLK-002127: ma tuong duong
-  //   ton 0 van hien nut, Kho tuong doi duoc). Khong ma nao du ton -> an nut, ticket o lai danh sach cho LK (cho hang ve / chuyen Mua hang).
-  //   Backend van chan LK_TUONG_DUONG_KHONG_DU_TON (nguon chot) - day chi la an nut cho khoi nham.
+  // + chi hien khi ma co IT NHAT 1 ma tuong duong trong nhom thay the (v1.634). Ma tuong duong HET hang van doi duoc (chot 2026-12-17,
+  //   "hết hàng thì người ta mới đi đặt => nếu đang hết hàng thì ko đẩy sang kế toán"): backend chi doi ma, ticket giu nguyen cho hang.
+  //   (v1.633 tung an nut khi khong ma nao du ton - bo.)
   const buocCoHang = nexts.find((s) => s.trangThai === "Da co hang" || s.trangThai === "Kho xac nhan hang da ve")?.trangThai;
   const { data: tuongDuongDrawer } = useQuery({
     queryKey: ["lk-thay-the", tk?.ma_lk ?? "", tkDonGoc?.ddh_khu_vuc ?? ""],
     queryFn: () => taiLkThayThe(tk?.ma_lk ?? "", tkDonGoc?.ddh_khu_vuc),
     enabled: !!buocCoHang && !!tk?.ma_lk,
   });
-  const coMaTuongDuongDuTon = (tuongDuongDrawer?.rows ?? []).some((r) => r.ton != null && r.ton >= (tk?.so_luong_de_xuat ?? 1));
-  if (buocCoHang && tk?.ma_lk && coMaTuongDuongDuTon) nexts.splice(nexts.length - 1, 0, { trangThai: DOI_MA_TUONG_DUONG, canDo: true });
+  if (buocCoHang && tk?.ma_lk && (tuongDuongDrawer?.rows ?? []).length > 0) nexts.splice(nexts.length - 1, 0, { trangThai: DOI_MA_TUONG_DUONG, canDo: true });
 
   const navIndex = navRows?.findIndex((r) => r.id === id) ?? -1;
   const navPrevId = navRows && navIndex > 0 ? navRows[navIndex - 1]?.id : undefined;

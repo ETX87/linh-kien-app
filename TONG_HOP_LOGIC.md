@@ -117,7 +117,7 @@ Thành tiền × VAT / 100. Mẫu CN, hỗ trợ / Chuyển kho không đổi (t
 
 - **Đặt mua**: ticket theo đơn "Chờ hàng": Kho tiếp nhận / cập nhật dự kiến / chuyển Mua hàng / hàng đã về / từ chối (bắt buộc lý do);
   hàng về → đơn tự duyệt vào phiếu; từ chối / hủy → đơn tự hủy, tiền về quỹ. Tự xác nhận hàng về theo ưu tiên (khiếu nại > ngày cũ > VIP)
-  sau mỗi lần nhập tồn. Tách đơn khi về một phần; đổi sang LK tương đương (mã mới phải đủ tồn kho công ty khu vực của đơn — cùng công thức tự duyệt, đã trừ đơn khác đang giữ; không đủ thì chặn; không mã tương đương nào đủ tồn thì ẩn hẳn nút đổi, ticket giữ ở danh sách chờ LK; đổi mã thì BỎ giá chốt tay của mã cũ — giá tính lại theo mã mới).
+  sau mỗi lần nhập tồn. Tách đơn khi về một phần; đổi sang LK tương đương (mã mới đủ tồn kho công ty khu vực của đơn — cùng công thức tự duyệt, đã trừ đơn khác đang giữ — thì ghi hàng về, đơn tự duyệt, vào phiếu; mã mới chưa đủ tồn thì CHỈ đổi mã trên đơn, ticket giữ nguyên trạng thái chờ hàng, không sang Kế toán; Mua hàng đã đặt mã cũ thì không đổi sang mã chưa có hàng; đổi mã thì BỎ giá chốt tay của mã cũ — giá tính lại theo mã mới).
   Giá chốt tay luôn thắng giá theo loại chiết khấu; dòng đơn trong phiếu có nhãn "Giá chốt tay" khi đang áp.
   **Sửa tiền 1 dòng trong phiếu (v1.570)**: khi phiếu còn "Đang tạo phiếu" VÀ Kế toán CHƯA duyệt tiền — TN bấm số tiền mở "Sửa SL thực xuất / Đơn giá" như cũ;
   Kế toán bấm số tiền mở "Sửa tiền cần chuyển" (nhập tiền của dòng + lý do bắt buộc, hoặc "Về giá tự tính") → ghi giá chốt = tiền ÷ SL, phiếu và quỹ dư tự tính lại,

@@ -6263,6 +6263,7 @@ export async function applyThieuLkLog(
 ): Promise<{ error: string; status: 404 | 409 | 403 | 400; message?: string } | { ok: true }> {
   // 01/01/1900 (Mua hang tung dien khi chua ro ngay) = trong (v1.545).
   if (ngayDuKienCoHang !== undefined) ngayDuKienCoHang = chuanNgayDuKien(ngayDuKienCoHang);
+  const ghiChuNguoiDung = ghiChu?.trim() || ""; // ghi chu goc (truoc khi them tien to "Kho đã có hàng" / "TN thao tác thay Kho")
   // BUG THAT (cung dot ma-misa PXK) - phai qualify "thieu_lk.id", xem giai thich o openThieuLkForDonHang.
   const tlk = await c.env.DB.prepare(`SELECT nguoi_tao, dat_don_hang_id, ${latestThieuLkStatusExpr("thieu_lk.id")} as trang_thai FROM thieu_lk WHERE id = ?`)
     .bind(id)
@@ -6435,20 +6436,59 @@ export async function applyThieuLkLog(
       const kvDon = await c.env.DB.prepare("SELECT COALESCE(khu_vuc_chon, khu_vuc_ma) as kv FROM dat_don_hang WHERE id = ?")
         .bind(tlk.dat_don_hang_id).first<{ kv: string | null }>();
       const tonMoi = await computeTonKhoChot(c.env.DB, kvDon?.kv ?? null, maMoi);
-      if (tonMoi < donGoc.so_luong_de_xuat) {
-        return {
-          error: "LK_TUONG_DUONG_KHONG_DU_TON", status: 400,
-          message: `Mã ${maMoi} ở kho công ty khu vực ${kvDon?.kv ?? "—"} chỉ còn ${Math.max(tonMoi, 0)} (đơn cần ${donGoc.so_luong_de_xuat}, đã trừ các đơn khác đang giữ mã này) — không đổi được. Chọn mã khác còn hàng, hoặc giữ ticket chờ hàng về.`,
-        };
-      }
+      // Ma moi KHONG du ton (sua 2026-12-17, v1.634 - TLK-002127, "cho phép đổi kể cả lk tương đương đó hết hàng ... hết hàng thì người ta
+      // mới đi đặt => nếu đang hết hàng thì ko đẩy sang kế toán"): van DOI MA tren don goc nhung KHONG xac nhan hang ve - ticket GIU NGUYEN
+      // trang thai (ghi 1 dong log cung trang thai hien tai -> tachKhoang bo qua, dong ho SLA khong reset), don van "Cho hang", khong tu
+      // duyet, khong vao phieu / sang Ke toan. Kho / Mua hang tiep tuc xu ly ticket voi ma moi (Tiep nhan / Chuyen Mua hang / Hang da ve).
+      const chiDoiMa = tonMoi < donGoc.so_luong_de_xuat;
       doiMa = { cu: donGoc.ma_lk, moi: maMoi };
       // Gia chot nhap tay la gia cua MA CU -> bo khi doi ma (sua 2026-11-19, v1.528: DDH-007748 doi 2003030346 -> 2003030291 van giu
       // gia chot 425.000 = gia du phong ma cu, trong khi gia du phong ma moi 515.000 -> phieu thieu tien). Gia tinh lai theo ma moi.
       const boGiaChot = donGoc.gia_chot != null
         ? ` (bỏ giá chốt ${donGoc.gia_chot.toLocaleString("vi-VN")}đ của mã cũ — giá tính lại theo mã mới)`
         : "";
-      const nhanDoi = `Đổi sang LK tương đương ${donGoc.ma_lk} → ${maMoi}${boGiaChot}`;
+      const nhanDoi = `Đổi sang LK tương đương ${donGoc.ma_lk} → ${maMoi}${boGiaChot}`
+        + (chiDoiMa ? ` — mã mới kho công ty khu vực ${kvDon?.kv ?? "—"} còn ${Math.max(tonMoi, 0)}/${donGoc.so_luong_de_xuat}, ticket tiếp tục chờ hàng` : "");
       ghiChu = ghiChu?.trim() ? `${nhanDoi} — ${ghiChu.trim()}` : nhanDoi;
+      if (chiDoiMa) {
+        if (!tlk.trang_thai) return { error: "INVALID_TRANG_THAI", status: 400 };
+        // Mua hang da dat / da len PO cho MA CU -> khong doi sang ma moi cung dang het (PO lech ma). Ma moi du ton thi van doi + hang ve nhu cu.
+        if (tlk.trang_thai === "Mua hang da dat" || tlk.trang_thai === "Mua hang da len EO") {
+          return {
+            error: "LK_TUONG_DUONG_KHONG_DU_TON", status: 400,
+            message: `Mua hàng đã đặt mã ${donGoc.ma_lk} cho ticket này, mã ${maMoi} kho công ty khu vực ${kvDon?.kv ?? "—"} chỉ còn ${Math.max(tonMoi, 0)} (đơn cần ${donGoc.so_luong_de_xuat}) — không đổi sang mã chưa có hàng.`,
+          };
+        }
+        const ghiChuLog = `${tnThayKho ? "TN thao tác thay Kho — " : ""}${nhanDoi}${ghiChuNguoiDung ? ` — ${ghiChuNguoiDung}` : ""}`;
+        const lenh = [
+          c.env.DB.prepare("INSERT INTO quy_cas_guard (x) SELECT 1 WHERE (SELECT ma_lk || '|' || trang_thai_hien_tai FROM dat_don_hang WHERE id = ?) IS NOT ?")
+            .bind(tlk.dat_don_hang_id, `${donGoc.ma_lk}|Cho hang`),
+          c.env.DB.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, gia_chot = NULL, updated_at = ? WHERE id = ?")
+            .bind(maMoi, lk.ten_linh_kien, lk.gia_ban, now, tlk.dat_don_hang_id),
+          // CAS ticket: chi ghi khi trang thai ticket van la trang thai vua doc (khong ai xu ly chen giua).
+          c.env.DB.prepare(
+            `INSERT INTO quy_cas_guard (x) SELECT 1 WHERE (SELECT ${latestThieuLkStatusExpr("thieu_lk.id")} FROM thieu_lk WHERE id = ?) IS NOT ?`,
+          ).bind(id, tlk.trang_thai),
+          c.env.DB.prepare("INSERT INTO thieu_lk_log (thieu_lk_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)")
+            .bind(id, tlk.trang_thai, user.email, now, ghiChuLog),
+        ];
+        try {
+          await c.env.DB.batch(lenh);
+        } catch (e) {
+          if (String(e).includes("CHECK")) return { error: "STATE_CHANGED", status: 409 };
+          throw e;
+        }
+        // Gia ban doi -> tinh lai cac phieu dang tao cua KTV (bac chiet khau tong ngay).
+        await taiTinhPxkMoCuaKtv(c.env.DB, donGoc.nguoi_nhan_hang, user.email);
+        if (donGoc.nguoi_tao !== user.email) {
+          c.executionCtx.waitUntil(baoNguoiTaoDon(
+            c.env, c.env.DB, donGoc.nguoi_tao, "cho_hang",
+            `Kho đổi đơn chờ hàng sang LK tương đương ${doiMa.cu} → ${maMoi} "${lk.ten_linh_kien} (x${donGoc.so_luong_de_xuat})" — mã mới chưa có hàng, tiếp tục chờ hàng`,
+            tlk.dat_don_hang_id,
+          ));
+        }
+        return { ok: true };
+      }
       statements[viTriLogChinh] = c.env.DB.prepare("INSERT INTO thieu_lk_log (thieu_lk_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)")
         .bind(id, trangThai, user.email, now, ghiChu);
       statements.unshift(
