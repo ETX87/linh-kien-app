@@ -1512,3 +1512,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Thêm bản dịch en / id.
 - Kiểm thử: typecheck backend + frontend; kiểm dịch không còn câu mới thiếu; 2 lệnh chặn ghi chồng theo trạng thái ticket chạy trên D1 local (đúng trạng thái → qua,
   sai trạng thái → lỗi CHECK → rollback). Chưa bấm thử trên giao diện (cần phiên Kho).
+- Lên bản thật 17/12/2026: v1.634 (commit ef042ff, không migration, Worker 64fe122f); production phục vụ JS có "1.634".
