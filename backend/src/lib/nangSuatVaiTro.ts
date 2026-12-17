@@ -16,7 +16,7 @@ import {
 //  - Qua han: tra bang vi_pham (buoc + doi tuong + moc vao): Da giai trinh / Cho giai trinh / con lai (Ton CEO, hoac khong co dong ghi nhan)
 //    = "Quá hạn không giải trình".
 
-const TU_CHOI = new Set(["TN tu choi", "Tu choi", "Mua hang tu choi", "Kho tu choi sai TT", "Ke toan huy", "Ke toan tu choi bang chung"]);
+const TU_CHOI = new Set(["TN tu choi", "Tu choi", "Mua hang tu choi", "Kho tu choi sai TT", "Ke toan huy", "Ke toan tu choi bang chung", "GS tu choi"]);
 const HUY = new Set(["Da huy", "Da huy bo"]);
 
 export const VAI_TRO_NANG_SUAT: { ten: string; boPhan: BoPhan[] }[] = [
@@ -96,8 +96,10 @@ export async function tinhNangSuat(db: D1Database, thang: string): Promise<NangS
   const den = `${r.den} 00:00:00` < now ? `${r.den} 00:00:00` : now;
   const cfg = await docCauHinh(db);
 
-  const nguons = [...new Set(BUOC_VI_PHAM.filter((b) => b.nguon !== "khoan_chuyen_tien").map((b) => b.nguon as NguonLog))];
-  const [khoangs, chuyenTien, viPham] = await Promise.all([
+  // gs_xac_nhan_may (15/12/2026) KHONG phai bang log dang chung -> doc rieng ben duoi (sua 2026-12-17, v1.635: truoc do lot vao vong nay
+  // -> "SELECT l.undefined FROM gs_xac_nhan_may" -> tab bao INTERNAL_ERROR).
+  const nguons = [...new Set(BUOC_VI_PHAM.filter((b) => b.nguon !== "khoan_chuyen_tien" && b.nguon !== "gs_xac_nhan_may").map((b) => b.nguon as NguonLog))];
+  const [khoangs, chuyenTien, viPham, gsMay] = await Promise.all([
     Promise.all(nguons.map((n) => khoangNguon(db, n, tu, den).then((ks) => ({ n, ks })))),
     db
       .prepare(
@@ -110,6 +112,14 @@ export async function tinhNangSuat(db: D1Database, thang: string): Promise<NangS
       .prepare("SELECT buoc, doi_tuong_id, moc_vao, trang_thai FROM vi_pham WHERE ket_thuc_luc >= ? AND ket_thuc_luc < ?")
       .bind(tu, den)
       .all<{ buoc: string; doi_tuong_id: string; moc_vao: string; trang_thai: string }>(),
+    // GS xac nhan may: 1 luot = 1 lan GS xac nhan / tu choi phieu trong thang (cung khoang quetGsMay; doi tuong = ma phieu khovan nhu vi_pham).
+    db
+      .prepare(
+        `SELECT p.ma_phieu AS fk, l.moc, l.luc, l.nguoi, l.trang_thai FROM gs_xac_nhan_may_log l JOIN gs_xac_nhan_may p ON p.id = l.phieu_id
+         WHERE l.trang_thai IN ('GS da xac nhan', 'GS tu choi') AND l.luc >= ? AND l.luc < ?`,
+      )
+      .bind(tu, den)
+      .all<{ fk: string; moc: string; luc: string; nguoi: string | null; trang_thai: string }>(),
   ]);
   const vp = new Map((viPham.results ?? []).map((v) => [`${v.buoc}|${v.doi_tuong_id}|${v.moc_vao}`, v.trang_thai]));
 
@@ -136,6 +146,12 @@ export async function tinhNangSuat(db: D1Database, thang: string): Promise<NangS
     for (const k of ks) {
       const b = theoTt.get(k.trangThai);
       if (b) them(b, k);
+    }
+  }
+  const bGsMay = BUOC_VI_PHAM.find((b) => b.nguon === "gs_xac_nhan_may");
+  if (bGsMay) {
+    for (const x of gsMay.results ?? []) {
+      them(bGsMay, { fk: x.fk, trangThai: bGsMay.trangThai, moc: x.moc, ketThuc: x.luc, nguoiXuLy: x.nguoi, ghiChuKetThuc: null, trangThaiSau: x.trang_thai });
     }
   }
   const bTien = BUOC_VI_PHAM.find((b) => b.nguon === "khoan_chuyen_tien")!;

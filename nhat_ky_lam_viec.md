@@ -1513,3 +1513,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck backend + frontend; kiểm dịch không còn câu mới thiếu; 2 lệnh chặn ghi chồng theo trạng thái ticket chạy trên D1 local (đúng trạng thái → qua,
   sai trạng thái → lỗi CHECK → rollback). Chưa bấm thử trên giao diện (cần phiên Kho).
 - Lên bản thật 17/12/2026: v1.634 (commit ef042ff, không migration, Worker 64fe122f); production phục vụ JS có "1.634".
+
+## 17/12/2026 — v1.635: Sửa tab "Năng suất theo vai trò" (BC KPIs tháng) báo "Lỗi: INTERNAL_ERROR"
+
+- Yêu cầu: ảnh chụp tab "Năng suất theo vai trò" báo "Lỗi: INTERNAL_ERROR".
+- Nguyên nhân: bước SLA mới "GS xác nhận máy từ kho" (nguồn `gs_xac_nhan_may`, v1.630) không phải bảng nhật ký dạng chung nhưng lọt vào vòng đọc log của báo cáo
+  → câu SQL `SELECT l.undefined FROM gs_xac_nhan_may` lỗi (đã chạy lại trên D1 thật: "no such column: l.undefined") → mọi tháng đều lỗi.
+- Đã sửa `lib/nangSuatVaiTro.ts`: loại nguồn này khỏi vòng chung, đọc riêng `gs_xac_nhan_may_log` (GS xác nhận / từ chối trong tháng, đối tượng = mã phiếu khovan
+  như bảng vi phạm), "GS từ chối" tính là Từ chối, vai trò Giám sát.
+- Kiểm thử: câu SQL mới chạy trên D1 thật (tháng 12: 0 lượt GS máy); typecheck backend.

@@ -1735,6 +1735,7 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
     Mỗi nguồn log 1 truy vấn: toàn bộ log < cuối kỳ của các thực thể có log trong tháng; đơn trả hàng tách theo `loai_don`; trả hàng tạo thẳng lấy mốc `ngay_tao`.
   - Quyết định đã chốt (tự hiểu, ghi để rà): Hủy khi chờ không tính là lượt xử lý; SLA dùng cấu hình HIỆN TẠI (không chụp theo thời điểm); lượt quá hạn không có
     dòng `vi_pham` (trước v1.517 / bước bật SLA sau / quét không ghi) tính là "không giải trình"; người xử lý = `nguoi_xu_ly` dòng log rời bước.
+  - v1.635 (17/12/2026) sửa tab báo `INTERNAL_ERROR`: bước SLA `gs_xac_nhan_may` (v1.630, không phải bảng log chung) lọt vào vòng `khoangNguon` → `SELECT l.undefined FROM gs_xac_nhan_may` lỗi. Giờ loại khỏi vòng, đọc riêng `gs_xac_nhan_may_log` (lượt 'GS da xac nhan' / 'GS tu choi', `luc` trong tháng, fk = `ma_phieu` như `quetGsMay` / `vi_pham`); "GS tu choi" tính là Từ chối. Thêm bước SLA nguồn MỚI phải thêm cách đọc ở `nangSuatVaiTro.ts`.
   - FE: `BcKpisThangModule` thành 2 tab (`Tabs`: "KPIs Kho" = phần cũ `KpiKhoTab`, "Năng suất theo vai trò" = `modules/bcKpi/NangSuatTab.tsx`).
     Bộ style / ô Excel dùng chung tách ra `modules/bcKpiExcel.ts` (`ST`, `MAU`, `cs`, `gop`, `s`, `n`, `fPct`, `ngayExcel`, `pct`, `gioNgay`, `nhanThang`).
   - Kiểm thử local: tháng 11 = 12 lượt (Kế toán 5 · 100%, Kho 5 · 40% · 3 không giải trình, GS 1), bảng khớp thẻ; Excel đọc lại đủ 3 sheet, dòng Total đúng;
