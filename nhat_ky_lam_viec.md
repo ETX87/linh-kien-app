@@ -1522,3 +1522,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã sửa `lib/nangSuatVaiTro.ts`: loại nguồn này khỏi vòng chung, đọc riêng `gs_xac_nhan_may_log` (GS xác nhận / từ chối trong tháng, đối tượng = mã phiếu khovan
   như bảng vi phạm), "GS từ chối" tính là Từ chối, vai trò Giám sát.
 - Kiểm thử: câu SQL mới chạy trên D1 thật (tháng 12: 0 lượt GS máy); typecheck backend.
+- Lên bản thật 17/12/2026: v1.635 (commit 2cf44b3, không migration, Worker 41f2dbbb); production phục vụ JS có "1.635".
