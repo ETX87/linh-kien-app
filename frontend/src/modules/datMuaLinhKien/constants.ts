@@ -93,7 +93,8 @@ export const GENERIC_ERROR_MESSAGES: Record<string, string> = {
   INVALID_URL: "Đường dẫn ảnh không hợp lệ - vui lòng tải lại ảnh",
   QUA_NHIEU_DONG: "Tối đa 300 dòng mỗi lần tạo đơn - dùng Import Excel",
   MA_LK_NOT_FOUND: "Không tìm thấy mã linh kiện này trong danh mục",
-  LK_TUONG_DUONG_KHONG_DU_TON: "Mã tương đương không đủ tồn kho công ty khu vực của đơn — không đổi được",
+  LK_TUONG_DUONG_KHONG_DU_TON: "Mua hàng đã đặt mã cũ — không đổi sang mã tương đương chưa có hàng",
+  QC_KHAC_MIEN: "Đơn trả hàng khác miền với khu vực của QC — QC cùng miền xác nhận",
   MISSING_DON_HANG: "Cần chọn ít nhất 1 dòng đơn hàng",
   MISSING_NGUOI_NHAN_HANG: "Cần chọn người nhận hàng",
   MISSING_LOAI_DON: "Cần chọn loại đơn",
@@ -201,6 +202,7 @@ export const BULK_LOG_ERROR_MESSAGES: Record<string, string> = {
 // hop le - dung de phan biet voi cac nextTrangThai hop le.
 export const TRA_HANG_BULK_ERROR_MESSAGES: Record<string, string> = {
   NOT_FOUND: "không tìm thấy dòng trả hàng",
+  QC_KHAC_MIEN: "khác miền với khu vực của QC (QC cùng miền xác nhận)",
   DA_DONG: "dòng đã đóng",
   FORBIDDEN_ROLE: "không đủ quyền xử lý",
   INVALID_STATE: "sai trạng thái hiện tại",

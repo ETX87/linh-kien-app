@@ -1523,3 +1523,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   như bảng vi phạm), "GS từ chối" tính là Từ chối, vai trò Giám sát.
 - Kiểm thử: câu SQL mới chạy trên D1 thật (tháng 12: 0 lượt GS máy); typecheck backend.
 - Lên bản thật 17/12/2026: v1.635 (commit 2cf44b3, không migration, Worker 41f2dbbb); production phục vụ JS có "1.635".
+
+## 18/12/2026 — v1.636: QC chỉ xác nhận hàng trả cùng miền
+
+- Yêu cầu (nguyên văn): "sao vai trò qc mn lại xác nhận được cho khu vực mb?" (ảnh DDH-012047, mã 2011020186, khu vực MB3).
+- Nguyên nhân: bước "Chờ QC xác nhận" chỉ kiểm vai trò QC, không kiểm khu vực → mọi QC duyệt được đơn toàn quốc. Tài khoản QC khu vực SCVP_MN đã duyệt DDH-012047 (MB3).
+- Đã làm: `routes/traHang.ts` thêm `qcKhacMien()` — QC (không phải Admin) chỉ duyệt / từ chối đơn cùng miền với khu vực của mình (miền suy từ mã khu vực, mã không có
+  MB/MN thì từ tên khu vực, vd PTDV = "PTDVMB"); khác miền → lỗi `QC_KHAC_MIEN` kèm câu giải thích (bấm lẻ, hàng loạt, mọi đường đều qua `applyTraHangLog`).
+  Chi tiết hàng trả trả cờ `qc_khac_mien` → FE ẩn nút QC đồng ý / từ chối và hiện lý do. Thêm bản dịch en / id; sửa câu lỗi `LK_TUONG_DUONG_KHONG_DU_TON` cho đúng luật v1.634.
+- Rà dữ liệu thật: 9 đơn đã bị QC miền Nam xác nhận cho đơn miền Bắc — DDH-012047 (18/12) và DDH-011507 → DDH-011514 (khu vực PTDV, 15/12). Không tự sửa dữ liệu;
+  có thể dùng nút "Đẩy lùi về chờ QC" nếu phiếu trả hàng chưa bị Kế toán chốt.
+- Kiểm thử: typecheck backend + frontend; kiểm dịch; câu truy vấn rà dữ liệu chạy trên D1 thật.

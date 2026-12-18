@@ -18,6 +18,7 @@ import { batDauTaiVideo, hoanTatVideo, VIDEO_TOI_DA_BYTE } from "../lib/googleDr
 import { goDonKhoiPxk } from "../lib/pxkTuHuy";
 import { docLocCot, giaTriCot, sqlLocCot, sqlSapXep, tenNguoiSql, type CotLoc } from "../lib/locCot";
 import { TRANG_THAI_PXK_DON_SQL } from "../lib/trangThaiDonPxk";
+import { mienTuMaKhuVuc, MIEN_XUAT_LABEL } from "../lib/mienXuat";
 
 // Don tra hang QC DA DUYET ("TN da duyet") dua lai ve "Cho QC xac nhan" duoc (chot 2026-11-10, DDH-002554 "bị xác nhận nhầm, chỉ duyệt 5, 1 linh kiện
 // sẽ bị từ chối hiện tại đang không cho đẩy lùi sau khi QC xác nhận nhầm") khi phieu tra hang chua bi Ke toan chot (chua vao phieu, hoac phieu con
@@ -289,7 +290,10 @@ traHang.get("/:donHangId", async (c) => {
     "SELECT id, drive_file_id, ten_file, kich_thuoc, nguoi_upload, ngay_upload FROM tra_hang_video WHERE dat_don_hang_id = ? ORDER BY id",
   ).bind(donHangId).all();
   const dlq = await c.env.DB.prepare(`SELECT ${DAY_LUI_QC_DUOC_SQL("d")} AS ok FROM dat_don_hang d WHERE d.id = ?`).bind(donHangId).first<{ ok: number }>();
-  return c.json({ donHang: { ...ganHanGiaiDoan(ddh as Record<string, unknown>), duoc_doi_khu_vuc: duocDoiKhuVuc, day_lui_qc_duoc: !!dlq?.ok }, logs, anh, video });
+  // QC khac mien (v1.636): FE an nut QC dong y / tu choi + hien ly do.
+  const kvDon = ddh as { khu_vuc_chon?: string | null; khu_vuc_ma?: string | null };
+  const qcKhacMienMsg = await qcKhacMien(c, kvDon.khu_vuc_chon ?? kvDon.khu_vuc_ma ?? null);
+  return c.json({ donHang: { ...ganHanGiaiDoan(ddh as Record<string, unknown>), duoc_doi_khu_vuc: duocDoiKhuVuc, day_lui_qc_duoc: !!dlq?.ok, qc_khac_mien: qcKhacMienMsg }, logs, anh, video });
 });
 
 // GET /api/tra-hang/resolve-ma-thung/:maThung - tra ve dat_don_hang.id tuong ung voi 1 ma thung tra
@@ -429,6 +433,27 @@ traHang.post("/:donHangId/video/xong", async (c) => {
 // Logic dung chung cho 1 dong don tra hang - tach ra de route bulk-log tai su dung dung 1 cho (them
 // 2026-08-15, tieu chi UX #4), khong copy lai role-check. Tra { error, status } khi khong hop le,
 // hoac { nextTrangThai } khi thanh cong.
+// QC chi xac nhan hang tra CUNG MIEN (v1.636) - tra cau bao loi neu QC (khong phai Admin) khac mien voi don, null = duoc lam.
+// Mien suy tu ma khu vuc (mienTuMaKhuVuc): QC = users.khu_vuc_dat_hang, don = khu vuc hieu luc. 1 ben khong suy duoc -> null (khong chan).
+async function qcKhacMien(c: Context<{ Bindings: Env }>, khuVucDon: string | null): Promise<string | null> {
+  const user = c.get("user");
+  if (user.vai_tro !== "QC") return null;
+  // Ma khong co "MB"/"MN" (vd "PTDV" ten "PTDVMB") -> suy tiep tu TEN khu vuc (chi cho luat QC, khong doi mienTuMaKhuVuc dung cho kho xuat MISA).
+  const mienKv = async (kv: string | null) => {
+    if (!kv) return null;
+    const m = mienTuMaKhuVuc(kv);
+    if (m) return m;
+    const ten = (await c.env.DB.prepare("SELECT ten FROM khu_vuc WHERE ma = ?").bind(kv).first<{ ten: string | null }>())?.ten;
+    return mienTuMaKhuVuc(ten);
+  };
+  const mienDon = await mienKv(khuVucDon);
+  if (!mienDon) return null;
+  const kvQc = (await c.env.DB.prepare("SELECT khu_vuc_dat_hang FROM users WHERE email = ?").bind(user.email).first<{ khu_vuc_dat_hang: string | null }>())?.khu_vuc_dat_hang ?? null;
+  const mienQc = await mienKv(kvQc);
+  if (!mienQc || mienQc === mienDon) return null;
+  return `Đơn trả hàng thuộc khu vực ${khuVucDon} (${MIEN_XUAT_LABEL[mienDon]}) — QC ${MIEN_XUAT_LABEL[mienQc]} (khu vực ${kvQc}) không xác nhận được. QC ${MIEN_XUAT_LABEL[mienDon]} xác nhận đơn này.`;
+}
+
 export async function applyTraHangLog(
   c: Context<{ Bindings: Env }>,
   donHangId: string,
@@ -441,21 +466,21 @@ export async function applyTraHangLog(
   // SL QC xac nhan DAT (chot 2026-11-10, "gửi 6 LK, QC xác nhận 5, 1 LK sẽ được tách riêng đơn chờ QC xác nhận tiếp") - CHI buoc
   // "Cho QC xac nhan" + duyet. Nho hon SL dang nhan -> phan con lai tach thanh don MOI van "Cho QC xac nhan" (QC duyet / tu choi tiep).
   soLuongDat?: number,
-): Promise<{ error: string; status: 400 | 404 | 409 | 403 } | { nextTrangThai: string; donTach?: string }> {
+): Promise<{ error: string; status: 400 | 404 | 409 | 403; message?: string } | { nextTrangThai: string; donTach?: string }> {
   // SUA 2026-08-21: truoc doc trang thai qua subquery tuong quan tra_hang_log (co bug qualify cot "id"
   // bi shadow, da vá bang fallback `?? "Cho ke toan duyet mem"") - doi hang doc thang cot mirror
   // trang_thai_hien_tai (LUON dong bo qua CAS ngay ben duoi), vua don gian hon vua tranh dung ca lop
   // "dong tra_hang vua tao chua co log dau tien" (xem giai thich o GET / ben tren).
   const ddh = await c.env.DB.prepare(
     `SELECT id, nguoi_tao, nguoi_nhan_hang, ma_xuat_kho, version, trang_thai_hien_tai as trang_thai, email_gs, ten_lk_snapshot, so_luong_de_xuat, so_luong_thuc_xuat, ma_thung_tra,
-       ${mocGiaiDoanTraHangSql("dat_don_hang")} as moc_giai_doan
+       COALESCE(khu_vuc_chon, khu_vuc_ma) as khu_vuc, ${mocGiaiDoanTraHangSql("dat_don_hang")} as moc_giai_doan
      FROM dat_don_hang WHERE id = ? AND loai_don = 'tra_hang'`,
   )
     .bind(donHangId)
     .first<{
       id: string; nguoi_tao: string; nguoi_nhan_hang: string | null; ma_xuat_kho: string | null; version: number; trang_thai: string | null;
       email_gs: string | null; ten_lk_snapshot: string; so_luong_de_xuat: number; so_luong_thuc_xuat: number | null; ma_thung_tra: string | null;
-      moc_giai_doan: string | null;
+      moc_giai_doan: string | null; khu_vuc: string | null;
     }>();
   if (!ddh) return { error: "NOT_FOUND", status: 404 };
 
@@ -488,6 +513,12 @@ export async function applyTraHangLog(
     nextTrangThai = hanhDong === "duyet" ? "Cho QC xac nhan" : "Tu choi";
   } else if (trangThaiHienTai === "Cho QC xac nhan") {
     if (!canQC(c)) return { error: "FORBIDDEN_ROLE", status: 403 };
+    // QC chi xac nhan hang tra CUNG MIEN (sua 2026-12-18, v1.636 - DDH-012047: QC khu vuc SCVP_MN duyet don MB3, chu he thong "sao vai trò
+    // qc mn lại xác nhận được cho khu vực mb?"). Mien = suy tu ma khu vuc (mienTuMaKhuVuc, "MB" Bac / "MN" Nam - cung quy tac kho xuat MISA):
+    // mien QC = users.khu_vuc_dat_hang, mien don = khu vuc hieu luc. Admin khong bi chan; 1 trong 2 ben khong suy duoc mien -> khong chan
+    // (tranh ket don). Ap cho ca duyet / tu choi.
+    const khacMien = await qcKhacMien(c, ddh.khu_vuc);
+    if (khacMien) return { error: "QC_KHAC_MIEN", status: 403, message: khacMien };
     // CHOT (phan hoi 2026-08-24, muc 2 "khi QC duyệt đơn trả hàng: bắt buộc phải có ảnh bằng chứng
     // nếu từ chối") - anh phai upload TRUOC qua POST /:donHangId/anh (xem tren) - kiem tra da co >=1
     // dong loai='qc_tu_choi' cho dong nay. Hang muc #19 (2026-08-25): THEM bat buoc ghi_chu (truoc chi
@@ -735,7 +766,7 @@ traHang.post("/:donHangId/log", async (c) => {
   const donHangId = c.req.param("donHangId");
   const body = await c.req.json<{ hanh_dong: "duyet" | "tu_choi" | "huy"; ghi_chu?: string; ly_do_cham_id?: number; so_luong_thuc_te?: number; so_luong_dat?: number }>();
   const result = await applyTraHangLog(c, donHangId, body.hanh_dong, body.ghi_chu, body.ly_do_cham_id, body.so_luong_thuc_te, body.so_luong_dat);
-  if ("error" in result) return c.json({ error: result.error }, result.status);
+  if ("error" in result) return c.json({ error: result.error, ...("message" in result && result.message ? { message: result.message } : {}) }, result.status);
 
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true, trang_thai: result.nextTrangThai, don_tach: result.donTach ?? null });

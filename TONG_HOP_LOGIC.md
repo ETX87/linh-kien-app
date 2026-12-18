@@ -155,7 +155,7 @@ Thành tiền × VAT / 100. Mẫu CN, hỗ trợ / Chuyển kho không đổi (t
 
 ## 7. Hàng trả
 
-Kế toán duyệt mềm → Kho xác nhận (sửa SL thực nhận) → QC xác nhận (tách phần chưa đạt, từ chối kèm ảnh / video) → tự gom phiếu PTL →
+Kế toán duyệt mềm → Kho xác nhận (sửa SL thực nhận) → QC xác nhận (tách phần chưa đạt, từ chối kèm ảnh / video; QC chỉ xác nhận đơn CÙNG MIỀN với khu vực của mình — miền suy từ mã khu vực, không ra thì từ tên khu vực; Admin không bị chặn) → tự gom phiếu PTL →
 Kế toán chốt → Kho nhận hàng trả. Mỗi giai đoạn hạn 8 giờ làm việc (xem 10a), quá hạn bắt lý do chậm.
 **Tự hủy chờ Kho**: đơn ở "Chờ kho xác nhận" quá 10 ngày (KTV không gửi hàng) = "Đơn tự hủy" — tính lúc đọc, KHÔNG đổi trạng thái
 (`traHangTuHuySql` ở `lib/hanLyDoCham.ts`): không đếm "Chờ Kho" / việc cần làm / còn tồn, nằm ở tab "Đơn tự hủy (quá 10 ngày)" (lọc `__TU_HUY_KHO__`);

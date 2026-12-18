@@ -1390,7 +1390,9 @@ export function TraHangDetailModal({
   const d = data?.donHang;
   const trangThai = d?.trang_thai_tra_hang ?? "";
   const daDong = DA_DONG.includes(trangThai);
-  const coTheXuLy = !!d && !daDong && canXuLy(trangThai);
+  // QC khac mien voi don (v1.636, backend tra cau ly do o qc_khac_mien) -> an nut QC dong y / tu choi, hien ly do.
+  const qcKhacMien = trangThai === "Cho QC xac nhan" ? (d as { qc_khac_mien?: string | null } | undefined)?.qc_khac_mien ?? null : null;
+  const coTheXuLy = !!d && !daDong && canXuLy(trangThai) && !qcKhacMien;
   // Kho sua SL thuc te nhan duoc truoc khi duyet (2026-10-05) - gui kem "duyet" o buoc "Cho kho xac nhan", luu vao
   // so_luong_thuc_xuat (PXK/file MISA dung SL nay).
   const slSuaDuoc = coTheXuLy && trangThai === "Cho kho xac nhan";
@@ -1513,11 +1515,12 @@ export function TraHangDetailModal({
             </Btn>
           </div>
         </div>
-      ) : coTheXuLy || coTheDayLui || coTheHuy ? (
+      ) : coTheXuLy || coTheDayLui || coTheHuy || qcKhacMien ? (
         // Sap xep nut theo dung nhom concept 1 (renderTraHangDrawer(): primary D1-D4 truoc, ghost
         // "Lùi bước" (D5) giua, danger "Từ chối" cuoi cung) - CHI doi THU TU hien thi, dieu kien/
         // handler cua tung nut giu nguyen 100%.
         <div className="flex flex-col items-end gap-2">
+          {qcKhacMien && <div className="w-full text-xs text-[var(--color-warning-strong)]">{qcKhacMien}</div>}
           {/* MOI (phan hoi 2026-09-23 "khi duyệt trả hàng cho phép Kế toán, Kho, QC thêm ghi chú nếu
               cần, không bắt buộc") - CHI 3 buoc KT/Kho/QC (loai tru "Cho TN duyet tong" theo dung yeu
               cau, TN giu nguyen hanh vi cu). Tai su dung THANG state `ghiChu` co san (dang RANH khi
