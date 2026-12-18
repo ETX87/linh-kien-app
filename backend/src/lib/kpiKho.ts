@@ -7,12 +7,22 @@ export const MUC_TIEU_THIEU: Record<string, number> = { MB: 0.015, MN: 0.02 };
 export const MUC_TIEU_TOC_DO_GIO = 24;
 export const MUC_TIEU_TOC_DO_GIO_LV = 8;
 
-/** Tuan kieu Excel WEEKNUM(ngay) mac dinh (tuan bat dau Chu nhat, tuan 1 chua ngay 1/1) — khop file bao cao cu ("w44"). */
-export function tuanExcel(ngay: string): string {
-  const d = new Date(ngay.slice(0, 10) + "T00:00:00Z");
-  const dau = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const doy = Math.round((d.getTime() - dau.getTime()) / 86_400_000);
-  return "w" + String(Math.floor((doy + dau.getUTCDay()) / 7) + 1).padStart(2, "0");
+/** Tuan cua ngay theo KY THU 6 -> THU 5 (v1.638, chot 2026-12-18 - chu he thong "Đổi luôn" cot tuan BC KPIs thang theo ky bao cao tuan
+ * "tính từ thú 6 tuần trước đến hết thứ 5"; truoc: WEEKNUM Excel, tuan bat dau Chu nhat). Nhan "wNN" = tuan ISO chua ngay THU 5 ket thuc ky
+ * = tuan ISO cua (ngay + 3) - CUNG cach danh so bao cao Toc do xu ly (lib/slaMetrics.ts weekRange). */
+export function tuanKpi(ngay: string): string {
+  const [y, m, d] = ngay.slice(0, 10).split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + 3));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); // thu 5 cung tuan ISO
+  const dauNam = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return "w" + String(Math.ceil(((t.getTime() - dauNam.getTime()) / 86_400_000 + 1) / 7)).padStart(2, "0");
+}
+
+/** Khoa sap xep nhan "wNN" trong 1 thang: thang 12 co "w01" (ky giao nam) xep CUOI, thang 1 co "w52"/"w53" xep DAU. */
+export function thuTuTuan(tuan: string, thang: string): number {
+  const n = Number(tuan.slice(1));
+  const t = Number(thang.slice(5, 7));
+  return t === 12 && n <= 1 ? n + 100 : t === 1 && n >= 52 ? n - 100 : n;
 }
 
 export function mienCuaKhuVuc(kv: string | null): string {

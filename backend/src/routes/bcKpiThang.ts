@@ -5,7 +5,7 @@ import { loadUser } from "../middleware/loadUser";
 import { nowVN } from "../lib/vnTime";
 import { tenNguoiMap } from "../lib/tenNguoi";
 import {
-  MUC_TIEU_THIEU, MUC_TIEU_TOC_DO_GIO, MUC_TIEU_TOC_DO_GIO_LV, tuanExcel, mienCuaKhuVuc, gioGiua, gioLv, coMaThat, thangRange,
+  MUC_TIEU_THIEU, MUC_TIEU_TOC_DO_GIO, MUC_TIEU_TOC_DO_GIO_LV, tuanKpi, thuTuTuan, mienCuaKhuVuc, gioGiua, gioLv, coMaThat, thangRange,
 } from "../lib/kpiKho";
 import { laEmailKhLeSql } from "../lib/khachLe";
 import { tinhNangSuat } from "../lib/nangSuatVaiTro";
@@ -70,6 +70,8 @@ export interface KpiThangPayload {
   chot_den: string;
   tao_luc: string;
   nguoi_tao: string;
+  /** v1.638: "t6_t5" = nhan tuan theo ky thu 6 -> thu 5 (tuanKpi). Ban chup cu khong co truong nay = WEEKNUM Excel (bam "Tính lại" de doi). */
+  kieu_tuan?: "t6_t5";
   muc_tieu: { thieu: Record<string, number>; toc_do_gio: number; toc_do_gio_lv: number };
   thieu_hang: ThieuThangAgg[];
   toc_do_kho: TocDoThangAgg[];
@@ -151,7 +153,7 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
     const ket_qua: KetQuaTocDo = gio > MUC_TIEU_TOC_DO_GIO ? "Không đạt" : daXuat ? "Đạt" : "Đang xử lý";
     const dat_lv = daXuat || gioLamViec > MUC_TIEU_TOC_DO_GIO_LV ? gioLamViec <= MUC_TIEU_TOC_DO_GIO_LV : null;
     const mien = p.mien_xuat === "bac" ? "MB" : p.mien_xuat === "nam" ? "MN" : mienCuaKhuVuc(p.khu_vuc);
-    pxkKq.set(p.id, { tuan: daXuat ? tuanExcel(p.kho_xuat!) : TUAN_TON, mien, gio, gio_lv: gioLamViec, da_xuat: daXuat, ket_qua, dat_lv, chot: p.chot, kho_xuat: daXuat ? p.kho_xuat : null });
+    pxkKq.set(p.id, { tuan: daXuat ? tuanKpi(p.kho_xuat!) : TUAN_TON, mien, gio, gio_lv: gioLamViec, da_xuat: daXuat, ket_qua, dat_lv, chot: p.chot, kho_xuat: daXuat ? p.kho_xuat : null });
   }
   const tocDoMap = new Map<string, TocDoThangAgg>();
   for (const k of pxkKq.values()) {
@@ -192,7 +194,7 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
       id: r.id,
       phieu_dat_id: r.phieu_dat_id,
       nhom: daXuat ? "Kho xuất trong tháng" : "Tồn cuối kỳ",
-      tuan: daXuat ? tuanExcel(r.kho_xuat!) : TUAN_TON,
+      tuan: daXuat ? tuanKpi(r.kho_xuat!) : TUAN_TON,
       mien: mienCuaKhuVuc(r.khu_vuc),
       khu_vuc: r.khu_vuc,
       loai_don: r.loai_don,
@@ -238,13 +240,14 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
     thieuMap.set(key, a);
   }
   const sapXep = <T extends { mien: string; tuan: string }>(a: T, b: T) =>
-    a.mien.localeCompare(b.mien) || (a.tuan === TUAN_TON ? 1 : b.tuan === TUAN_TON ? -1 : a.tuan.localeCompare(b.tuan));
+    a.mien.localeCompare(b.mien) || (a.tuan === TUAN_TON ? 1 : b.tuan === TUAN_TON ? -1 : thuTuTuan(a.tuan, thang) - thuTuTuan(b.tuan, thang));
 
   return {
     thang,
     chot_den: chot,
     tao_luc: nowVN(),
     nguoi_tao: nguoiTao,
+    kieu_tuan: "t6_t5",
     muc_tieu: { thieu: MUC_TIEU_THIEU, toc_do_gio: MUC_TIEU_TOC_DO_GIO, toc_do_gio_lv: MUC_TIEU_TOC_DO_GIO_LV },
     thieu_hang: [...thieuMap.values()].sort(sapXep),
     toc_do_kho: [...tocDoMap.values()].sort(sapXep),

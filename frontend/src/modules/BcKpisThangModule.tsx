@@ -28,7 +28,7 @@ interface DonRow {
   gio_xu_ly: number | null; gio_kho_xu_ly: number | null; ket_qua_toc_do: string | null;
 }
 interface KpiThang {
-  thang: string; chot_den: string; tao_luc: string; nguoi_tao: string; moi_tinh: boolean; so_phieu: number;
+  thang: string; chot_den: string; tao_luc: string; nguoi_tao: string; moi_tinh: boolean; so_phieu: number; kieu_tuan?: "t6_t5";
   muc_tieu: { thieu: Record<string, number>; toc_do_gio: number; toc_do_gio_lv: number };
   thieu_hang: ThieuRow[]; toc_do_kho: TocDoRow[]; don: DonRow[];
 }
@@ -44,6 +44,22 @@ const tyLeThieu = (r: Pick<ThieuRow, "thieu" | "binh_thuong" | "da_ve">) => {
 const tyLeTocDo = (r: Pick<TocDoRow, "dat" | "khong_dat">) => (r.dat + r.khong_dat > 0 ? r.dat / (r.dat + r.khong_dat) : null);
 const tyLeTocDoLv = (r: Pick<TocDoRow, "dat_lv" | "xet_lv">) => (r.xet_lv > 0 ? r.dat_lv / r.xet_lv : null);
 const tbGio = (r: Pick<TocDoRow, "tong_gio" | "so_da_xuat">) => (r.so_da_xuat ? r.tong_gio / r.so_da_xuat : null);
+
+/** Khoang ngay cua nhan tuan "wNN" trong thang (v1.638 - ky thu 6 tuan truoc -> het thu 5; NN = tuan ISO chua thu 5 ket thuc ky). Thang 12 "w01" = nam sau,
+ * thang 1 "w52"/"w53" = nam truoc. Ban chup cu (khong kieu_tuan) dung WEEKNUM Excel -> khong suy duoc, nhac Tinh lai. */
+function khoangTuanKpi(tuan: string, thang: string, kieu?: string): string | undefined {
+  if (!/^w\d{2}$/.test(tuan)) return undefined;
+  if (kieu !== "t6_t5") return "Nhãn tuần của bản chụp cũ (tuần Chủ nhật → thứ 7) — bấm \"Tính lại\" để đổi sang kỳ thứ 6 → thứ 5";
+  const n = Number(tuan.slice(1));
+  const [y0, m] = thang.split("-").map(Number);
+  const y = m === 12 && n <= 1 ? y0 + 1 : m === 1 && n >= 52 ? y0 - 1 : y0;
+  const th5 = new Date(Date.UTC(y, 0, 4 + (n - 1) * 7));
+  th5.setUTCDate(th5.getUTCDate() - (th5.getUTCDay() || 7) + 4);
+  const th6 = new Date(th5);
+  th6.setUTCDate(th5.getUTCDate() - 6);
+  const f = (x: Date) => `${String(x.getUTCDate()).padStart(2, "0")}/${String(x.getUTCMonth() + 1).padStart(2, "0")}`;
+  return `Tuần ${n}: thứ 6 ${f(th6)} → hết thứ 5 ${f(th5)}`;
+}
 
 /** Ban chup chot giua thang ma thang da qua -> nen "Tính lại" de chot du den 24h ngay cuoi thang. */
 function chotThieu(thang: string, chotDen: string, thangHienTai: string) {
@@ -264,7 +280,7 @@ async function taiExcel(data: KpiThang) {
     ["Có đơn thiếu-Đã về hàng", "Đơn có phiếu thiếu nhưng tại giờ chốt hàng đã về: đơn đã được Kho xuất, HOẶC phiếu thiếu đã \"Kho xác nhận hàng đã về\" / \"Đã kết thúc\", HOẶC có ngày hàng về thực tế, HOẶC đơn đã vào phiếu xuất kho."],
     ["Có đơn thiếu", "Đơn có phiếu thiếu và tại giờ chốt hàng vẫn chưa về (thường là đơn tồn cuối kỳ)."],
     ["Tỷ lệ thiếu hàng", `= Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Có đơn thiếu-Đã về hàng). Đạt khi ≤ mục tiêu: MB ${pct(mt.thieu.MB)}, MN ${pct(mt.thieu.MN)}. Ô tô xanh = đạt, đỏ = chưa đạt.`],
-    ["Tuần", "Tuần của ngày Kho xuất (WEEKNUM Excel, tuần bắt đầu Chủ nhật). Đơn tồn nằm ở dòng \"Tồn\". Dòng \"<Miền> Total\" (nền xám) = cả tháng của miền; \"Tổng cộng\" = toàn quốc."],
+    ["Tuần", data.kieu_tuan === "t6_t5" ? "Tuần của ngày Kho xuất — kỳ thứ 6 tuần trước → hết thứ 5 (wNN = tuần ISO chứa thứ 5 kết thúc kỳ). Đơn tồn nằm ở dòng \"Tồn\". Dòng" : "Tuần của ngày Kho xuất (bản chụp cũ: WEEKNUM Excel, tuần bắt đầu Chủ nhật — bấm Tính lại để đổi sang kỳ thứ 6 → thứ 5). Đơn tồn nằm ở dòng \"Tồn\". Dòng \"<Miền> Total\" (nền xám) = cả tháng của miền; \"Tổng cộng\" = toàn quốc."],
     ["KPI 2 — TỐC ĐỘ KHO XỬ LÝ (bảng phải sheet 1)"],
     ["Cách đo", "Giờ từ lúc Kế toán chốt PXK → Kho xuất lần đầu (Đang gửi KTV / Hàng trừ kho / Kho đã kết thúc / Kho đã nhận hàng trả). Phiếu chưa xuất tính đến giờ chốt. Giờ lịch, 24h/ngày."],
     ["TRUE (Đạt)", `Đã xuất và ≤ ${mt.toc_do_gio} giờ.`],
@@ -323,7 +339,7 @@ function BangThieu({ data }: { data: KpiThang }) {
     return (
       <tr className={dam ? "font-semibold bg-[var(--color-surface-soft)]" : ""}>
         <td>{nhan}</td>
-        <td>{dam ? "" : r.tuan}</td>
+        <td title={dam ? undefined : khoangTuanKpi(r.tuan, data.thang, data.kieu_tuan)}>{dam ? "" : r.tuan}</td>
         <td className="text-right tabular-nums">{r.b2b || ""}</td>
         <td className="text-right tabular-nums">{r.kh_le || ""}</td>
         <td className="text-right tabular-nums">{r.khach_quan || ""}</td>
@@ -365,7 +381,7 @@ function BangTocDo({ data }: { data: KpiThang }) {
   const Dong = ({ r, nhan, dam }: { r: TocDoRow; nhan: string; dam?: boolean }) => (
     <tr className={dam ? "font-semibold bg-[var(--color-surface-soft)]" : ""}>
       <td>{nhan}</td>
-      <td>{dam ? "" : r.tuan}</td>
+      <td title={dam ? undefined : khoangTuanKpi(r.tuan, data.thang, data.kieu_tuan)}>{dam ? "" : r.tuan}</td>
       <td className="text-right tabular-nums">{r.khong_dat || ""}</td>
       <td className="text-right tabular-nums">{r.dat || ""}</td>
       <td className="text-right tabular-nums">{r.dang_xu_ly || ""}</td>

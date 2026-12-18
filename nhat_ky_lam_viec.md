@@ -1547,3 +1547,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: typecheck backend + frontend; quy đổi tuần chạy cho 792 ngày (12/2025 → 01/2028) — mọi ngày đúng kỳ, kỳ luôn bắt đầu thứ 6; chạy local (D1 local, dev-login):
   tuần mặc định hôm nay = 2026-W52 "T6 18/12 – T5 24/12"; tài khoản Kho test tháng 10: bảng 5 lượt = tấm 5 ca, TB giờ khớp, link mã TLK đúng; console không lỗi.
 - Lên bản thật 18/12/2026: v1.637 (commit 239b8e9, không migration, Worker 3e46e976); production phục vụ JS có "1.637".
+
+## 18/12/2026 — v1.638: BC KPIs tháng — cột tuần theo kỳ thứ 6 → thứ 5
+
+- Yêu cầu (nguyên văn): "Đổi luôn" (đổi cột tuần "w.." của BC KPIs tháng sang kỳ thứ 6 tuần trước → hết thứ 5, như báo cáo Tốc độ xử lý v1.637).
+- Đã làm: `lib/kpiKho.ts` `tuanKpi()` thay `tuanExcel()` (WEEKNUM, tuần bắt đầu Chủ nhật) — nhãn "wNN" = tuần ISO chứa thứ 5 kết thúc kỳ, cùng cách đánh số
+  báo cáo Tốc độ xử lý; `thuTuTuan()` sắp đúng thứ tự kỳ giao năm. Bản chụp mới có `kieu_tuan: "t6_t5"`; FE rê chuột ô tuần hiện "Tuần N: thứ 6 dd/mm → hết thứ 5 dd/mm",
+  bản chụp cũ thì nhắc bấm "Tính lại"; câu giải thích cột Tuần trong Excel đổi theo.
+- Bản chụp các tháng đã lưu KHÔNG tự đổi (giữ số đã chốt) — tháng nào cần nhãn tuần mới thì bấm "Tính lại" (tính lại cả tháng theo dữ liệu hiện tại).
+- Kiểm thử: nhãn tuần khớp kỳ báo cáo Tốc độ xử lý cho 792 ngày (12/2025 → 01/2028); khoảng ngày suy ngược đúng cả kỳ giao năm (w53/2026, w01/2027); typecheck.

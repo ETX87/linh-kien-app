@@ -1664,7 +1664,7 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
   `qua_han` = `gio_cho` > `sla_buoc.so_gio`), FE `ChiTietCaDrawer` trong `BaoCaoTocDoXuLyModule.tsx` (bấm dòng tài khoản; mã là link sâu `/<mã>` mở tab mới).
   (2) "báo cáo tuần tính từ thú 6 tuần trước đến hết thứ 5 tuần tiếp theo" → `weekRange` = [thứ 6 tuần ISO trước, thứ 6 tuần ISO w), `currentKy` / FE `defaultWeek`
   = tuần ISO của (hôm nay + 3 ngày), FE hiện "T6 dd/mm – T5 dd/mm" cạnh ô chọn tuần; sửa luôn lỗi tính tuần ISO từ 1/1 (năm bắt đầu T6–CN như 2027 lệch 1 tuần → tính từ 4/1);
-  khoá cache → `tong-hop-v3`. Chỉ áp báo cáo Tốc độ xử lý; cột "w.." của BC KPIs tháng vẫn theo WEEKNUM Excel (khớp file cũ).
+  khoá cache → `tong-hop-v3`. v1.638 ("Đổi luôn"): cột "w.." của BC KPIs tháng cũng theo kỳ thứ 6 → thứ 5 (xem mục BC KPIs tháng).
   v1.552 ("thêm cột TB ngày làm việc bên cạnh cột \"TB giờ\""): thêm cột "TB ngày làm việc" = TB giờ làm việc ÷ 8 (1 ngày làm việc = 8 giờ) cạnh
   "TB giờ xử lý" và "TB giờ (toàn hệ thống)" + file Excel — chỉ hiển thị, không đổi API.
   v1.579 (2026-11-28, "báo cáo tốc độ, thêm cột SLA sau cột TB giờ làm việc và cột so sánh với SLA (đạt/không đạt)"): `GET /api/bao-cao-toc-do/giai-doan`
@@ -1692,7 +1692,7 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
 - Nguyên văn: "xây dựng trên app mục BC KPIs cho phép tải về (bc này không cần chạy liên tục, chỉ cần thêm nút load bc, thì mới load số liệu khi cần)" —
   dựng lại 3 chỉ số của file Excel "BC mua hang 2610.xlsx" (sheet 1. KPIs KHO, 2. Ms Hằng, DON, PHIEU, THIEU LK).
 - BE `routes/baoCaoKpi.ts` mount `/api/bao-cao-kpi` (cạnh `/api/bao-cao-toc-do`); 2 truy vấn (đơn tháng + phiếu tháng, log qua `json_each` 1 bind), gom trong JS.
-  Hằng `MUC_TIEU_THIEU` {MB 0.015, MN 0.02}, `MUC_TIEU_TOC_DO_GIO` 24, `MUC_TIEU_TOC_DO_GIO_LV` 8. `tuanExcel()` = WEEKNUM kiểu 1, đệm 2 số ("w04").
+  Hằng `MUC_TIEU_THIEU` {MB 0.015, MN 0.02}, `MUC_TIEU_TOC_DO_GIO` 24, `MUC_TIEU_TOC_DO_GIO_LV` 8. `tuanKpi()` (v1.638, thay `tuanExcel` WEEKNUM) = kỳ thứ 6 → thứ 5, nhãn "wNN" = tuần ISO của (ngày + 3) = tuần chứa thứ 5 kết thúc kỳ, khớp `weekRange` báo cáo Tốc độ xử lý; `thuTuTuan()` sắp xếp kỳ giao năm (tháng 12 "w01" cuối, tháng 1 "w52/53" đầu). Payload có `kieu_tuan: "t6_t5"`; bản chụp cũ không có → FE nhắc "Tính lại", ô tuần rê chuột hiện khoảng ngày (`khoangTuanKpi`).
   Không cache (khác báo cáo tốc độ) — người dùng chủ động bấm, tháng 10 ~0,3 giây trên local.
 - FE `modules/BcKpisModule.tsx`, key menu `bc-kpis` (navConfig nhóm Hệ thống, App.tsx mở cùng tập nhân viên văn phòng với `bao-cao-toc-do`).
   Excel tạo phía trình duyệt từ kết quả đã tải (xlsx import động), không gọi API lần 2.

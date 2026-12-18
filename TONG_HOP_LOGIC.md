@@ -243,7 +243,7 @@ vi phạm đang mở. GS nhận thông báo đẩy khi có phiếu mới (link `
 ## 10b. BC KPIs tháng (menu Hệ thống › BC KPIs tháng)
 
 Bản chụp KPIs theo THÁNG lưu trên server (`routes/bcKpiThang.ts`, bảng `bc_kpi_thang` + `bc_kpi_thang_phan`); nhân viên văn phòng + Admin xem (chặn KTV / Vệ tinh). Menu "BC KPIs" cũ (tính ngay, không lưu) đã bỏ từ v1.588.
-Tuần = WEEKNUM của Excel (tuần bắt đầu Chủ nhật). Miền theo khu vực hiệu lực (có "MB" / "MN"; không có = Khác); PXK đã chuyển kho xuất thì theo miền xuất.
+Tuần = kỳ thứ 6 tuần trước → hết thứ 5 (v1.638, nhãn "wNN" = tuần ISO chứa thứ 5 kết thúc kỳ — cùng cách đánh số báo cáo Tốc độ xử lý; bản chụp tạo trước v1.638 giữ nhãn WEEKNUM cũ tới khi bấm "Tính lại"). Miền theo khu vực hiệu lực (có "MB" / "MN"; không có = Khác); PXK đã chuyển kho xuất thì theo miền xuất.
 - **Mốc chốt T** (không bao gồm): tháng đang chạy → 00:00 ngày bấm tạo (số liệu hết ngày hôm trước); tháng đã qua → 00:00 ngày 1 tháng sau (= 24:00 ngày cuối tháng).
 - **Lưu / tính lại**: lần đầu có người mở 1 tháng → tính + lưu (ghi giờ tạo, người tạo). Các lần sau trả đúng bản đã lưu, KHÔNG tự tính lại. Chỉ nút
   "Tính lại" mới tính theo mốc chốt mới và ghi đè. Bản chụp tháng cũ có mốc chốt giữa tháng → màn hình nhắc bấm Tính lại.
