@@ -1546,3 +1546,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   (2027). Đổi khoá bản lưu báo cáo theo ngày (tính lại theo kỳ mới).
 - Kiểm thử: typecheck backend + frontend; quy đổi tuần chạy cho 792 ngày (12/2025 → 01/2028) — mọi ngày đúng kỳ, kỳ luôn bắt đầu thứ 6; chạy local (D1 local, dev-login):
   tuần mặc định hôm nay = 2026-W52 "T6 18/12 – T5 24/12"; tài khoản Kho test tháng 10: bảng 5 lượt = tấm 5 ca, TB giờ khớp, link mã TLK đúng; console không lỗi.
+- Lên bản thật 18/12/2026: v1.637 (commit 239b8e9, không migration, Worker 3e46e976); production phục vụ JS có "1.637".
