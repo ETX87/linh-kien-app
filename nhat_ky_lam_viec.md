@@ -1534,3 +1534,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Rà dữ liệu thật: 9 đơn đã bị QC miền Nam xác nhận cho đơn miền Bắc — DDH-012047 (18/12) và DDH-011507 → DDH-011514 (khu vực PTDV, 15/12). Không tự sửa dữ liệu;
   có thể dùng nút "Đẩy lùi về chờ QC" nếu phiếu trả hàng chưa bị Kế toán chốt.
 - Kiểm thử: typecheck backend + frontend; kiểm dịch; câu truy vấn rà dữ liệu chạy trên D1 thật.
+- Lên bản thật 18/12/2026: v1.636 (commit 3dc6b9f, không migration, Worker 10284899); production phục vụ JS có "1.636".
