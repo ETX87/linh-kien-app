@@ -1659,6 +1659,12 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
 - Báo cáo "Tốc độ xử lý" (v1.551, 2026-11-21 — "các tốc độ xử trong các báo cáo đã tính lại theo mốc 8h làm việc chưa?" → "Đổi sang giờ làm việc"): giờ chờ mỗi
   lượt (`hoursBetween` ở `lib/slaMetrics.ts`) = `gioLamViecGiua` thay giờ lịch → TB giờ xử lý, kỳ trước, chậm / nhanh nhất, tab chờ KTV đều theo giờ làm việc;
   cache báo cáo đổi khoá `bao-cao-toc-do/tong-hop-v2` (kỳ cũ tính lại theo cách mới).
+  v1.637 (18/12/2026): (1) "báo cáo có ds ca bị quá hạn, tôi cần khi click vào sẽ xem được ds" → `StageInstance.doiTuongId` (DDH / TLK / PMH-PCN-PTL) +
+  `GET /bao-cao-toc-do/chi-tiet?giai_doan=&email=&ky_loai=&ky=&khu_vuc=&nhom_id=` (bộ lọc chung `docBoLoc` với `/tong-hop`; tính trực tiếp, không qua bản lưu ngày;
+  `qua_han` = `gio_cho` > `sla_buoc.so_gio`), FE `ChiTietCaDrawer` trong `BaoCaoTocDoXuLyModule.tsx` (bấm dòng tài khoản; mã là link sâu `/<mã>` mở tab mới).
+  (2) "báo cáo tuần tính từ thú 6 tuần trước đến hết thứ 5 tuần tiếp theo" → `weekRange` = [thứ 6 tuần ISO trước, thứ 6 tuần ISO w), `currentKy` / FE `defaultWeek`
+  = tuần ISO của (hôm nay + 3 ngày), FE hiện "T6 dd/mm – T5 dd/mm" cạnh ô chọn tuần; sửa luôn lỗi tính tuần ISO từ 1/1 (năm bắt đầu T6–CN như 2027 lệch 1 tuần → tính từ 4/1);
+  khoá cache → `tong-hop-v3`. Chỉ áp báo cáo Tốc độ xử lý; cột "w.." của BC KPIs tháng vẫn theo WEEKNUM Excel (khớp file cũ).
   v1.552 ("thêm cột TB ngày làm việc bên cạnh cột \"TB giờ\""): thêm cột "TB ngày làm việc" = TB giờ làm việc ÷ 8 (1 ngày làm việc = 8 giờ) cạnh
   "TB giờ xử lý" và "TB giờ (toàn hệ thống)" + file Excel — chỉ hiển thị, không đổi API.
   v1.579 (2026-11-28, "báo cáo tốc độ, thêm cột SLA sau cột TB giờ làm việc và cột so sánh với SLA (đạt/không đạt)"): `GET /api/bao-cao-toc-do/giai-doan`

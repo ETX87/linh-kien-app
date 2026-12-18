@@ -244,6 +244,8 @@ export const STAGE_BY_KEY = new Map(STAGE_DEFS.map((s) => [s.key, s]));
 
 export interface StageInstance {
   stageKey: string;
+  /** v1.637: ma doi tuong cua luot (DDH / TLK / PMH-PCN-PTL) - bao cao Toc do xu ly bam tai khoan xem danh sach ca. */
+  doiTuongId: string;
   fromState: string;
   toState: string;
   nguoiXuLy: string;
@@ -301,6 +303,7 @@ function collapseAndMatch(rows: RawLogRow[], logTable: LogTable, stageDefs: Stag
         if (stage) {
           instances.push({
             stageKey: stage.key,
+            doiTuongId: row.fk_id,
             fromState: prevReal.trang_thai,
             toState: row.trang_thai,
             nguoiXuLy: row.nguoi_xu_ly,
@@ -358,6 +361,7 @@ function computePxkChuyenTienInstances(rows: RawLogRow[]): StageInstance[] {
       if (pendingRequest) {
         instances.push({
           stageKey: "cho_chuyen_tien",
+          doiTuongId: row.fk_id,
           fromState: "Cho KTV chuyen",
           toState: "KTV da chuyen",
           nguoiXuLy: row.nguoi_xu_ly,
@@ -375,6 +379,7 @@ function computePxkChuyenTienInstances(rows: RawLogRow[]): StageInstance[] {
       if (pendingConfirm) {
         instances.push({
           stageKey: "ke_toan_duyet_chuyen_tien",
+          doiTuongId: row.fk_id,
           fromState: "KTV da chuyen",
           toState: "TN da duyet",
           nguoiXuLy: row.nguoi_xu_ly,
@@ -530,13 +535,16 @@ function isoWeekLabel(y: number, m: number, d: number): string {
   return `${date.getUTCFullYear()}-W${pad2(weekNo)}`;
 }
 
-/** "tuan" (dang "YYYY-Www") -> khoang [thu 2, thu 2 tuan sau) theo gio VN. */
+/** "tuan" (dang "YYYY-Www") -> khoang [THU 6 tuan ISO truoc 00:00, THU 6 tuan ISO w 00:00) theo gio VN = thu 6 tuan truoc -> het thu 5
+ * (chot 2026-12-18, v1.637 - chu he thong: "báo cáo tuần tính từ thú 6 tuần trước đến hết thứ 5 tuần tiếp theo"; truoc: thu 2 -> CN).
+ * Nhan "Www" = tuan ISO chua ngay THU 5 ket thuc ky. */
 export function weekRange(yyyyWww: string): KyRange {
   const [yStr, wStr] = yyyyWww.split("-W");
   const y = Number(yStr);
   const w = Number(wStr);
   // Thu 5 cua tuan ISO w (moc chuan de tra ve dung nam ISO) - lui ve Thu 2 cung tuan.
-  const thursday = new Date(Date.UTC(y, 0, 1 + (w - 1) * 7));
+  // Tuan ISO 1 = tuan chua ngay 4/1 (sua v1.637: truoc tinh tu 1/1 -> nam bat dau thu 6 - CN, vd 2027, lech 1 tuan).
+  const thursday = new Date(Date.UTC(y, 0, 4 + (w - 1) * 7));
   const dow = thursday.getUTCDay() || 7;
   thursday.setUTCDate(thursday.getUTCDate() - dow + 4);
   const monday = new Date(thursday);
@@ -546,8 +554,12 @@ export function weekRange(yyyyWww: string): KyRange {
   const prevMonday = new Date(monday);
   prevMonday.setUTCDate(monday.getUTCDate() - 7);
 
-  const start = `${monday.toISOString().slice(0, 10)} 00:00:00`;
-  const end = `${nextMonday.toISOString().slice(0, 10)} 00:00:00`;
+  const thu6Truoc = new Date(monday);
+  thu6Truoc.setUTCDate(monday.getUTCDate() - 3);
+  const thu6 = new Date(nextMonday);
+  thu6.setUTCDate(nextMonday.getUTCDate() - 3);
+  const start = `${thu6Truoc.toISOString().slice(0, 10)} 00:00:00`;
+  const end = `${thu6.toISOString().slice(0, 10)} 00:00:00`;
   const prevKy = isoWeekLabel(prevMonday.getUTCFullYear(), prevMonday.getUTCMonth() + 1, prevMonday.getUTCDate());
   return { start, end, prevKy };
 }
@@ -556,8 +568,10 @@ export function weekRange(yyyyWww: string): KyRange {
 export function currentKy(kyLoai: "thang" | "tuan"): string {
   const now = nowVN();
   if (kyLoai === "thang") return now.slice(0, 7);
+  // Ky tuan ket thuc thu 5 (v1.637): thu 6 / 7 / CN thuoc ky cua tuan ISO KE TIEP -> lay tuan ISO cua (hom nay + 3 ngay).
   const [y, m, d] = now.slice(0, 10).split("-").map(Number);
-  return isoWeekLabel(y, m, d);
+  const t = new Date(Date.UTC(y, m - 1, d + 3));
+  return isoWeekLabel(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
 }
 
 export function resolveKyRange(kyLoai: "thang" | "tuan", ky: string): KyRange {

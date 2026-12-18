@@ -209,6 +209,9 @@ Hướng dẫn người dùng: `docs/Huong_dan_giai_trinh_qua_han_theo_vai_tro.h
 Báo cáo "Tốc độ xử lý" (v1.579) hiện cột **SLA** (đọc sống `sla_buoc.so_gio`, ghép giai đoạn báo cáo ↔ bước SLA ở `STAGE_SLA_MA`, `lib/slaMetrics.ts`)
 và cột **So với SLA**: Đạt khi TB giờ làm việc ≤ SLA, ngược lại Không đạt (tab Tổng quan so TB toàn hệ thống; tab từng giai đoạn so TB từng tài khoản;
 có trong file Excel). Giai đoạn chưa có SLA (Trạm duyệt, TN tạo PXK, chờ chuyển tiền / chờ KTV nhận) để "—". Bước tắt SLA vẫn so, ghi "(tắt)".
+**Kỳ tuần** = thứ 6 tuần trước 00:00 → hết thứ 5 (nhãn "Www" = tuần ISO chứa thứ 5 kết thúc kỳ; thứ 6 / 7 / CN thuộc kỳ tuần kế tiếp); kỳ tháng giữ ngày 1 → cuối tháng.
+**Bấm 1 dòng tài khoản** (tab từng giai đoạn) → tấm danh sách ca (lượt) của tài khoản ở bước đó trong kỳ, cùng bộ lọc khu vực / loại đề xuất: mã (bấm mở chi tiết),
+LK / người nhận, vào bước, xử lý lúc, giờ chờ (giờ làm việc), Quá hạn (giờ chờ > SLA bước) / Đúng hạn, kết quả; mặc định chỉ hiện ca quá hạn (không có thì hiện tất cả).
 **App Nhiệm vụ eOffice** (v1.554, `lib/congNhiemVu.ts`, mã app `dat-linh-kien`, secret `TASK_FEED_KEY`): mỗi ca "Chờ giải trình" thành 1 việc `VP-<id>` của
 TỪNG người trong `nguoi_phu_trach` (gửi theo Mã nhân sự, chưa có thì email) — tiêu đề mã đơn / phiếu / ticket · tên bước · lúc quá hạn SLA · hạn giải trình,
 hạn = ngày hạn giải trình, khẩn (🔴) khi còn ≤ 6 giờ làm việc, bấm mở "Cần tôi giải trình". Luôn gửi ẢNH CHỤP ĐỦ (`toanBo`): ca đã giải trình / chuyển Tồn

@@ -10,6 +10,8 @@ import { BoLocTren, LenDay, LenTren, MoTa } from "../gd/oDich";
 import { useLocClient } from "../lib/useLocClient";
 import { ChartCard } from "../components/charts/ChartCard";
 import { HBarList } from "../components/charts/BarCharts";
+import { Drawer } from "../components/ui/Drawer";
+import { fmtDateTime } from "../lib/format";
 
 // Bao cao "Toc do xu ly" (SLA theo tai khoan x giai doan quy trinh) - them 04/09/2026, xem
 // backend/src/lib/slaMetrics.ts cho thuat toan tinh gio cho + backend/src/routes/baoCaoTocDoXuLy.ts
@@ -55,14 +57,28 @@ const LUONG_ORDER: GiaiDoanMeta["luong"][] = ["mua_cong_no", "tra_hang", "pxk", 
 function defaultMonth(): string {
   return new Date().toISOString().slice(0, 7);
 }
+// Ky tuan = thu 6 tuan truoc -> het thu 5 (v1.637, chot 2026-12-18 - khop backend lib/slaMetrics.ts weekRange); nhan "Www" = tuan ISO chua ngay
+// thu 5 ket thuc ky -> thu 6 / 7 / CN da thuoc ky tuan ISO ke tiep (lay tuan ISO cua hom nay + 3 ngay).
 function defaultWeek(): string {
   const d = new Date();
-  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + 3));
   const dayNum = date.getUTCDay() || 7;
   date.setUTCDate(date.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
   const weekNo = Math.ceil(((date.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
   return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+/** "YYYY-Www" -> "T6 11/12 – T5 17/12" (khoang ngay that cua ky tuan, hien canh o chon tuan). */
+function khoangTuan(ky: string): string {
+  const m = /^(\d{4})-W(\d{2})$/.exec(ky);
+  if (!m) return "";
+  const th = new Date(Date.UTC(Number(m[1]), 0, 4 + (Number(m[2]) - 1) * 7));
+  th.setUTCDate(th.getUTCDate() - (th.getUTCDay() || 7) + 4); // thu 5 tuan ISO = ngay cuoi ky
+  const dau = new Date(th);
+  dau.setUTCDate(th.getUTCDate() - 6); // thu 6 tuan truoc
+  const f = (x: Date) => `${String(x.getUTCDate()).padStart(2, "0")}/${String(x.getUTCMonth() + 1).padStart(2, "0")}`;
+  return `T6 ${f(dau)} – T5 ${f(th)}`;
 }
 
 function fmtGio(h: number | null): string {
@@ -250,6 +266,7 @@ async function downloadBaoCaoTocDo(stages: GiaiDoanMeta[], filters: Filters) {
 
 function StageLeaderboard({ stage, filters }: { stage: GiaiDoanMeta; filters: Filters }) {
   const { data, isLoading } = useXepHang(stage.key, filters);
+  const [moTk, setMoTk] = useState<XepHangRow | null>(null);
   // v1.604: loc + sap xep kieu Excel tren tieu de (client).
   const locXh = useLocClient(data?.rows ?? [], [
     { k: "tk", l: "Tài khoản", v: (r) => r.ten ?? r.email },
@@ -325,7 +342,15 @@ function StageLeaderboard({ stage, filters }: { stage: GiaiDoanMeta; filters: Fi
                 </tr>
               )}
               {locXh.dong.map((r) => (
-                <tr key={r.email} className="border-b border-[var(--line)] last:border-0">
+                <tr
+                  key={r.email}
+                  className="border-b border-[var(--line)] last:border-0 hover:bg-slate-50 cursor-pointer focus-ring"
+                  onClick={() => setMoTk(r)}
+                  role="button"
+                  tabIndex={0}
+                  title="Bấm để xem danh sách ca (lượt xử lý) — ca quá hạn SLA ở đầu"
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setMoTk(r); } }}
+                >
                   <td className="px-3 py-2">
                     <div className="font-medium">{r.ten ?? r.email}</div>
                     <div className="text-xs text-[var(--ink-400)]">{r.email}</div>
@@ -343,7 +368,122 @@ function StageLeaderboard({ stage, filters }: { stage: GiaiDoanMeta; filters: Fi
           </table>
         </div>
       </div>
+      {moTk && <ChiTietCaDrawer stage={stage} filters={filters} tk={moTk} onClose={() => setMoTk(null)} />}
     </div>
+  );
+}
+
+// DANH SACH CA cua 1 tai khoan o 1 giai doan (v1.637, chu he thong 2026-12-18: "báo cáo có ds ca bị quá hạn, tôi cần khi click vào sẽ xem được ds").
+// GET /bao-cao-toc-do/chi-tiet - cung bo loc ky / khu vuc / nhom voi bang. Mac dinh chi hien ca QUA HAN SLA (gio cho > SLA buoc); bam ma mo chi tiet o tab moi.
+interface CaRow {
+  doi_tuong_id: string; ma_lk: string | null; ten_lk: string | null; nguoi_nhan: string | null;
+  tu_trang_thai: string; den_trang_thai: string; tu_choi: boolean; vao_luc: string; xu_ly_luc: string; gio_cho: number; qua_han: boolean | null;
+}
+function ChiTietCaDrawer({ stage, filters, tk, onClose }: { stage: GiaiDoanMeta; filters: Filters; tk: XepHangRow; onClose: () => void }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["bao-cao-toc-do-chi-tiet", stage.key, tk.email, filters.kyLoai, filters.ky, [...filters.khuVuc].join(","), filters.nhomId],
+    queryFn: () =>
+      api.get<{ sla_gio: number | null; rows: CaRow[] }>(
+        `/bao-cao-toc-do/chi-tiet${buildQuery({
+          giai_doan: stage.key, email: tk.email, ky_loai: filters.kyLoai, ky: filters.ky,
+          khu_vuc: [...filters.khuVuc].join(",") || undefined, nhom_id: filters.nhomId || undefined,
+        })}`,
+      ),
+  });
+  const rows = data?.rows ?? [];
+  const soQuaHan = rows.filter((r) => r.qua_han).length;
+  const coSla = data?.sla_gio != null;
+  const [che, setChe] = useState<"qua_han" | "tat_ca" | null>(null);
+  const cheDo = che ?? (soQuaHan > 0 ? "qua_han" : "tat_ca");
+  const hien = cheDo === "qua_han" ? rows.filter((r) => r.qua_han) : rows;
+  const loc = useLocClient(hien, [
+    { k: "ma", l: "Mã", v: (r) => r.doi_tuong_id },
+    { k: "lk", l: "Linh kiện / người nhận", v: (r) => [r.ma_lk, r.ten_lk, r.nguoi_nhan].filter(Boolean).join(" ") },
+    { k: "vao", l: "Vào bước", v: (r) => r.vao_luc },
+    { k: "xu_ly", l: "Xử lý lúc", v: (r) => r.xu_ly_luc },
+    { k: "gio", l: "Giờ chờ", v: (r) => r.gio_cho, so: true },
+    { k: "sla", l: "SLA", v: (r) => (r.qua_han == null ? "—" : r.qua_han ? "Quá hạn" : "Đúng hạn") },
+    { k: "kq", l: "Kết quả", v: (r) => (r.tu_choi ? "Từ chối" : "Đã xử lý") },
+  ]);
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      width="max-w-5xl"
+      title={
+        <div>
+          <div>{tk.ten ?? tk.email}</div>
+          <div className="text-xs font-normal text-[var(--ink-400)]">
+            {stage.label} · {filters.kyLoai === "tuan" ? `Tuần ${filters.ky.slice(-2)} (${khoangTuan(filters.ky)})` : `Tháng ${filters.ky}`}
+            {coSla ? ` · SLA ${data!.sla_gio}h làm việc` : " · bước chưa đặt SLA"}
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <div className="filter-tabs flex">
+            <button type="button" className={`focus-ring filter-tab ${cheDo === "qua_han" ? "active" : ""}`} onClick={() => setChe("qua_han")} disabled={!coSla}>
+              Quá hạn ({isLoading ? "…" : soQuaHan})
+            </button>
+            <button type="button" className={`focus-ring filter-tab ${cheDo === "tat_ca" ? "active" : ""}`} onClick={() => setChe("tat_ca")}>
+              Tất cả ({isLoading ? "…" : rows.length})
+            </button>
+          </div>
+          <span className="text-xs text-[var(--ink-400)]">Giờ chờ = giờ làm việc từ lúc vào bước đến lúc tài khoản này xử lý. Bấm mã để mở chi tiết.</span>
+        </div>
+        {loc.thanh}
+        <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]">
+          <div className="overflow-x-auto">
+            <table className="tbl w-full">
+              <thead>
+                <tr className="tbl-head">
+                  <th className="px-3 py-2 whitespace-nowrap">Mã{loc.nut("ma")}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">Linh kiện / người nhận{loc.nut("lk")}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">Vào bước{loc.nut("vao")}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">Xử lý lúc{loc.nut("xu_ly")}</th>
+                  <th className="px-3 py-2 text-right whitespace-nowrap">Giờ chờ{loc.nut("gio")}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">SLA{loc.nut("sla")}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">Kết quả{loc.nut("kq")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading && (
+                  <tr><td colSpan={7} className="px-3 py-6 text-center text-[var(--ink-400)]">Đang tải…</td></tr>
+                )}
+                {!!error && (
+                  <tr><td colSpan={7} className="px-3 py-6 text-center text-[var(--coral-600)]">Không tải được danh sách ca.</td></tr>
+                )}
+                {!isLoading && !error && loc.dong.length === 0 && (
+                  <tr><td colSpan={7} className="px-3 py-6 text-center text-[var(--ink-400)]">{cheDo === "qua_han" ? "Không có ca quá hạn." : "Không có ca nào."}</td></tr>
+                )}
+                {loc.dong.map((r) => (
+                  <tr key={`${r.doi_tuong_id}|${r.vao_luc}`} className="border-b border-[var(--line)] last:border-0">
+                    <td className="px-3 py-2 whitespace-nowrap font-mono">
+                      <a href={`/${r.doi_tuong_id}`} target="_blank" rel="noreferrer" className="text-[var(--color-link)] hover:underline">{r.doi_tuong_id} ↗</a>
+                    </td>
+                    <td className="px-3 py-2 max-w-[260px] truncate" title={[r.ma_lk, r.ten_lk, r.nguoi_nhan].filter(Boolean).join(" · ")}>
+                      {r.ma_lk ? <span className="font-mono">{r.ma_lk}</span> : null} {r.ten_lk ?? r.nguoi_nhan ?? "—"}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">{fmtDateTime(r.vao_luc)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{fmtDateTime(r.xu_ly_luc)}</td>
+                    <td className="px-3 py-2 text-right font-mono font-semibold whitespace-nowrap">{fmtGio(r.gio_cho)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {r.qua_han == null ? <span className="text-[var(--ink-400)]">—</span> : r.qua_han ? (
+                        <span className="font-semibold text-[var(--coral-600)]">✗ Quá hạn</span>
+                      ) : (
+                        <span className="text-[var(--teal-600)]">✓ Đúng hạn</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">{r.tu_choi ? "Từ chối" : "Đã xử lý"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </Drawer>
   );
 }
 
@@ -463,12 +603,15 @@ function FilterBar({ filters, setFilters }: { filters: Filters; setFilters: (f: 
             className="focus-ring border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
           />
         ) : (
+          <>
           <input
             type="week"
             value={filters.ky}
             onChange={(e) => setFilters({ ...filters, ky: e.target.value })}
             className="focus-ring border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
           />
+          <span className="text-xs text-[var(--ink-500)] whitespace-nowrap" title="Kỳ tuần tính từ thứ 6 tuần trước đến hết thứ 5">{khoangTuan(filters.ky)}</span>
+          </>
         )}
         </LenTren>
         <BoLocTren soDangLoc={(filters.nhomId ? 1 : 0) + (filters.khuVuc.size ? 1 : 0)} onXoa={() => setFilters({ ...filters, nhomId: "", khuVuc: new Set() })}>

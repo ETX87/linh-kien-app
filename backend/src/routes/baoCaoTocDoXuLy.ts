@@ -9,6 +9,7 @@ import { docCauHinh } from "../lib/viPham";
 import {
   STAGE_DEFS,
   STAGE_SLA_MA,
+  STAGE_BY_KEY,
   computeAllStageInstances,
   resolveKyRange,
   currentKy,
@@ -113,19 +114,25 @@ interface TongHop {
   giai_doan: Record<string, TongHopGiaiDoan>;
 }
 
-async function docTongHop(c: Context<{ Bindings: Env }>, dongBo: boolean): Promise<TongHop> {
+// Bo loc chung cua /tong-hop va /chi-tiet (ky + khu vuc + loai de xuat / nhom) - 2 man phai ra CUNG tap luot.
+async function docBoLoc(c: Context<{ Bindings: Env }>) {
   const user = c.get("user");
-  const kyLoai = c.req.query("ky_loai") === "tuan" ? "tuan" : "thang";
+  const kyLoai: "thang" | "tuan" = c.req.query("ky_loai") === "tuan" ? "tuan" : "thang";
   const ky = c.req.query("ky") || currentKy(kyLoai);
   const khuVuc = c.req.query("khu_vuc")?.trim() || undefined;
   const loaiDeXuat = c.req.query("loai_de_xuat")?.trim() || undefined;
   const nhomId = c.req.query("nhom_id")?.trim() || undefined;
-
   const scopeEmails = await resolveScopeEmails(c.env.DB, user, khuVuc);
   const loaiDeXuatOptions = await resolveLoaiDeXuatOptions(c.env.DB, loaiDeXuat, nhomId);
   const filter: StageFilter = { scopeEmails, loaiDeXuatOptions };
+  return { kyLoai, ky, khuVuc, loaiDeXuat, nhomId, scopeEmails, filter };
+}
+
+async function docTongHop(c: Context<{ Bindings: Env }>, dongBo: boolean): Promise<TongHop> {
+  const user = c.get("user");
+  const { kyLoai, ky, khuVuc, loaiDeXuat, nhomId, scopeEmails, filter } = await docBoLoc(c);
   const scopeKeyPart = scopeEmails === null ? "all" : [...scopeEmails].sort().join(",");
-  const key = buildReportKey("bao-cao-toc-do/tong-hop-v2" /* v1.551: gio lam viec */, { ky_loai: kyLoai, ky, khu_vuc: khuVuc, loai_de_xuat: loaiDeXuat, nhom_id: nhomId }, [scopeKeyPart]);
+  const key = buildReportKey("bao-cao-toc-do/tong-hop-v3" /* v1.551: gio lam viec; v1.637: tuan thu 6 -> thu 5 */, { ky_loai: kyLoai, ky, khu_vuc: khuVuc, loai_de_xuat: loaiDeXuat, nhom_id: nhomId }, [scopeKeyPart]);
   const ngay = getVnDateStr();
 
   if (!dongBo) {
@@ -165,6 +172,62 @@ async function docTongHop(c: Context<{ Bindings: Env }>, dongBo: boolean): Promi
 // GET /tong-hop?ky_loai=&ky=&khu_vuc=&nhom_id=&dong_bo=1 — ca 14 giai doan trong 1 lan goi.
 baoCaoTocDoXuLy.get("/tong-hop", async (c) => {
   return c.json(await docTongHop(c, c.req.query("dong_bo") === "1"));
+});
+
+// GET /chi-tiet?giai_doan=&email=&ky_loai=&ky=&khu_vuc=&nhom_id= (v1.637, chu he thong 2026-12-18: "báo cáo có ds ca bị quá hạn, tôi cần khi click
+// vao sẽ xem được ds") - danh sach TUNG luot cua 1 tai khoan o 1 giai doan trong ky, CUNG bo loc voi /tong-hop. Tinh truc tiep (khong qua ban luu
+// theo ngay) nen co the lech vai luot voi bang da luu neu du lieu doi trong ngay - bam "Đồng bộ" de khop. Qua han = gio cho (gio lam viec) > SLA buoc.
+baoCaoTocDoXuLy.get("/chi-tiet", async (c) => {
+  const giaiDoan = c.req.query("giai_doan");
+  const email = c.req.query("email")?.trim().toLowerCase();
+  const stage = giaiDoan ? STAGE_BY_KEY.get(giaiDoan) : undefined;
+  if (!stage) return c.json({ error: "INVALID_GIAI_DOAN" }, 400);
+  if (!email) return c.json({ error: "MISSING_EMAIL" }, 400);
+  const { kyLoai, ky, filter } = await docBoLoc(c);
+  const range = resolveKyRange(kyLoai, ky);
+  const all = await computeAllStageInstances(c.env.DB);
+  const ds = filterInstances(all, stage.key, range, filter).filter((i) => i.nguoiXuLy.toLowerCase() === email);
+  const slaMa = STAGE_SLA_MA[stage.key];
+  const sla = slaMa ? (await docCauHinh(c.env.DB)).get(slaMa) : undefined;
+  const slaGio = sla ? sla.so_gio : null;
+
+  // Mo ta ngan tung doi tuong: don / ticket = ma LK + ten; phieu = nguoi nhan hang.
+  const ids = [...new Set(ds.map((i) => i.doiTuongId))];
+  const moTa = new Map<string, { ma_lk: string | null; ten: string | null; nguoi_nhan: string | null }>();
+  if (ids.length) {
+    const bind = JSON.stringify(ids);
+    const [don, tlk, pxk] = await Promise.all([
+      c.env.DB.prepare("SELECT id, ma_lk, ten_lk_snapshot AS ten, nguoi_nhan_hang AS nguoi_nhan FROM dat_don_hang WHERE id IN (SELECT value FROM json_each(?))").bind(bind)
+        .all<{ id: string; ma_lk: string | null; ten: string | null; nguoi_nhan: string | null }>(),
+      c.env.DB.prepare("SELECT t.id, d.ma_lk, d.ten_lk_snapshot AS ten, d.nguoi_nhan_hang AS nguoi_nhan FROM thieu_lk t JOIN dat_don_hang d ON d.id = t.dat_don_hang_id WHERE t.id IN (SELECT value FROM json_each(?))").bind(bind)
+        .all<{ id: string; ma_lk: string | null; ten: string | null; nguoi_nhan: string | null }>(),
+      c.env.DB.prepare("SELECT id, NULL AS ma_lk, NULL AS ten, nguoi_nhan_hang AS nguoi_nhan FROM phieu_xuat_kho WHERE id IN (SELECT value FROM json_each(?))").bind(bind)
+        .all<{ id: string; ma_lk: string | null; ten: string | null; nguoi_nhan: string | null }>(),
+    ]);
+    for (const r of [...(don.results ?? []), ...(tlk.results ?? []), ...(pxk.results ?? [])]) moTa.set(r.id, r);
+  }
+  const nhan = [...new Set([...moTa.values()].map((m) => m.nguoi_nhan).filter((e): e is string => !!e))];
+  const tenNhan = nhan.length ? await tenNguoiMap(c.env.DB, nhan) : new Map<string, string>();
+
+  const rows = ds
+    .map((i) => {
+      const m = moTa.get(i.doiTuongId);
+      return {
+        doi_tuong_id: i.doiTuongId,
+        ma_lk: m?.ma_lk ?? null,
+        ten_lk: m?.ten ?? null,
+        nguoi_nhan: m?.nguoi_nhan ? tenNhan.get(m.nguoi_nhan) ?? m.nguoi_nhan : null,
+        tu_trang_thai: i.fromState,
+        den_trang_thai: i.toState,
+        tu_choi: stage.tuChoiStates.includes(i.toState),
+        vao_luc: i.batDau,
+        xu_ly_luc: i.ngayXuLy,
+        gio_cho: i.gioCho,
+        qua_han: slaGio != null ? i.gioCho > slaGio : null,
+      };
+    })
+    .sort((a, b) => b.gio_cho - a.gio_cho);
+  return c.json({ giai_doan: stage.key, ten_giai_doan: stage.label, email, ky_loai: kyLoai, ky, sla_gio: slaGio, rows });
 });
 
 // GET /xep-hang?giai_doan= — giu cho tab cu (truoc v1.447), doc tu CUNG ban luu theo ngay.
