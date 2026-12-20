@@ -101,12 +101,13 @@ partnerApi.get("/v1/linh-kien/danh-sach", async (c) => {
 
 // GET /api/partner/v1/danh-ba-kho - kho cong ty + moi ma KTV (ma MISA = ma kho cua KTV trong file ton kho). dang_lam = ma KTV
 // khong bi tat (ngung_hoat_dong) va Gmail dang nhap khong bi khoa (ETX nghi viec / Admin khoa).
+// email (2026-12-20, app "Mua doanh thu DVBH" gui mail bao cao tien LK cho KTV) = Gmail dang nhap cua ma KTV (ktv_lien_he.email_dang_nhap), null khi trong.
 partnerApi.get("/v1/danh-ba-kho", async (c) => {
   const [kho, ktv] = await Promise.all([
     c.env.DB.prepare("SELECT ma, ten, bat_tat FROM kho_cong_ty ORDER BY ma").all(),
     c.env.DB.prepare(
       `SELECT k.ma_ktv, k.ma_misa, COALESCE(NULLIF(TRIM(k.ten_misa), ''), NULLIF(TRIM(k.ten_hien_thi), ''), k.ma_ktv) AS ten,
-              k.vai_tro_ktv, k.khu_vuc_ma, kv.ten AS khu_vuc_ten,
+              k.vai_tro_ktv, k.khu_vuc_ma, kv.ten AS khu_vuc_ten, NULLIF(TRIM(k.email_dang_nhap), '') AS email,
               CASE WHEN k.ngung_hoat_dong = 1 OR COALESCE(u.bi_khoa, 0) = 1 THEN 0 ELSE 1 END AS dang_lam
        FROM ktv_lien_he k
        LEFT JOIN khu_vuc kv ON kv.ma = k.khu_vuc_ma

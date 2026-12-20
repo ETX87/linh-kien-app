@@ -684,7 +684,7 @@ Không tham số. Trả toàn bộ kho công ty và mọi mã KTV.
   "kho_cong_ty": [ { "ma": "6803", "ten": "Kho 6803 - Q2 HCM", "bat_tat": 1 } ],
   "ktv": [
     { "ma_ktv": "toannv.mb", "ma_misa": "CTV0015", "ten": "Nguyễn Văn Toàn", "vai_tro_ktv": "KTV",
-      "khu_vuc_ma": "MB3", "khu_vuc_ten": "Miền Bắc 3", "dang_lam": 1 }
+      "khu_vuc_ma": "MB3", "khu_vuc_ten": "Miền Bắc 3", "email": "toannv@example.com", "dang_lam": 1 }
   ]
 }
 ```
@@ -693,6 +693,7 @@ Không tham số. Trả toàn bộ kho công ty và mọi mã KTV.
 |---|---|
 | `ma_misa` | Mã MISA của KTV = mã kho của KTV trong `/v1/ton-kho?nguon=ktv` (`null` = chưa có mã) |
 | `dang_lam` | `1` = mã đang hoạt động và tài khoản không bị khoá; `0` = mã đã tắt hoặc tài khoản bị khoá (nghỉ việc) |
+| `email` | Gmail đăng nhập của mã KTV (`null` = chưa có). Thêm 20/12/2026 cho app "Mua doanh thu DVBH" gửi mail báo cáo tiền linh kiện cho KTV |
 
 ---
 
