@@ -1564,4 +1564,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: `GET /api/partner/v1/danh-ba-kho` trả thêm `email` = Gmail đăng nhập của mã KTV (`ktv_lien_he.email_dang_nhap`, rỗng → null). Không đổi trường cũ
   (đối tác khác — app Phân tích tồn kho — không ảnh hưởng). Sửa hướng dẫn API §4.14.
 - Kiểm thử: typecheck backend.
-- Còn dở: chưa deploy (tăng APP_VERSION 1.639) — cần trước khi app Mua doanh thu DVBH kéo email.
+- Lên bản thật 20/12/2026: v1.639 (commit a9b0a2c, không migration, Worker 1d300384). Sau đó app Mua doanh thu DVBH lên v0.013 (gửi mail nhân viên).
