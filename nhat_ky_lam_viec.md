@@ -1558,7 +1558,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: nhãn tuần khớp kỳ báo cáo Tốc độ xử lý cho 792 ngày (12/2025 → 01/2028); khoảng ngày suy ngược đúng cả kỳ giao năm (w53/2026, w01/2027); typecheck.
 - Lên bản thật 18/12/2026: v1.638 (commit cc09026, không migration, Worker 2783ff84); production phục vụ JS có "1.638".
 
-## 20/12/2026 — (chưa deploy, vẫn v1.638): API danh bạ KTV trả thêm email
+## 20/12/2026 — v1.639: API danh bạ KTV trả thêm email
 
 - Yêu cầu (chủ hệ thống, phiên app "Mua doanh thu DVBH"): "thêm tính năng gửi mail cho nhân viên" — email KTV chọn "kéo từ app đặt hàng".
 - Đã làm: `GET /api/partner/v1/danh-ba-kho` trả thêm `email` = Gmail đăng nhập của mã KTV (`ktv_lien_he.email_dang_nhap`, rỗng → null). Không đổi trường cũ
