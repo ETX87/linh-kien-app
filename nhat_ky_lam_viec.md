@@ -1578,3 +1578,16 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Kế toán import → bị chặn; file mới, import dự phòng mới hơn, thiếu dòng, sai khoá → đều đúng (3 trường hợp sau giữ tồn cũ). Lịch 30 phút: có bản hôm nay → không gọi; chỉ có bản hôm qua → tự lấy; chưa bật → không đụng.
 - Lên bản thật 23/12/2026: v1.640 (commit 9bf78dd, không migration, Worker 192c43e0). CHƯA chuyển nguồn: còn chờ đặt secret TONKHO_3T_API_KEY rồi Admin bấm chuyển ở màn Công nợ;
   tới lúc đó Kế toán vẫn import file như cũ, chưa bị khoá, chưa nhận thông báo.
+
+## 23/12/2026 — v1.641: Sửa lỗi vỡ màn tạo đơn khi gõ tìm linh kiện
+
+- Yêu cầu (nguyên văn): "BUG: người dùng tạo đơn đặt linh kiện, ấn số 3 hoặc 4 thì bị bug, đẩy ra lỗi không màn hình không hỗ trợ phải ấn thử lại, thử lại vẫn không được" +
+  "ấn vào lúc chọn danh sách linh kiện".
+- Nguyên nhân tái hiện được: trình duyệt tự dịch trang (Google Dịch) thay chữ trong trang; khi số gõ khớp 1 linh kiện đang nằm ở nhóm đầu danh sách ("Chọn gần đây"), app đổi
+  chữ thường sang chữ tô đậm và gỡ đoạn chữ đã bị thay → lỗi removeChild → "Có lỗi khi hiển thị màn hình này". Thử lại rồi gõ lại số đó thì lỗi tiếp.
+  Chưa xác nhận trên máy người báo lỗi là có bật dịch trang.
+- Who: mọi người tạo / sửa đơn. When: gõ ô "Mã linh kiện". Where: form tạo đơn (web + điện thoại), Bảng giá. What: gõ tìm không còn vỡ màn. Why: không đặt được hàng.
+  How: thao tác như cũ; người đang bật dịch thì tải lại trang 1 lần.
+- Đã làm: `components/ui/ToDam.tsx` luôn bọc chữ trong thẻ riêng; `index.html` cấm trình duyệt tự dịch (app đã có sẵn VI / EN / ID).
+- Kiểm thử: bộ tìm chạy với 7.192 mã thật, không lỗi; trên khung điện thoại (danh mục thật): code cũ + giả lập dịch → đúng màn lỗi; code cũ, không dịch → không lỗi;
+  code mới + giả lập dịch, gõ z / 3 / 4 / 2 / 1 rồi chọn mã → không lỗi. Typecheck frontend, vite build qua.

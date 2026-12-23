@@ -2290,3 +2290,10 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   - FE `modules/tonKho/NguonTonKho.tsx` (màn Công nợ): nguồn, giờ nạp, cảnh báo lỗi / quá 60 giờ.
   - Đối chiếu 23/12: 8.822 / 8.822 dòng khớp số. Khác duy nhất: 46 dòng mã kho `KTV0451 MNH Sơn` trước chưa khớp KTV (mã MISA khai `KTV0451`), nay về đúng `sonnmh.dvbh-hcm`.
   - Nhánh `claude/nguon-ton-kho-hub` (kéo từ app Phân tích tồn kho) không dùng nữa.
+
+## Trình duyệt tự dịch trang làm vỡ màn (23/12/2026) — v1.641
+
+- Google Dịch thay nút chữ bằng `<font>` ngoài tầm React; React gỡ nút chữ cũ → `NotFoundError: removeChild` → ErrorBoundary. Gặp ở `ToDam` khi đổi từ chữ trần (ô tìm trống)
+  sang các đoạn tô đậm, chỉ với dòng giữ nguyên vị trí nhóm đầu ("Chọn gần đây") nên chỉ vài ký tự bị lỗi.
+- Đã làm: `ToDam` luôn trả `<span>`; `index.html` có `translate="no"` + `<meta name="google" content="notranslate">`.
+- Khi viết component đổi qua lại giữa chữ trần và phần tử → bọc chữ trong `<span>`.
