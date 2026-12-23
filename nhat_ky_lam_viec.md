@@ -1565,3 +1565,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   (đối tác khác — app Phân tích tồn kho — không ảnh hưởng). Sửa hướng dẫn API §4.14.
 - Kiểm thử: typecheck backend.
 - Lên bản thật 20/12/2026: v1.639 (commit a9b0a2c, không migration, Worker 1d300384). Sau đó app Mua doanh thu DVBH lên v0.013 (gửi mail nhân viên).
+
+## 23/12/2026 — v1.640: Tự lấy tồn kho từ hệ 3T Tồn Kho & Công nợ (mã việc 3TTA-261213-219755)
+
+- Yêu cầu (nguyên văn): "kiểm tra dữ liệu tồn kho hiện tại sẽ load từ hệ thống này về => phân tích" → "Thay luôn" → "thay xong khóa luôn rồi báo cho kế toán lý do".
+  Chủ hệ thống cho biết đây là yêu cầu cũ từ Ms Hoa, mã 3TTA-261213-219755 (có trước khi dùng mã MAY-xxxxx).
+  Lịch lấy: "mỗi ngày sẽ kéo 1 tự động kho 1 lần cách nhau nửa tiếng đến khi nào load được dữ liệu mới nhất thì dừng lại + thêm 1 nút đồng bộ thủ công".
+- Who: Admin chuyển nguồn; Kế toán thôi import; mọi vai trò dùng số tồn mới. When: mỗi ngày từ 8h, 30 phút thử 1 lần đến khi có bản nạp hôm nay (giờ bắt đầu 8h do máy tự chọn). Where: màn Công nợ, khung "Tự lấy từ hệ 3T".
+  What: thay tồn kho công ty + tồn KTV bằng số của hệ 3T, khoá import của Kế toán, báo lý do. Why: 1 file phải nạp 2 nơi, dễ quên / lệch.
+  How: Admin bấm "Chuyển sang tự lấy từ hệ 3T" → app đối chiếu, khớp mới chuyển; "Đồng bộ ngay" nếu không muốn đợi hoặc Kế toán nạp lại file; hệ 3T hỏng thì Admin "Import dự phòng" / "Quay về import file".
+- Kiểm thử: typecheck, build; chạy trên máy với bản sao tồn thật + API thật: chuyển nguồn 8.822 dòng ~5,5 giây, so từng dòng khớp số 100% (46 dòng chỉ đổi KTV); 1 mã lệch → dừng;
+  Kế toán import → bị chặn; file mới, import dự phòng mới hơn, thiếu dòng, sai khoá → đều đúng (3 trường hợp sau giữ tồn cũ). Lịch 30 phút: có bản hôm nay → không gọi; chỉ có bản hôm qua → tự lấy; chưa bật → không đụng.

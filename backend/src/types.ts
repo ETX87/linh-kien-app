@@ -107,6 +107,8 @@ export interface Env {
   // external_systems (code=linh_kien_app) cua khovan (lookup_api_key/action_api_key).
   KHOVAN_LOOKUP_API_KEY?: string;
   KHOVAN_PARTNER_API_KEY?: string;
+  // API ton kho 3T (chi doc) - nguon ton kho cua app tu v1.640, xem lib/tonKho3t.ts.
+  TONKHO_3T_API_KEY?: string;
   // Them 2026-09-12: nguon chinh cap nhat danh muc linh_kien - API doi tac "gia88" tra ve JSON bang
   // gia (xem api-lk-prices_gia88.md o goc repo + lib/gia88Client.ts/gia88Sync.ts). KHAC CASE_LOOKUP_*/
   // *_SYNC_* o tren: gia88 la Google Cloud Function (asia-southeast1-...cloudfunctions.net), KHONG

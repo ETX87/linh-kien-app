@@ -2274,3 +2274,19 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   Route khovan: quyền = `bo_phan = 'kho'` (khác 403 `KHONG_PHAI_BO_PHAN_KHO`), `actor_email` bắt buộc + đúng dạng email (400 `MISSING_ACTOR_EMAIL` / `ACTOR_EMAIL_KHONG_HOP_LE`,
   không bắt buộc có tài khoản app này; lưu chữ thường), `bang_chung` chỉ giữ link host Drive (`laUrlAnhDrive`, link khác bị bỏ qua âm thầm như màn nội bộ).
   `dayCongNhiemVu` gọi ở route (lib/congNhiemVu import lib/viPham — tránh vòng).
+
+- **v1.640 (23/12/2026, mã việc 3TTA-261213-219755)** — **Tự lấy tồn kho từ API 3T Tồn Kho & Công nợ**, thay việc Kế toán import file. `lib/tonKho3t.ts`; tài liệu API
+  `https://tro-ly-may.web.app/huong-dan/api-ton-kho-nhap-hang.md` (60 lượt / phút, 2.000 lượt / ngày; 1 lần lấy ~10 lượt, chỉ `/tinh-trang` khi không có phiên mới).
+  - Secret `TONKHO_3T_API_KEY`. Công tắc `app_settings.nguon_ton_kho` = `api` | `file` (thiếu = file). Trạng thái lần lấy: `ton_kho_3t_trang_thai`.
+  - Ghi thẳng `ktv_ton_kho` + `kho_cong_ty_ton_kho` + `ktv_ton_kho_import_meta` trong 1 batch (json_each, 1.000 dòng / bind). `updated_at` của meta = **`napLuc` đổi giờ VN**
+    (không phải lúc app tải về) — mốc này quyết định đơn nào coi là MISA đã trừ. Meta thêm `nguon: "api"`, `phien_ban_3t`. `ky_tu_ngay` suy ra = ngày 01 của tháng (API không trả).
+  - Ghép KTV: `maKtv` = `ktv_lien_he.ma_ktv` trước, rồi `ma_misa`; không khớp → `ma_ktv` NULL. API không trả tên kho KTV → giữ `ten_kho` đã biết trong bảng cũ.
+  - Giữ tồn cũ khi: API lỗi / sai khoá, thiếu dòng so với `/tinh-trang`, phiên đổi giữa chừng, dòng trùng, số dòng < 50% đang có, bản API nạp trước mốc đang dùng (`cu_hon`,
+    vd Admin vừa import dự phòng — Admin bấm "Đồng bộ ngay" thì ghi đè).
+  - `GET /api/settings/ktv-ton-kho/nguon` (Admin / Kế toán), `POST /nguon` (Admin; sang `api`: cùng kỳ mà lệch tổng theo mã hàng → 409 `LECH_SO`, không ghi), `POST /lay-ngay`.
+    `POST /import` khi nguồn = api: Kế toán 403 `IMPORT_DA_KHOA`, Admin vẫn được. Chuyển xong tự báo chuông + push cho mọi Kế toán (`LOI_BAO_KE_TOAN`).
+  - Lịch (`layTuDong`, cron `0 * * * *` + `30 * * * *`; lượt phút 30 CHỈ lấy tồn): từ 8h, mỗi 30 phút thử 1 lần đến khi có bản Kế toán nạp hôm nay thì dừng, hôm sau lại chạy.
+    File nạp lại lần 2 trong ngày phải bấm "Đồng bộ ngay". Sau khi ghi chạy `tuDongXacNhanHangVe` + `xetLaiDonChoGsDuyet` như import, ghi tên Admin đã chuyển nguồn.
+  - FE `modules/tonKho/NguonTonKho.tsx` (màn Công nợ): nguồn, giờ nạp, cảnh báo lỗi / quá 60 giờ.
+  - Đối chiếu 23/12: 8.822 / 8.822 dòng khớp số. Khác duy nhất: 46 dòng mã kho `KTV0451 MNH Sơn` trước chưa khớp KTV (mã MISA khai `KTV0451`), nay về đúng `sonnmh.dvbh-hcm`.
+  - Nhánh `claude/nguon-ton-kho-hub` (kéo từ app Phân tích tồn kho) không dùng nữa.

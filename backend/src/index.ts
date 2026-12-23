@@ -19,6 +19,7 @@ import viPhamRoutes from "./routes/viPham";
 import { quetViPham } from "./lib/viPham";
 import { dayCongNhiemVu } from "./lib/congNhiemVu";
 import { dongBoNgayEo } from "./lib/dongBoNgayEo";
+import { layTuDong } from "./lib/tonKho3t";
 import pushRoutes from "./routes/push";
 import dvbhSyncRoutes from "./routes/dvbhSync";
 import gia88SyncRoutes from "./routes/gia88Sync";
@@ -124,6 +125,10 @@ export default {
   // cat request truoc khi cac lenh goi HTTP (qua CASE_LOOKUP_SERVICE) hoan tat.
   scheduled: async (event: ScheduledEvent, env: Env, ctx: ExecutionContext) => {
     ganEnvToanCuc(env);
+    // v1.640: ton kho tu API 3T (lib/tonKho3t.ts) - moi ngay tu 8h, thu lai moi 30 phut den khi co ban nap hom nay thi dung.
+    ctx.waitUntil(layTuDong(env, (p) => ctx.waitUntil(p)).then((kq) => { if (kq) console.log("[tonKho3t]", JSON.stringify(kq)); }).catch((err) => console.error("[tonKho3t]", err)));
+    // Luot phut 30 CHI de lay ton kho - moi viec ben duoi giu nhip dau gio.
+    if (event.cron === "30 * * * *") return;
     ctx.waitUntil(runDvbhSync(env, env.DB));
     // Xả bù hàng đợi báo khovan (14/12/2026, lib/khovanOutbox.ts) - mỗi giờ.
     ctx.waitUntil(xaKhovanOutbox(env).then((kq) => { if (kq.xu_ly || kq.con) console.log("[khovanOutbox]", JSON.stringify(kq)); }));

@@ -26,6 +26,7 @@ import { HBarList } from "../components/charts/BarCharts";
 import { fmtCompactVND, pct } from "../components/charts/chartUtils";
 import { Money } from "../components/ui/Money";
 import { CongNo0dTab } from "./CongNo0dTab";
+import { NguonTonKho, useNguonTonKho } from "./tonKho/NguonTonKho";
 import { LocCotBar, LocCotButton, useLocCot, type LocCotCfg } from "../components/ui/LocCot";
 import { giaTriCotClient, locVaSapXep, type CotClient } from "../lib/locCotClient";
 import { khopTim } from "../lib/boDau";
@@ -183,6 +184,9 @@ function TonKhoKtvContent() {
   // Import tồn kho MISA (ghi) - them 2026-09-21: Ke toan duoc mo them (adminOrKeToan o backend),
   // giong dung nhom canSeeChuaKhop o tren.
   const canManage = isAdmin || isKeToan;
+  // v1.640: nguon = he 3T -> Ke toan khong import nua, Admin giu nut de du phong.
+  const { data: nguon } = useNguonTonKho(canManage);
+  const duocImport = canManage && !!nguon && (isAdmin || !nguon.api);
   const [tab, setTab] = useState<"da-khop" | "chua-khop">("da-khop");
   const qc = useQueryClient();
   const addToast = useToast();
@@ -280,7 +284,7 @@ function TonKhoKtvContent() {
   return (
     <div className="space-y-3">
       <div className="text-xs text-[var(--ink-500)] flex items-center gap-1.5">
-        Tồn kho linh kiện đang giữ tại từng KTV, đối chiếu cùng Trần công nợ - import hàng ngày từ báo cáo "Tổng hợp tồn kho" của MISA.
+        Tồn kho linh kiện đang giữ tại từng KTV, đối chiếu cùng Trần công nợ - theo báo cáo "Tổng hợp tồn kho" MISA do Kế toán nạp.
         <Tooltip text={`Ghép theo cột "Mã kho" trong file MISA với "Mã tài khoản MISA" đã gán cho từng KTV (thẻ "KTV hiện trường" › Quản lý User). KTV chưa có Mã MISA hoặc Mã MISA không khớp sẽ bị bỏ qua khi import - xem danh sách "không khớp" sau khi import xong.`} />
       </div>
       {meta && (
@@ -296,11 +300,12 @@ function TonKhoKtvContent() {
           ({meta.so_dong} dòng đọc được)
         </div>
       )}
+      {canManage && nguon && <NguonTonKho info={nguon} isAdmin={isAdmin} />}
       <div className="flex flex-wrap gap-2 items-center">
-        {canManage && (
-          <LenDay chinh>
-          <Btn size="sm" onClick={() => { setImportOpen(true); setImportSummary(null); setImportTotal(0); setImportProcessed(0); }}>
-            📥 Import tồn kho MISA
+        {duocImport && (
+          <LenDay chinh={!nguon?.api}>
+          <Btn size="sm" variant={nguon?.api ? "ghost" : "primary"} onClick={() => { setImportOpen(true); setImportSummary(null); setImportTotal(0); setImportProcessed(0); }}>
+            {nguon?.api ? "📥 Import dự phòng" : "📥 Import tồn kho MISA"}
           </Btn>
           </LenDay>
         )}
@@ -337,7 +342,7 @@ function TonKhoKtvContent() {
       <div className="sm:hidden divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
         {isLoading && <div className="px-3 py-6 text-center text-sm text-[var(--ink-400)]">Đang tải…</div>}
         {!isLoading && allRows.length === 0 && (
-          <div className="px-3 py-6 text-center text-sm text-[var(--ink-400)]">Chưa có dữ liệu tồn kho{canManage ? ' - bấm "Import tồn kho MISA" để nhập.' : "."}</div>
+          <div className="px-3 py-6 text-center text-sm text-[var(--ink-400)]">Chưa có dữ liệu tồn kho{duocImport && !nguon?.api ? ' - bấm "Import tồn kho MISA" để nhập.' : "."}</div>
         )}
         {pageRows.map((r) => (
           <div
@@ -407,7 +412,7 @@ function TonKhoKtvContent() {
               )}
               {!isLoading && allRows.length === 0 && (
                 <tr>
-                  <td colSpan={13} className="px-3 py-6 text-center text-[var(--ink-400)]">Chưa có dữ liệu tồn kho{canManage ? ' - bấm "Import tồn kho MISA" để nhập.' : "."}</td>
+                  <td colSpan={13} className="px-3 py-6 text-center text-[var(--ink-400)]">Chưa có dữ liệu tồn kho{duocImport && !nguon?.api ? ' - bấm "Import tồn kho MISA" để nhập.' : "."}</td>
                 </tr>
               )}
               {pageRows.map((r) => (
@@ -463,7 +468,7 @@ function TonKhoKtvContent() {
 
       {detailKtv && <TonKhoChiTietModal row={detailKtv} onClose={() => setDetailKtv(null)} />}
 
-      {canManage && (
+      {duocImport && (
         <Modal open={importOpen} onClose={() => { if (!importRunning) setImportOpen(false); }} title="Import tồn kho MISA">
           <div className="space-y-3">
             <div className="text-xs text-[var(--ink-500)]">

@@ -200,7 +200,7 @@ const LUONG_THIEU_LK: Luong = {
   nhanh: [
     { ten: "Kho từ chối (sai TT) / Đã huỷ bỏ", loai: "huy", moTa: "Đơn gốc tự hủy, tiền về quỹ, báo người tạo. Kho / Mua hàng hủy ticket bắt buộc lý do." },
     { ten: "Đẩy lại ticket trong 24h", loai: "cho", moTa: "TN / Kế toán / Kho / Admin “↩ Đẩy lại ticket”: ticket về trạng thái mở trước đó, đơn về Chờ hàng, rút lại tiền đã hoàn từ quỹ." },
-    { ten: "📦 Rà soát hàng về", loai: "tu_dong", moTa: "Sau mỗi lần import tồn kho MISA (hoặc bấm tay): cấp tồn cho đơn Chờ hàng theo ưu tiên ca khiếu nại > ngày tạo cũ > ⭐ ưu tiên > giờ tạo; gặp đơn chỉ đủ 1 phần thì dừng mã đó để Kho quyết tách." },
+    { ten: "📦 Rà soát hàng về", loai: "tu_dong", moTa: "Sau mỗi lần tồn kho được cập nhật (tự lấy từ hệ 3T hoặc Admin import file, hay bấm tay): cấp tồn cho đơn Chờ hàng theo ưu tiên ca khiếu nại > ngày tạo cũ > ⭐ ưu tiên > giờ tạo; gặp đơn chỉ đủ 1 phần thì dừng mã đó để Kho quyết tách." },
   ],
 };
 

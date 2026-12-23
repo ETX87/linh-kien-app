@@ -43,6 +43,10 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
   `lib/tonKhoCongTy.ts`): tổng tồn file MISA mới nhất của mọi kho đang bật phục vụ khu vực − SL các đơn Mua / Công nợ (không TRỪ CÔNG NỢ, chưa từ chối / hủy)
   mà file chưa trừ: đơn tạo sau lần import, **hoặc tạo trước nhưng Kế toán chưa chốt xuất MISA trước lần import**; tính đơn của **mọi khu vực dùng chung kho**
   (vd kho 6803 phục vụ MN1 / MN2 / MN3 / B2B_MN…). Khi rà soát hàng về, các khu vực cùng nhóm kho chia chung phần tồn còn lại.
+- **Nguồn tồn kho** (v1.640): khi Admin đã bật "Tự lấy từ hệ 3T", mỗi ngày từ 8h app thử lấy từ hệ 3T Tồn Kho & Công nợ 30 phút / lần, có bản nạp hôm nay
+  thì thay toàn bộ tồn kho công ty + tồn KTV rồi dừng đến hôm sau. Kế toán nạp lại file trong ngày → bấm "Đồng bộ ngay" (Admin / Kế toán) ở màn Công nợ.
+  "Lần import" ở trên = lúc Kế toán nạp file ở hệ 3T. Kế toán không import ở app này nữa (nút khoá); Admin vẫn import dự phòng được. Lấy lỗi, thiếu dòng hoặc số dòng
+  sụt quá nửa thì giữ tồn cũ và cảnh báo ở màn Công nợ. Chưa bật thì Kế toán import file như cũ.
 - Mọi quyết định tự động ghi lý do vào lịch sử đơn; giao diện giải thích "đang ở đâu, chờ ai" bằng luồng quy trình ngang.
 
 - **Nhật ký chỉnh sửa linh kiện** (v1.618): mọi lần đổi cờ Bật / tắt mã, LK đặc thù, Only sửa chữa, Không kiểm tra tồn kho, Cho phép giá 0, Cấm bán, Thuế VAT,

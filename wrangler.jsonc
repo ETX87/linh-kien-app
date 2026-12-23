@@ -27,7 +27,8 @@
 
   // Them 2026-08-28 - dong bo danh ba KTV/danh muc linh kien sang he DVBH goc moi dau gio (xem
   // backend/src/lib/dvbhSyncClient.ts, index.ts `scheduled()`). Day la cron DUY NHAT cua he nay.
-  "triggers": { "crons": ["0 * * * *"] },
+  // "30 * * * *" (v1.640): CHI de lay ton kho 3T cach nhau 30 phut (lib/tonKho3t.ts layTuDong) - moi viec khac van chay dau gio.
+  "triggers": { "crons": ["0 * * * *", "30 * * * *"] },
 
   // Them 2026-10-08 (danh gia bao mat): app chay tren *.workers.dev nen KHONG dung duoc WAF/Rate Limiting rule cua
   // Cloudflare (can ten mien rieng) - gioi han tan suat lam ngay trong Worker (backend/src/lib/baoVe.ts). Theo TAI KHOAN

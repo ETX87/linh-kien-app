@@ -11,6 +11,7 @@ import { maKtvTheoTen } from "../lib/timTheoTen";
 import { quyVeMaChuan } from "../lib/linhKienXetDuyet";
 import { tuDongXacNhanHangVe } from "../lib/tuDongHangVe";
 import { xetLaiDonChoGsDuyet } from "../lib/tuDongDuyet";
+import { chuyenSangApi, chuyenVeFile, coKhoaTonKho3t, layTonKho3t, nguonTonKho } from "../lib/tonKho3t";
 
 // "Tồn kho KTV" (them 2026-08-29, phan hoi nguoi dung) - import hang ngay file "Tổng hợp tồn kho"
 // xuat tu MISA (mot bao cao gom NHIEU khoi "Kho: ..." xep lien tiep, moi khoi la 1 KTV/tram - xem
@@ -84,6 +85,43 @@ ktvTonKho.get("/import-meta", async (c) => {
   return c.json(row ? JSON.parse(row.value) : null);
 });
 
+// ---------- Nguon ton kho (v1.640, lib/tonKho3t.ts) ----------
+const adminOnly = async (c: Context<{ Bindings: Env }>, next: Next) => {
+  if (c.get("user").vai_tro !== "Admin") return c.json({ error: "FORBIDDEN" }, 403);
+  await next();
+};
+// GET /nguon - nguon dang dung + lan lay gan nhat + luc Ke toan nap file (moc ton).
+ktvTonKho.get("/nguon", adminOrKeToan, async (c) => {
+  const [nguon, tt, moc] = await Promise.all([
+    nguonTonKho(c.env.DB),
+    c.env.DB.prepare("SELECT value FROM app_settings WHERE key = 'ton_kho_3t_trang_thai'").first<{ value: string }>(),
+    c.env.DB.prepare("SELECT updated_at FROM app_settings WHERE key = 'ktv_ton_kho_import_meta'").first<{ updated_at: string }>(),
+  ]);
+  return c.json({ api: nguon.api, co_khoa: coKhoaTonKho3t(c.env), moc_ton: moc?.updated_at ?? null, lan_lay: tt ? JSON.parse(tt.value) : null });
+});
+// POST /nguon { nguon: "api" | "file" } - Admin doi nguon. Sang API: doi chieu voi ton dang dung, lech so cung ky -> 409, khong doi gi.
+ktvTonKho.post("/nguon", adminOnly, async (c) => {
+  const { nguon } = await c.req.json<{ nguon: string }>();
+  const nguoi = c.get("user").email;
+  if (nguon === "file") {
+    await chuyenVeFile(c.env.DB, nguoi);
+    return c.json({ ok: true });
+  }
+  if (nguon !== "api") return c.json({ error: "INVALID_BODY" }, 400);
+  if (!coKhoaTonKho3t(c.env)) return c.json({ error: "CHUA_CO_KHOA", message: "Chưa đặt khoá API tồn kho 3T (TONKHO_3T_API_KEY)." }, 400);
+  try {
+    const kq = await chuyenSangApi(c.env, nguoi, (p) => c.executionCtx.waitUntil(p));
+    return c.json(kq, kq.ok ? 200 : 409);
+  } catch (e) {
+    console.error("[tonKho3t chuyen]", e);
+    return c.json({ error: "API_LOI", message: String((e as Error)?.message ?? e).slice(0, 300) }, 502);
+  }
+});
+// POST /lay-ngay - nut "Đồng bộ ngay", khong doi luot tu dong. Admin: lay de ca khi ton dang dung moi hon (sau lan import du phong).
+ktvTonKho.post("/lay-ngay", adminOrKeToan, async (c) =>
+  c.json(await layTonKho3t(c.env, (p) => c.executionCtx.waitUntil(p), c.get("user").vai_tro === "Admin")),
+);
+
 // GET /ma-kho-chua-khop (them 2026-09-08) - danh sach ma kho da import nhung CHUA khop KTV nao
 // (ma_ktv IS NULL, xem migration 0021), dung cho picker "chọn bổ sung Mã MISA" o UsersModule.tsx
 // KtvTab - gate dung nhom duoc sua ma_misa (Admin/Ke toan, xem settingsKtv.ts PATCH /:ma/dat-mua-lk
@@ -150,6 +188,10 @@ ktvTonKho.get("/:ma_ktv/chi-tiet", async (c) => {
 // GET /ma-kho-chua-khop + lib/ktvTonKhoRelink.ts (Admin/Ke toan chon bo sung Mã MISA sau, khop lai
 // ngay khong can doi import lai).
 ktvTonKho.post("/import", adminOrKeToan, async (c) => {
+  // v1.640: nguon ton kho = API 3T -> Ke toan khong import nua (chi nap file o he 3T); Admin giu duong import du phong khi API hong.
+  if (c.get("user").vai_tro !== "Admin" && (await nguonTonKho(c.env.DB)).api) {
+    return c.json({ error: "IMPORT_DA_KHOA", message: "App đã tự lấy tồn kho từ hệ 3T Tồn Kho & Công nợ — chỉ cần nạp file ở hệ đó." }, 403);
+  }
   const body = await c.req.json<{
     rows: {
       ma_kho: string; ten_kho?: string; ma_hang: string; ten_hang?: string; dvt?: string;
