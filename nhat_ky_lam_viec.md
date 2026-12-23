@@ -1591,3 +1591,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: `components/ui/ToDam.tsx` luôn bọc chữ trong thẻ riêng; `index.html` cấm trình duyệt tự dịch (app đã có sẵn VI / EN / ID).
 - Kiểm thử: bộ tìm chạy với 7.192 mã thật, không lỗi; trên khung điện thoại (danh mục thật): code cũ + giả lập dịch → đúng màn lỗi; code cũ, không dịch → không lỗi;
   code mới + giả lập dịch, gõ z / 3 / 4 / 2 / 1 rồi chọn mã → không lỗi. Typecheck frontend, vite build qua.
+- Chủ hệ thống xác nhận sửa lỗi không cần mã Mây. Lên bản thật 23/12/2026: v1.641 (commit 46a7fa0, không migration, Worker 3f5a35bb); production phục vụ JS có "1.641" và thẻ cấm dịch trang.
