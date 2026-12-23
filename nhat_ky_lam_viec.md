@@ -1576,3 +1576,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   How: Admin bấm "Chuyển sang tự lấy từ hệ 3T" → app đối chiếu, khớp mới chuyển; "Đồng bộ ngay" nếu không muốn đợi hoặc Kế toán nạp lại file; hệ 3T hỏng thì Admin "Import dự phòng" / "Quay về import file".
 - Kiểm thử: typecheck, build; chạy trên máy với bản sao tồn thật + API thật: chuyển nguồn 8.822 dòng ~5,5 giây, so từng dòng khớp số 100% (46 dòng chỉ đổi KTV); 1 mã lệch → dừng;
   Kế toán import → bị chặn; file mới, import dự phòng mới hơn, thiếu dòng, sai khoá → đều đúng (3 trường hợp sau giữ tồn cũ). Lịch 30 phút: có bản hôm nay → không gọi; chỉ có bản hôm qua → tự lấy; chưa bật → không đụng.
+- Lên bản thật 23/12/2026: v1.640 (commit 9bf78dd, không migration, Worker 192c43e0). CHƯA chuyển nguồn: còn chờ đặt secret TONKHO_3T_API_KEY rồi Admin bấm chuyển ở màn Công nợ;
+  tới lúc đó Kế toán vẫn import file như cũ, chưa bị khoá, chưa nhận thông báo.
