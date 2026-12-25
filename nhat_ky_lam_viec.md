@@ -1,5 +1,12 @@
 # Nhật ký làm việc — hệ "Đặt mua linh kiện" (độc lập)
 
+## 25/12/2026 (lần 3) — TDH-048 · 3TNV-2601274: Xem cỡ điện thoại, sửa lỗi hiển thị (nhánh `tdh-048`, CHƯA lên bản thật)
+
+- Yêu cầu (nguyên văn): "Xem cỡ điện thoại — Xem cả 4 app và màn chốt ca Khiếu nại, sửa lỗi hiển thị, không deploy"
+- Đã xem (375px, dữ liệu giả): phiếu xuất kho ô mã MISA, Cài đặt › Tự động hoá.
+- Đã sửa: nút "Chỉ lưu" / "Lưu và chốt" vỡ chữ thành 2 dòng; cột "Căn cứ" bị ép quá hẹp; ngày giờ kiểu Việt Nam.
+- Kiểm thử: `scripts/kiem-tra-tdh048.mjs` 16/16; typecheck, build.
+
 ## 25/12/2026 (lần 2) — TDH-048 · 3TNV-2601274: Báo cáo năng suất không đếm việc máy làm (nhánh `tdh-048`, CHƯA lên bản thật)
 
 - Yêu cầu (nguyên văn): "Làm phần 2 — Gỡ công tắc khảo sát, sửa 2 báo cáo năng suất; không deploy".

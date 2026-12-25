@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api/client";
 import { t } from "../i18n";
+import { fmtDateTime } from "../types";
 import { Btn } from "./ui/Btn";
 import { useToast } from "./ui/Toast";
 
@@ -39,7 +40,7 @@ export function TuDongHoaTab() {
               <div className="min-w-0 text-sm">
                 <b>{TEN[r.quy_tac].ten}</b>
                 <div className="text-xs text-[var(--ink-500)]">{TEN[r.quy_tac].moTa}</div>
-                <div className="text-xs text-[var(--ink-500)]">{t("7 ngày: máy làm {a} · để người {b}", { a: dem("lam"), b: dem("de_nguoi") })}{r.luc ? ` · ${r.nguoi ?? ""} · ${r.luc.slice(0, 16)} · ${r.ly_do ?? ""}` : ""}</div>
+                <div className="text-xs text-[var(--ink-500)]">{t("7 ngày: máy làm {a} · để người {b}", { a: dem("lam"), b: dem("de_nguoi") })}{r.luc ? ` · ${r.nguoi ?? ""} · ${fmtDateTime(r.luc)} · ${r.ly_do ?? ""}` : ""}</div>
               </div>
               <div className="flex gap-1">
                 {(["tat", "thu", "bat"] as CheDo[]).map((c) => (
@@ -67,7 +68,7 @@ export function TuDongHoaTab() {
             <thead><tr className="text-left text-xs text-[var(--ink-500)]"><th className="p-2">{t("Mã")}</th><th className="p-2">{t("Kết quả")}</th><th className="p-2">{t("Căn cứ")}</th><th className="p-2">{t("Chế độ")}</th><th className="p-2">{t("Lúc")}</th></tr></thead>
             <tbody>
               {log.slice(0, 200).map((r) => (
-                <tr key={r.id} className="border-t border-[var(--line)]"><td className="p-2 whitespace-nowrap">{r.doi_tuong}</td><td className="p-2 whitespace-nowrap">{r.ket_qua === "lam" ? t("Máy làm") : t("Để người xử lý")}</td><td className="p-2">{r.noi_dung}</td><td className="p-2 whitespace-nowrap">{NHAN[r.che_do]}</td><td className="p-2 whitespace-nowrap">{r.luc.slice(0, 16)}</td></tr>
+                <tr key={r.id} className="border-t border-[var(--line)]"><td className="p-2 whitespace-nowrap">{r.doi_tuong}</td><td className="p-2 whitespace-nowrap">{r.ket_qua === "lam" ? t("Máy làm") : t("Để người xử lý")}</td><td className="p-2 min-w-[220px]">{r.noi_dung}</td><td className="p-2 whitespace-nowrap">{NHAN[r.che_do]}</td><td className="p-2 whitespace-nowrap">{fmtDateTime(r.luc)}</td></tr>
               ))}
             </tbody>
           </table>

@@ -2528,15 +2528,15 @@ export function PxkDetailModal({
           {canKeToan && trangThai === "Cho ke toan" && (
             <div className="border border-[var(--line)] rounded-lg p-3">
               <SectionTitle icon="📄">{t("Mã MISA")} {!pxk.ma_misa && <span className="text-[var(--coral-600)] normal-case tracking-normal">*</span>}</SectionTitle>
-              <div className="flex gap-2 items-end">
+              <div className="flex flex-wrap gap-2 items-end">
                 <input
                   value={maMisaDraft}
                   onChange={(e) => setMaMisaDraft(e.target.value)}
                   placeholder={pxk.ma_misa ?? t("Nhập mã MISA")}
-                  className="focus-ring flex-1 bg-[var(--surface-100)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
+                  className="focus-ring flex-1 min-w-[180px] bg-[var(--surface-100)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
                 />
-                <Btn size="sm" variant={tuDiTiep ? "ghost" : "primary"} onClick={() => maMisaMutation.mutate(false)} disabled={!maMisaDraft.trim() || maMisaMutation.isPending}>{tuDiTiep ? t("Chỉ lưu") : t("Lưu")}</Btn>
-                {tuDiTiep && <Btn size="sm" onClick={() => maMisaMutation.mutate(true)} disabled={!maMisaDraft.trim() || maMisaMutation.isPending}>{t("Lưu và chốt")}</Btn>}
+                <Btn size="sm" className="whitespace-nowrap" variant={tuDiTiep ? "ghost" : "primary"} onClick={() => maMisaMutation.mutate(false)} disabled={!maMisaDraft.trim() || maMisaMutation.isPending}>{tuDiTiep ? t("Chỉ lưu") : t("Lưu")}</Btn>
+                {tuDiTiep && <Btn size="sm" className="whitespace-nowrap" onClick={() => maMisaMutation.mutate(true)} disabled={!maMisaDraft.trim() || maMisaMutation.isPending}>{t("Lưu và chốt")}</Btn>}
               </div>
             </div>
           )}
