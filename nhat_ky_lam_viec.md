@@ -1,18 +1,5 @@
 # Nhật ký làm việc — hệ "Đặt mua linh kiện" (độc lập)
 
-## 25/12/2026 (lần 3) — TDH-048 · 3TNV-2601274: Xem cỡ điện thoại, sửa lỗi hiển thị (nhánh `tdh-048`, CHƯA lên bản thật)
-
-- Yêu cầu (nguyên văn): "Xem cỡ điện thoại — Xem cả 4 app và màn chốt ca Khiếu nại, sửa lỗi hiển thị, không deploy"
-- Đã xem (375px, dữ liệu giả): phiếu xuất kho ô mã MISA, Cài đặt › Tự động hoá.
-- Đã sửa: nút "Chỉ lưu" / "Lưu và chốt" vỡ chữ thành 2 dòng; cột "Căn cứ" bị ép quá hẹp; ngày giờ kiểu Việt Nam.
-- Kiểm thử: `scripts/kiem-tra-tdh048.mjs` 16/16; typecheck, build.
-
-## 25/12/2026 (lần 2) — TDH-048 · 3TNV-2601274: Báo cáo năng suất không đếm việc máy làm (nhánh `tdh-048`, CHƯA lên bản thật)
-
-- Yêu cầu (nguyên văn): "Làm phần 2 — Gỡ công tắc khảo sát, sửa 2 báo cáo năng suất; không deploy".
-- Đã làm: `lib/nangSuatVaiTro.ts` bỏ lượt do tài khoản máy bấm. Trước đó ticket máy tiếp nhận bị đếm cho Kho và luôn đúng hạn.
-- Kiểm thử: bài kiểm mới hỏng khi chưa sửa, đạt sau khi sửa; `scripts/kiem-tra-tdh048.mjs` 16/16; typecheck, build.
-
 ## Phiên 1 (2026-08-19) — Tách hệ thống khỏi DVBH gốc
 
 **Yêu cầu**: tách toàn bộ module "Đặt mua linh kiện" (+ Phiếu xuất kho, Trả hàng, Thiếu linh kiện,
@@ -1614,3 +1601,53 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Ticket: xử lý ngay khi mở + mỗi giờ.
 - Kiểm thử: `node scripts/kiem-tra-tdh048.mjs` đạt 14/14 (SQLite trong bộ nhớ); typecheck, build; bản dịch không thêm câu thiếu. Đã chạy app trên máy với dữ liệu giả: "Lưu và chốt" → phiếu chốt; chưa xem ở cỡ điện thoại. Khác nút "Kế toán duyệt nhanh" có sẵn: nút đó điền mã theo ID phiếu, "Lưu và chốt" dùng mã MISA thật.
 - Khi lên bản thật: tăng `APP_VERSION`, chạy migration 0148, để Chạy thử trước.
+
+## 25/12/2026 — TDH-065 · BRD bản 4: Đồng bộ tên và giá linh kiện cho đơn chưa xử lý xong (chưa sửa code)
+
+- Yêu cầu (nguyên văn): "tôi cần làm BRD cho việc đồng bộ tên LK cho các đơn chưa xử lý xong (kế toán hoặc kho chưa kết thúc) => ví dụ mã lk: 2003031088 đổi tên
+  nhưng các đơn đặt cũ đang lưu tên cũ => giờ cần đổi sang tên mới để đồng bộ cả hệ thống."
+- Đã làm: BRD theo mẫu chuẩn `thiet-ke/dong-bo-ten-lk.html` (+ `.spec.py`), Làn đầy đủ, trạng thái Chờ chốt. Chưa sửa code.
+- Khảo sát mã: đơn lưu bản sao tên `dat_don_hang.ten_lk_snapshot`, ticket THB lưu `thieu_hang_bh.ten_lk`; danh sách / chi tiết đơn, PXK, file MISA (`misaExport.ts`),
+  đẩy EO Mua hàng ưu tiên tên trên đơn. Đồng bộ gia88 đêm (`gia88Sync.ts`) đổi tên danh mục nhưng KHÔNG đổi tên đơn; chỉ 3 nhánh mã "Chờ xét duyệt"
+  (gia88 gặp mã chờ duyệt, Mua hàng xác nhận / cập nhật tên) đổi tên MỌI đơn của mã, kể cả đơn đã xong.
+- Số liệu thật (chỉ đọc, 25/12/2026): mã 2003031088 đổi tên lúc 00:00 25/12 (gia88), 21 đơn còn tên cũ — 2 chưa xong, 19 đã xong / huỷ. Toàn hệ thống 6.819 / 13.099 đơn
+  lệch tên danh mục; chưa xong 246 đơn (chưa vào phiếu 71 · Đang tạo phiếu 169 · Đã chốt xong đơn xuất 6) + 13 ticket THB đang mở; Đang gửi KTV 298.
+- Đề xuất: tự đồng bộ khi tên danh mục đổi + màn "Tên đơn lệch danh mục" ở Bảng giá có nút đồng bộ tay + chạy bù 1 lần; ghi 1 dòng Lịch sử mã mỗi lần.
+- Còn cần chốt (6 câu): phạm vi tới khi Kho xuất (B, 246 đơn) hay chỉ trước Kế toán chốt (A, 240 đơn); tự động + nút tay; ghi lịch sử ở Lịch sử mã; đổi luôn THB đang mở;
+  thu hẹp 3 nhánh đang đổi mọi đơn về cùng phạm vi; đơn Đang gửi KTV không đổi.
+- Bản 2 (cùng ngày), yêu cầu bổ sung (nguyên văn): "thêm cả việc cập nhật giá". Bản 1 giữ ở `thiet-ke/dong-bo-ten-lk-v1.html`.
+- Khảo sát giá: tiền cần chuyển (`tinhToanPxk`) tính theo giá danh mục HIỆN TẠI, `gia_de_xuat` chỉ là giá chụp lúc tạo (dự phòng); `so_tien_can_chuyen` lưu trên phiếu
+  chỉ tính lại khi có thao tác (gia88 đổi giá không kích hoạt) và chỉ khi phiếu Đang tạo phiếu / Chờ Kế toán; file MISA mẫu Bán hàng tính theo giá danh mục lúc tải file,
+  kể cả phiếu đã chốt. Số thật: giá mã 2003031088 không đổi (381.000); 5 đơn chưa xong lệch giá (đều chưa vào phiếu), 186 đơn ở phiếu đã xong / đang gửi lệch giá.
+- Đề xuất giá: phạm vi hẹp hơn tên — chỉ đơn chưa vào phiếu + phiếu Đang tạo phiếu KTV chưa chuyển tiền; giữ giá chốt tay; tính lại tiền + mốc chiết khấu ngay lúc giá đổi,
+  log phiếu, báo KTV; lưu đơn giá đã chốt khi khoá tiền để file MISA phiếu đã chốt không đổi (cần migration). Thêm 3 câu chốt (7–9): phạm vi giá, giá tăng khi KTV đã chuyển,
+  khoá giá đơn đã chốt. Ước 2 ngày làm.
+- Bản 3 (cùng ngày), chủ hệ thống chốt (nguyên văn): "1. không tự động đổi nếu phiếu xuất đã khóa, đồng thời sẽ hiện 1 cảnh báo nhắc nhở cho kế toán (giá linh kiện này
+  đã thay đổi) ấn vào để xem chi tiết thông tin, giá áp ngày aa- do gs bbb tạo là 100 => ngày bb => giá bị đổi thành xxxx. 2. Đẩy thông báo bắt KTV gửi bổ sung tiền, và ghi rõ
+  vấn đề trong phiếu. 3. đã chốt, đã xuất thì không thay đổi". Bản 2 giữ ở `thiet-ke/dong-bo-ten-lk-v2.html`.
+- BRD bản 3 có 5 bước: tự đồng bộ · KTV chuyển bổ sung (thông báo + ô cảnh báo trên phiếu) · cảnh báo Kế toán "Giá linh kiện này đã thay đổi" ở phiếu đã khoá tiền
+  (popup giá áp ngày / người tạo → ngày đổi / giá mới) · màn "Đơn lệch danh mục" · chạy bù. Ý 3 áp cho cả tên và giá: tên chỉ đổi tới trước khi Kế toán chốt (240 đơn + 13 THB);
+  lưu đơn giá lúc Kế toán duyệt tiền để phiếu đã khoá / đã chốt không đổi giá, kể cả file MISA tải lại. Cần migration: cột đơn giá đã chốt, cột giá cũ / mới ở Lịch sử mã,
+  bảng cảnh báo giá. Còn 4 câu chốt: tự động + nút tay; Kế toán có nút "Áp giá mới" không; đổi tên THB đang mở; giá giảm khi KTV đã chuyển thì hoàn quỹ. Ước 2,5 ngày làm.
+- Mã việc: **TDH-065** (đề xuất trên Mây, trạng thái "Chờ Giám đốc duyệt"). Chưa có mã MAY — chưa sửa code.- Bản 4 (cùng ngày), chủ hệ thống (nguyên văn): "đồng ý cả 4 đề xuất, lên bản 4" — đã chốt: tự động + nút tay; Kế toán chỉ xem cảnh báo + Đã xem (không có
+  nút áp giá mới); đổi tên THB đang mở; giá giảm khi KTV đã chuyển thì hoàn quỹ, ghi trên phiếu, báo KTV. BRD hết câu cần chốt, trạng thái "Đã chốt đủ · Chờ Giám đốc duyệt".
+  Bản 3 giữ ở `thiet-ke/dong-bo-ten-lk-v3.html`. Vẫn chưa sửa code — chờ mã MAY.
+
+## 25/12/2026 (lần 2) — TDH-048 · 3TNV-2601274: Báo cáo năng suất không đếm việc máy làm (nhánh `tdh-048`, CHƯA lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm phần 2 — Gỡ công tắc khảo sát, sửa 2 báo cáo năng suất; không deploy".
+- Đã làm: `lib/nangSuatVaiTro.ts` bỏ lượt do tài khoản máy bấm. Trước đó ticket máy tiếp nhận bị đếm cho Kho và luôn đúng hạn.
+- Kiểm thử: bài kiểm mới hỏng khi chưa sửa, đạt sau khi sửa; `scripts/kiem-tra-tdh048.mjs` 16/16; typecheck, build.
+
+## 25/12/2026 (lần 3) — TDH-048 · 3TNV-2601274: Xem cỡ điện thoại, sửa lỗi hiển thị (nhánh `tdh-048`, CHƯA lên bản thật)
+
+- Yêu cầu (nguyên văn): "Xem cỡ điện thoại — Xem cả 4 app và màn chốt ca Khiếu nại, sửa lỗi hiển thị, không deploy"
+- Đã xem (375px, dữ liệu giả): phiếu xuất kho ô mã MISA, Cài đặt › Tự động hoá.
+- Đã sửa: nút "Chỉ lưu" / "Lưu và chốt" vỡ chữ thành 2 dòng; cột "Căn cứ" bị ép quá hẹp; ngày giờ kiểu Việt Nam.
+- Kiểm thử: `scripts/kiem-tra-tdh048.mjs` 16/16; typecheck, build.
+
+## 25/12/2026 (lần 4) — TDH-048 · 3TNV-2601274: Gộp nhánh chính vào nhánh `tdh-048` (CHƯA lên bản thật)
+
+- Yêu cầu (nguyên văn): "Gộp Đặt linh kiện trước — Gộp 2 commit tài liệu của nhánh chính, chạy lại kiểm tra, không deploy".
+- Đã làm: gộp `417960c`, `eac8a97` (BRD TDH-065, chỉ tài liệu). Xung đột duy nhất ở nhật ký, giữ cả hai bên; chuyển 2 mục lần 2, lần 3 của TDH-048 từ đầu file về cuối cho đúng thứ tự.
+- Kiểm thử: `scripts/kiem-tra-tdh048.mjs` 16/16; typecheck, build.
