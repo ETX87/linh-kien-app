@@ -1,6 +1,7 @@
 import { nowVN } from "./vnTime";
 import { tenNguoiMap } from "./tenNguoi";
 import { gioLv, thangRange } from "./kpiKho";
+import { NGUOI_MAY } from "./tuDongHoa";
 import {
   BUOC_VI_PHAM, TRANG_THAI_THAT, docCauHinh, tachKhoang, tinhHan,
   type BoPhan, type BuocViPham, type Khoang, type LogRow,
@@ -125,6 +126,7 @@ export async function tinhNangSuat(db: D1Database, thang: string): Promise<NangS
 
   const luot: (Omit<LuotXuLy, "nguoi_xu_ly"> & { email: string | null })[] = [];
   const them = (b: BuocViPham, k: Khoang) => {
+    if (k.nguoiXuLy === NGUOI_MAY) return; // TDH-048: viec may lam khong phai nang suat cua vai tro (khoang van cat -> buoc sau tinh gio dung)
     const sau = k.trangThaiSau ?? "";
     const ket_qua: KetQuaLuot = TU_CHOI.has(sau) ? "Từ chối" : HUY.has(sau) ? "Bị hủy khi chờ" : "Duyệt / hoàn thành";
     const c = cfg.get(b.ma);

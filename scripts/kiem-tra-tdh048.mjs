@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 const GOC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tdh048lk-"));
-await build({ stdin: { contents: `export * from "./backend/src/lib/tuDongHoa"; export { nowVN } from "./backend/src/lib/vnTime"; export { signSession } from "./backend/src/lib/jwt"; export { default as pxk } from "./backend/src/routes/phieuXuatKho"; export { default as tdh } from "./backend/src/routes/tuDongHoa"; export { moTicketChoHangTuDong } from "./backend/src/lib/tuDongDuyet";`, resolveDir: GOC, loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: path.join(tmp, "m.mjs"), logLevel: "error" });
+await build({ stdin: { contents: `export * from "./backend/src/lib/tuDongHoa"; export { nowVN } from "./backend/src/lib/vnTime"; export { signSession } from "./backend/src/lib/jwt"; export { default as pxk } from "./backend/src/routes/phieuXuatKho"; export { default as tdh } from "./backend/src/routes/tuDongHoa"; export { moTicketChoHangTuDong } from "./backend/src/lib/tuDongDuyet"; export { tinhNangSuat } from "./backend/src/lib/nangSuatVaiTro";`, resolveDir: GOC, loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: path.join(tmp, "m.mjs"), logLevel: "error" });
 const m = await import(pathToFileURL(path.join(tmp, "m.mjs")).href);
 const sq = new DatabaseSync(":memory:"); sq.exec("PRAGMA foreign_keys = OFF"); const loi = [];
 for (const f of fs.readdirSync(path.join(GOC, "migrations")).sort()) try { sq.exec(fs.readFileSync(path.join(GOC, "migrations", f), "utf8")); } catch (e) { loi.push(`${f}: ${e.message}`); }
@@ -60,4 +60,12 @@ const l2 = await goi("kt@t", "POST", "/api/phieu-xuat-kho/PMH-1/log", { trang_th
 const c1 = await goi("kt@t", "PUT", "/api/tu-dong-hoa/phieu", { che_do: "bat", ly_do: "x" }), c2 = await goi("ad@t", "PUT", "/api/tu-dong-hoa/phieu", { che_do: "bat", ly_do: "x" }), c3 = await goi("kt@t", "GET", "/api/tu-dong-hoa/che-do");
 ok("chi Admin doi cong tac; Ke toan doc duoc che do", () => { assert.equal(c1.ma, 403); assert.equal(c2.ma, 200, JSON.stringify(c2.d)); assert.equal(c3.d.phieu, "bat"); });
 const c4 = await goi("ad@t", "GET", "/api/tu-dong-hoa"); ok("nhat ky", () => { assert.equal(c4.ma, 200); assert.ok(c4.d.log.length >= 5); });
+console.log("3. Bao cao nang suat"); sq.exec("PRAGMA foreign_keys = OFF"); // du lieu mau khong dung du bang danh muc
+const T = nay.slice(0, 7), D1 = (gio) => `${T}-01 00:00:${gio}`; // dau thang nay, luon truoc hien tai
+const nk = (n, ds) => { don(n, "L0"); chen("thieu_lk", { id: `TLK-${n}`, dat_don_hang_id: `DDH-${n}`, nguoi_tao: "ktv@t", ngay_tao: D1("01") }); for (const [tt, ng, gio] of ds) chen("thieu_lk_log", { thieu_lk_id: `TLK-${n}`, trang_thai: tt, nguoi_xu_ly: ng, ngay_xu_ly: D1(gio) }); };
+nk(20, [["Cho kho xu ly", "ktv@t", "01"], ["Kho da tiep nhan", m.NGUOI_MAY, "02"], ["Cho mua hang", m.NGUOI_MAY, "03"], ["Mua hang da dat", "kt@t", "04"]]);
+nk(21, [["Cho kho xu ly", "ktv@t", "01"], ["Kho da tiep nhan", "kt@t", "02"]]);
+const ns = await m.tinhNangSuat(db, T), cua = (n) => ns.luot.filter((l) => l.doi_tuong_id === `TLK-${n}`);
+ok("may tiep nhan -> khong dem cho Kho; Mua hang van dem, tinh tu luc may chuyen", () => { assert.deepEqual(cua(20).map((l) => [l.vai_tro, l.vao_luc]), [["Mua hàng", D1("03")]]); });
+ok("Kho tu bam -> van dem 1 luot", () => assert.deepEqual(cua(21).map((l) => l.vai_tro), ["Kho"]));
 fs.rmSync(tmp, { recursive: true, force: true }); console.log(`\nDAT ${dem} kiem tra`); process.exit(0);

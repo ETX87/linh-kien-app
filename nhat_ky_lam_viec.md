@@ -1,5 +1,11 @@
 # Nhật ký làm việc — hệ "Đặt mua linh kiện" (độc lập)
 
+## 25/12/2026 (lần 2) — TDH-048 · 3TNV-2601274: Báo cáo năng suất không đếm việc máy làm (nhánh `tdh-048`, CHƯA lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm phần 2 — Gỡ công tắc khảo sát, sửa 2 báo cáo năng suất; không deploy".
+- Đã làm: `lib/nangSuatVaiTro.ts` bỏ lượt do tài khoản máy bấm. Trước đó ticket máy tiếp nhận bị đếm cho Kho và luôn đúng hạn.
+- Kiểm thử: bài kiểm mới hỏng khi chưa sửa, đạt sau khi sửa; `scripts/kiem-tra-tdh048.mjs` 16/16; typecheck, build.
+
 ## Phiên 1 (2026-08-19) — Tách hệ thống khỏi DVBH gốc
 
 **Yêu cầu**: tách toàn bộ module "Đặt mua linh kiện" (+ Phiếu xuất kho, Trả hàng, Thiếu linh kiện,

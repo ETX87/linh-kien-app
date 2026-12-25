@@ -353,7 +353,7 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 
 ## Máy làm việc chuẩn (TDH-048) — Cài đặt › Tự động hoá, mặc định TẮT
 
-- 3 nấc Tắt · Chạy thử (chỉ ghi `tu_dong_hoa_log`) · Bật. Người ghi `may-tu-lam@linhkien.internal`.
+- 3 nấc Tắt · Chạy thử (chỉ ghi `tu_dong_hoa_log`) · Bật. Người ghi `may-tu-lam@linhkien.internal`; tab "Năng suất theo vai trò" không đếm lượt của tài khoản này (bước sau vẫn tính giờ từ lúc máy chuyển).
 - **Phiếu**: Bật thì lưu mã đơn hàng là phiếu tự sang "Chờ kế toán"; "Lưu và chốt" ở ô mã MISA là chốt luôn. Đi qua đúng route `/log` nên mọi điều kiện chặn (tiền, đơn chưa duyệt, lý do chậm…) giữ nguyên;
   không đủ điều kiện → mã vẫn lưu, phiếu đứng lại, báo lý do.
 - **Ticket thiếu hàng**: ticket mới của đơn "Chờ hàng" → máy tiếp nhận. Mọi kho công ty hết, mã thay thế hết, chưa có đơn mua của mã đó → chuyển thẳng Mua hàng (báo Mua hàng, không báo Kho).
