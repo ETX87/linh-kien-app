@@ -43,7 +43,7 @@ export function TuDongHoaTab() {
               </div>
               <div className="flex gap-1">
                 {(["tat", "thu", "bat"] as CheDo[]).map((c) => (
-                  <Btn key={c} size="sm" variant={r.che_do === c ? "primary" : "ghost"} disabled={r.che_do === c} onClick={() => { setDoi({ q: r.quy_tac, c }); setLyDo(""); }}>{NHAN[c]}</Btn>
+                  <Btn key={c} size="sm" variant={r.che_do === c ? "primary" : "ghost"} onClick={() => { if (r.che_do === c) return; setDoi({ q: r.quy_tac, c }); setLyDo(""); }}>{NHAN[c]}</Btn>
                 ))}
               </div>
             </div>

@@ -1599,5 +1599,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: migration 0148; `lib/tuDongHoa.ts`, `routes/tuDongHoa.ts`; Cài đặt › Tự động hoá. Hai quy tắc mặc định TẮT.
   Lưu mã đơn hàng → màn hình gọi tiếp `POST /phieu-xuat-kho/:id/log` "Chờ kế toán"; ô mã MISA có "Lưu và chốt" + "Chỉ lưu" (giữ nút này vì phiếu hàng trừ kho đi đường khác).
   Ticket: xử lý ngay khi mở + mỗi giờ.
-- Kiểm thử: `node scripts/kiem-tra-tdh048.mjs` đạt 14/14 (SQLite trong bộ nhớ); typecheck, build; bản dịch không thêm câu thiếu. Chưa thử trên trình duyệt.
+- Kiểm thử: `node scripts/kiem-tra-tdh048.mjs` đạt 14/14 (SQLite trong bộ nhớ); typecheck, build; bản dịch không thêm câu thiếu. Đã chạy app trên máy với dữ liệu giả: "Lưu và chốt" → phiếu chốt; chưa xem ở cỡ điện thoại. Khác nút "Kế toán duyệt nhanh" có sẵn: nút đó điền mã theo ID phiếu, "Lưu và chốt" dùng mã MISA thật.
 - Khi lên bản thật: tăng `APP_VERSION`, chạy migration 0148, để Chạy thử trước.
