@@ -1593,7 +1593,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   code mới + giả lập dịch, gõ z / 3 / 4 / 2 / 1 rồi chọn mã → không lỗi. Typecheck frontend, vite build qua.
 - Chủ hệ thống xác nhận sửa lỗi không cần mã Mây. Lên bản thật 23/12/2026: v1.641 (commit 46a7fa0, không migration, Worker 3f5a35bb); production phục vụ JS có "1.641" và thẻ cấm dịch trang.
 
-## 25/12/2026 — TDH-065 · BRD bản 3: Đồng bộ tên và giá linh kiện cho đơn chưa xử lý xong (chưa sửa code)
+## 25/12/2026 — TDH-065 · BRD bản 4: Đồng bộ tên và giá linh kiện cho đơn chưa xử lý xong (chưa sửa code)
 
 - Yêu cầu (nguyên văn): "tôi cần làm BRD cho việc đồng bộ tên LK cho các đơn chưa xử lý xong (kế toán hoặc kho chưa kết thúc) => ví dụ mã lk: 2003031088 đổi tên
   nhưng các đơn đặt cũ đang lưu tên cũ => giờ cần đổi sang tên mới để đồng bộ cả hệ thống."
@@ -1620,4 +1620,6 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   (popup giá áp ngày / người tạo → ngày đổi / giá mới) · màn "Đơn lệch danh mục" · chạy bù. Ý 3 áp cho cả tên và giá: tên chỉ đổi tới trước khi Kế toán chốt (240 đơn + 13 THB);
   lưu đơn giá lúc Kế toán duyệt tiền để phiếu đã khoá / đã chốt không đổi giá, kể cả file MISA tải lại. Cần migration: cột đơn giá đã chốt, cột giá cũ / mới ở Lịch sử mã,
   bảng cảnh báo giá. Còn 4 câu chốt: tự động + nút tay; Kế toán có nút "Áp giá mới" không; đổi tên THB đang mở; giá giảm khi KTV đã chuyển thì hoàn quỹ. Ước 2,5 ngày làm.
-- Mã việc: **TDH-065** (đề xuất trên Mây, trạng thái "Chờ Giám đốc duyệt"). Chưa có mã MAY — chưa sửa code.
+- Mã việc: **TDH-065** (đề xuất trên Mây, trạng thái "Chờ Giám đốc duyệt"). Chưa có mã MAY — chưa sửa code.- Bản 4 (cùng ngày), chủ hệ thống (nguyên văn): "đồng ý cả 4 đề xuất, lên bản 4" — đã chốt: tự động + nút tay; Kế toán chỉ xem cảnh báo + Đã xem (không có
+  nút áp giá mới); đổi tên THB đang mở; giá giảm khi KTV đã chuyển thì hoàn quỹ, ghi trên phiếu, báo KTV. BRD hết câu cần chốt, trạng thái "Đã chốt đủ · Chờ Giám đốc duyệt".
+  Bản 3 giữ ở `thiet-ke/dong-bo-ten-lk-v3.html`. Vẫn chưa sửa code — chờ mã MAY.

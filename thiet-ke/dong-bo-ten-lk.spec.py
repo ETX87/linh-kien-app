@@ -1,4 +1,5 @@
 # BRD "Đồng bộ tên và giá linh kiện cho đơn chưa xử lý xong" — dựng: python ~/.claude/mau-BRD/dung_brd.py thiet-ke/dong-bo-ten-lk.spec.py thiet-ke/dong-bo-ten-lk.html
+# Bản 4 (25/12/2026): chủ hệ thống đồng ý cả 4 đề xuất còn lại của bản 3 — hết câu cần chốt.
 # Bản 3 (25/12/2026): theo 3 ý chủ hệ thống chốt — (1) phiếu đã khoá không tự đổi giá, cảnh báo Kế toán; (2) KTV đã chuyển mà giá tăng -> báo KTV
 # chuyển bổ sung, ghi rõ trên phiếu; (3) đã chốt, đã xuất thì không thay đổi. Bản cũ: dong-bo-ten-lk-v1.html (chỉ tên), dong-bo-ten-lk-v2.html (thêm giá).
 # Số liệu thật lấy CHỈ ĐỌC từ D1 production ngày 25/12/2026 (không có thông tin cá nhân; tên người trong mock là minh hoạ).
@@ -105,7 +106,7 @@ PHAM_VI = ('<div class="bang"><table><tr><th>Đơn đang ở</th><th class="r">L
            '<tr><td>Phiếu <b>Đang gửi KTV</b> trở đi (đã xuất); đơn Đã huỷ / Từ chối</td><td class="r">6.566</td><td><span class="st chua">Không đổi (ý 3)</span></td><td class="r">186</td><td><span class="st chua">Không đổi (ý 3)</span></td></tr>'
            '<tr><td>Đơn có <b>giá chốt tay</b> (TN / Kế toán nhập)</td><td class="r">—</td><td>theo dòng trên</td><td class="r">—</td><td><span class="st chua">Không đổi</span></td></tr>'
            '<tr><td>Đơn đồng bộ từ app Sửa chữa (khoá)</td><td class="r">7</td><td><span class="st chua">Không đổi</span></td><td class="r">—</td><td><span class="st chua">Không đổi</span></td></tr>'
-           '<tr><td>Ticket <b>thiếu hàng bảo hành (THB)</b> đang mở</td><td class="r">13</td><td><span class="st da">Đổi (câu 3)</span></td><td class="r">—</td><td>THB không có tiền</td></tr>'
+           '<tr><td>Ticket <b>thiếu hàng bảo hành (THB)</b> đang mở</td><td class="r">13</td><td><span class="st da">Đổi (đã chốt)</span></td><td class="r">—</td><td>THB không có tiền</td></tr>'
            '</table></div><p class="phu">Lệch giá = giá chụp trên đơn (<code>gia_de_xuat</code>) khác giá NY danh mục hiện tại. Phạm vi đổi tên = <b>240 đơn + 13 ticket THB</b> '
            '(bản 2 là 246 — nay bỏ 6 đơn phiếu Đã chốt xong đơn xuất theo ý 3). Giá: hôm nay chỉ <b>5 đơn</b> chưa vào phiếu, chưa phiếu mở nào bị ảnh hưởng.</p>')
 
@@ -128,8 +129,8 @@ HIEN_THI = ('<div class="bang"><table><tr><th>Nơi hiện tên</th><th>Hiện đ
 
 BRD = {
     "ten": "Đồng bộ tên và giá linh kiện cho đơn chưa xử lý xong",
-    "ban": 3, "ngay": "25/12/2026", "lan": "đầy đủ", "ma_may": "TDH-065",
-    "thay": "Thay bản 2", "trang_thai": "Chờ Giám đốc duyệt · còn 4 câu chốt",
+    "ban": 4, "ngay": "25/12/2026", "lan": "đầy đủ", "ma_may": "TDH-065",
+    "thay": "Thay bản 3", "trang_thai": "Đã chốt đủ · Chờ Giám đốc duyệt",
     "phu": "App Đặt mua linh kiện › Bảng giá + đơn hàng + phiếu xuất kho. Khi tên hoặc giá linh kiện trên danh mục đổi (gia88 đồng bộ đêm, hoặc Mua hàng xác nhận mã): "
            "đơn <b>chưa chốt</b> lấy tên mới; đơn <b>chưa khoá tiền</b> lấy giá mới, phiếu tính lại tiền ngay — KTV đã chuyển mà thiếu thì phải chuyển bổ sung; "
            "phiếu <b>đã khoá tiền</b> giữ giá, Kế toán được cảnh báo; <b>đã chốt, đã xuất không đổi</b>. Số liệu thật ngày 25/12/2026 (chỉ đọc). "
@@ -177,7 +178,7 @@ BRD = {
                       "(mã, tên, giá cũ → mới, ngày đổi, SL).",
                       "KTV nhận thông báo đẩy “Cần chuyển bổ sung 28.000 — PXK…: giá 2003031088 đổi 381.000 → 395.000 (26/12)”.",
                       "KTV mở phiếu ⇒ <kbd>Chuyển bổ sung</kbd> (từ quỹ hoặc chuyển khoản, như luồng chuyển tiền hiện có) ⇒ phiếu lên lại “KTV đã chuyển” ⇒ Kế toán duyệt.",
-                      "Giá <b>giảm</b> ⇒ phần thừa hoàn về quỹ KTV theo luật hiện có, vẫn báo KTV + ghi trên phiếu (câu 4)."],
+                      "Giá <b>giảm</b> ⇒ phần thừa hoàn về quỹ KTV theo luật hiện có, vẫn báo KTV + ghi trên phiếu (đã chốt)."],
          "ghi_lai": ["Log phiếu: “Đã sửa tổng tiền cần chuyển 762.000 → 790.000 — giá danh mục 2003031088 đổi 381.000 → 395.000. Đã báo KTV chuyển bổ sung 28.000.”",
                      "Thông báo trong app + Web Push (cơ chế đang dùng) cho KTV nhận hàng của phiếu."],
          "man_hinh": [
@@ -194,7 +195,7 @@ BRD = {
          "thao_tac": ["Phiếu đã khoá ⇒ <b>không tự đổi tiền</b>; dòng phiếu hiện nhãn <kbd>⚠ Giá LK đã đổi</kbd>, menu có số đếm.",
                       "Kế toán bấm nhãn ⇒ popup “Giá linh kiện này đã thay đổi”: từng đơn — <b>giá áp ngày aa, do (GS / người tạo đơn) bbb tạo = 381.000 ⇒ ngày bb gia88 đổi thành 395.000</b>, SL, chênh lệch.",
                       "Kế toán chốt MISA như bình thường theo giá đã duyệt (file MISA theo giá cũ). Bấm <kbd>Đã xem</kbd> ⇒ ẩn nhãn (vẫn xem lại được ở Lịch sử phiếu).",
-                      "Có cho Kế toán chủ động áp giá mới không — câu 2."],
+                      "Kế toán <b>không</b> có nút áp giá mới (đã chốt) — phiếu đã khoá giữ giá đã duyệt tới khi xuất."],
          "ghi_lai": ["Bảng cảnh báo mới (migration): phiếu, đơn, mã, giá áp + ngày tạo đơn + người tạo, giá mới + ngày đổi, người / giờ Đã xem.",
                      "Phiếu chốt xong / huỷ ⇒ cảnh báo tự đóng. Phiếu đã chốt / đã xuất không sinh cảnh báo mới (ý 3)."],
          "man_hinh": [
@@ -233,7 +234,7 @@ BRD = {
         {"tieu_de": "Tên mới hiện ở đâu", "html": HIEN_THI},
     ],
     "phan_quyen": {"tieu_de": "Phân quyền", "cot": ["Vai", "Làm gì", "Quyền đặc biệt", "Cài thế nào"],
-                   "dong": [["<b>Kế toán</b>", "Xem cảnh báo giá đổi ở phiếu đã khoá, bấm Đã xem; xem màn lệch", "(câu 2) áp giá mới cho phiếu đã khoá", "Theo quyền Kế toán hiện có"],
+                   "dong": [["<b>Kế toán</b>", "Xem cảnh báo giá đổi ở phiếu đã khoá, bấm Đã xem; xem màn lệch", "Không có nút áp giá mới (đã chốt)", "Theo quyền Kế toán hiện có"],
                             ["<b>KTV</b>", "Nhận thông báo, chuyển bổ sung / nhận hoàn quỹ", "—", "Không đổi"],
                             ["<b>Mua hàng · Admin</b>", "Xem màn lệch, bấm đồng bộ", "Đồng bộ nhiều mã cùng lúc", "Theo quyền quản lý danh mục hiện có"],
                             ["Kho · TN · Giám sát · View", "Thấy tên, giá mới trên đơn được xem", "—", "Không đổi"],
@@ -241,7 +242,7 @@ BRD = {
     "anh_huong": [
         ("Không thay đổi", "Đơn / phiếu đã chốt, đã xuất (tên, giá, file MISA); tiền phiếu Kế toán đã duyệt; giá chốt tay; đơn Sửa chữa; mã, SL, trạng thái đơn; "
                            "công thức chiết khấu / tiền cần chuyển; cách gia88 đổi danh mục."),
-        ("Tiền · quỹ KTV", "Phiếu chưa khoá tính lại ngay khi giá đổi: tăng ⇒ KTV chuyển bổ sung (có thông báo, ghi rõ trên phiếu); giảm ⇒ hoàn quỹ theo luật hiện có (câu 4)."),
+        ("Tiền · quỹ KTV", "Phiếu chưa khoá tính lại ngay khi giá đổi: tăng ⇒ KTV chuyển bổ sung (có thông báo, ghi rõ trên phiếu); giảm ⇒ hoàn quỹ theo luật hiện có, báo KTV, ghi trên phiếu."),
         ("Cơ sở dữ liệu", "Migration: cột đơn giá đã chốt lúc Kế toán duyệt tiền; cột giá cũ / mới cho Lịch sử mã; bảng cảnh báo giá cho Kế toán."),
         ("Hệ thống liên quan", "File MISA (tên mới cho phiếu chưa chốt; giá theo đơn giá đã lưu cho phiếu đã khoá). EO Mua hàng / khovan: bản tin sau đồng bộ mang tên mới, bản cũ không sửa bên kia."),
         ("Chi phí", "Không phát sinh chi phí dịch vụ ngoài; 1 người làm (Chuyên gia AI)."),
@@ -257,23 +258,10 @@ BRD = {
         "<b>Ý 3 — Đã chốt, đã xuất thì không thay đổi.</b> Em áp cho cả tên và giá: tên chỉ đổi tới trước khi Kế toán chốt (240 đơn, câu 1 bản 2 = A); "
         "Đang gửi KTV không đổi (câu 6); 3 nhánh mã “Chờ xét duyệt” thu hẹp, không sửa đơn đã chốt / đã xuất nữa (câu 5); giá phiếu đã chốt giữ nguyên kể cả file MISA tải lại "
         "— lưu đơn giá lúc khoá tiền (câu 9 = B).",
+        "<b>Cách chạy</b>: <b>tự động + nút tay</b> — danh mục đổi thì tự sửa đơn trong phạm vi (bước 1); màn “Đơn lệch danh mục” để kiểm tra và chạy bù (bước 4–5).",
+        "<b>Kế toán chỉ xem cảnh báo + bấm Đã xem</b>, không có nút “Áp giá mới” cho phiếu đã khoá — giữ đúng ý 1 “không tự động đổi nếu phiếu đã khoá”.",
+        "<b>Ticket thiếu hàng bảo hành (THB) đang mở</b> đổi tên theo danh mục (13 ticket hôm nay); ticket đã đóng giữ nguyên.",
+        "<b>Giá giảm khi KTV đã chuyển tiền</b> (Kế toán chưa duyệt): hoàn phần thừa về quỹ KTV theo luật hiện có, ghi rõ trên phiếu, báo KTV.",
     ]},
-    "xin_chot": [
-        "<b>Cách chạy:</b>"
-        + ab("A · Chỉ có nút đồng bộ tay", "Mua hàng phải vào màn lệch bấm sau mỗi lần gia88 đổi.",
-             "Dễ quên; tiền phiếu vẫn nhảy bất ngờ như hiện nay.",
-             "B · Tự động + nút tay", "Danh mục đổi ⇒ tự sửa đơn trong phạm vi (bước 1); màn lệch để kiểm tra và chạy bù.",
-             "Không cần ai nhớ; KTV được báo đúng lúc giá đổi.")
-        + "Em đề xuất <b>B</b>. Anh chọn A hay B?",
-        "<b>Kế toán có được chủ động áp giá mới cho phiếu đã khoá không?</b>"
-        + ab("A · Chỉ xem + Đã xem", "Cảnh báo chỉ để biết; phiếu giữ giá đã duyệt tới khi xuất.",
-             "Muốn thu đúng giá mới phải huỷ / tạo lại đơn.",
-             "B · Thêm nút “Áp giá mới”", "Kế toán bấm ⇒ phiếu mở lại tiền theo luật thêm / bớt dòng hiện có: thiếu ⇒ về Chờ KTV chuyển bổ sung (báo KTV), thừa ⇒ hoàn quỹ.",
-             "Linh hoạt nhưng phá khoá tiền, phải duyệt lại.")
-        + "Em đề xuất <b>A</b> (giữ đúng ý “không tự động đổi nếu phiếu đã khoá”). Anh chọn A hay B?",
-        "<b>Ticket thiếu hàng bảo hành (THB) đang mở</b> (13 ticket) đổi tên luôn? Em đề xuất <b>có</b> — chưa đóng thì theo danh mục; ticket đã đóng giữ nguyên.",
-        "<b>Giá giảm khi KTV đã chuyển tiền</b> (Kế toán chưa duyệt): em đề xuất <b>hoàn phần thừa về quỹ KTV</b> theo luật hiện có, ghi rõ trên phiếu và báo KTV "
-        "(đối xứng với ý 2). Anh đồng ý không?",
-    ],
-    "ban_cu": ['<a href="dong-bo-ten-lk-v1.html">bản 1 (chỉ tên)</a>', '<a href="dong-bo-ten-lk-v2.html">bản 2 (thêm giá, 9 câu chốt)</a>'],
+    "ban_cu": ['<a href="dong-bo-ten-lk-v1.html">bản 1 (chỉ tên)</a>', '<a href="dong-bo-ten-lk-v2.html">bản 2 (thêm giá, 9 câu chốt)</a>', '<a href="dong-bo-ten-lk-v3.html">bản 3 (3 ý đã chốt, còn 4 câu)</a>'],
 }
