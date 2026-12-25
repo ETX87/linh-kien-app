@@ -2297,3 +2297,9 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   sang các đoạn tô đậm, chỉ với dòng giữ nguyên vị trí nhóm đầu ("Chọn gần đây") nên chỉ vài ký tự bị lỗi.
 - Đã làm: `ToDam` luôn trả `<span>`; `index.html` có `translate="no"` + `<meta name="google" content="notranslate">`.
 - Khi viết component đổi qua lại giữa chữ trần và phần tử → bọc chữ trong `<span>`.
+
+## Tự động hoá TDH-048 (25/12/2026)
+
+- Không tạo đường chốt phiếu thứ hai: FE gọi 2 request liên tiếp (lưu mã → `/log`). Muốn đổi điều kiện chốt thì sửa route `/log`.
+- "Đang có đơn mua" suy từ `thieu_lk.ma_eo_mua` của ticket khác cùng mã LK (API EO chỉ tra theo mã đơn, không tra theo mã LK).
+- Kiểm thử: `node scripts/kiem-tra-tdh048.mjs`.

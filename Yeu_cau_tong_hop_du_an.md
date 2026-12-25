@@ -349,3 +349,7 @@ từng mảng) — 2 phần đầu là nơi có khả năng cao nhất cần "đ
 - SLA 8 giờ làm việc; quá hạn vào "Quá hạn & vi phạm" (bộ phận Giám sát) như các bước khác; thông báo đẩy cho GS khi có phiếu mới.
 
 - **Nguồn tồn kho (23/12/2026, 3TTA-261213-219755)**: app tự lấy tồn kho từ hệ 3T Tồn Kho & Công nợ — mỗi ngày thử 30 phút / lần đến khi có bản mới nhất thì dừng, kèm nút "Đồng bộ ngay"; sau khi chuyển, Kế toán không import file ở app này (khoá nút), được báo lý do; Admin giữ đường import dự phòng.
+
+## Bổ sung 25/12/2026 — Tự động hoá (TDH-048)
+
+- Admin đổi chế độ Tắt / Chạy thử / Bật từng quy tắc (bắt buộc lý do), xem nhật ký 7 ngày. Kế toán có nút "Lưu và chốt" khi quy tắc đang Bật.

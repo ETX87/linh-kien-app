@@ -1592,3 +1592,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: bộ tìm chạy với 7.192 mã thật, không lỗi; trên khung điện thoại (danh mục thật): code cũ + giả lập dịch → đúng màn lỗi; code cũ, không dịch → không lỗi;
   code mới + giả lập dịch, gõ z / 3 / 4 / 2 / 1 rồi chọn mã → không lỗi. Typecheck frontend, vite build qua.
 - Chủ hệ thống xác nhận sửa lỗi không cần mã Mây. Lên bản thật 23/12/2026: v1.641 (commit 46a7fa0, không migration, Worker 3f5a35bb); production phục vụ JS có "1.641" và thẻ cấm dịch trang.
+
+## 25/12/2026 — TDH-048 · 3TNV-2601274: Phiếu tự đi tiếp khi lưu mã, máy xử lý ticket thiếu hàng (nhánh `tdh-048`, CHƯA lên bản thật)
+
+- Yêu cầu: BRD "Giảm 50% bước" (kế hoạch tự động hoá); chủ hệ thống xác nhận dự án đã duyệt, dừng trước khi đưa lên bản thật.
+- Đã làm: migration 0148; `lib/tuDongHoa.ts`, `routes/tuDongHoa.ts`; Cài đặt › Tự động hoá. Hai quy tắc mặc định TẮT.
+  Lưu mã đơn hàng → màn hình gọi tiếp `POST /phieu-xuat-kho/:id/log` "Chờ kế toán"; ô mã MISA có "Lưu và chốt" + "Chỉ lưu" (giữ nút này vì phiếu hàng trừ kho đi đường khác).
+  Ticket: xử lý ngay khi mở + mỗi giờ.
+- Kiểm thử: `node scripts/kiem-tra-tdh048.mjs` đạt 14/14 (SQLite trong bộ nhớ); typecheck, build; bản dịch không thêm câu thiếu. Chưa thử trên trình duyệt.
+- Khi lên bản thật: tăng `APP_VERSION`, chạy migration 0148, để Chạy thử trước.

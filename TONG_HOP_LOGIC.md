@@ -350,3 +350,11 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
   Không tự sửa được (quyền bị thu hồi / chặn, đăng ký lỗi) → thẻ đáy màn hình "Thông báo trên máy này đã ngừng" + nút "Bật lại thông báo";
   "Để sau" chỉ ẩn trong phiên, lần mở sau vẫn nhắc tới khi bật lại hoặc người dùng tự tắt.
 - Bấm "Bật thông báo" khi máy còn đăng ký khoá cũ → huỷ đăng ký cũ trước rồi mới đăng ký khoá mới.
+
+## Máy làm việc chuẩn (TDH-048) — Cài đặt › Tự động hoá, mặc định TẮT
+
+- 3 nấc Tắt · Chạy thử (chỉ ghi `tu_dong_hoa_log`) · Bật. Người ghi `may-tu-lam@linhkien.internal`.
+- **Phiếu**: Bật thì lưu mã đơn hàng là phiếu tự sang "Chờ kế toán"; "Lưu và chốt" ở ô mã MISA là chốt luôn. Đi qua đúng route `/log` nên mọi điều kiện chặn (tiền, đơn chưa duyệt, lý do chậm…) giữ nguyên;
+  không đủ điều kiện → mã vẫn lưu, phiếu đứng lại, báo lý do.
+- **Ticket thiếu hàng**: ticket mới của đơn "Chờ hàng" → máy tiếp nhận. Mọi kho công ty hết, mã thay thế hết, chưa có đơn mua của mã đó → chuyển thẳng Mua hàng (báo Mua hàng, không báo Kho).
+  Còn hàng ở đâu đó / có đơn mua → chỉ tiếp nhận, ghi rõ căn cứ, Kho xử lý. Tồn MISA cũ hơn 2 ngày → máy không làm.

@@ -15,6 +15,7 @@
 //                             van thieu thi roi phieu MANG THEO tien sang "Cho hang");
 //      thieu + khong tien  -> "Cho hang" (mo ticket thieu hang - Kho tiep nhan hoac tu choi).
 //  - Kho bao hang ve -> don tu duyet + vao phieu; Kho tu choi / ticket bi huy -> don tu huy (tien da tra ve quy, bao KTV).
+import { tuXuLyTicket } from "./tuDongHoa";
 import { locEmailKhoTheoNhomLk } from "./nhomLk";
 import type { Env } from "../types";
 import { nowVN } from "./vnTime";
@@ -449,6 +450,10 @@ export async function moTicketChoHangTuDong(
     .first<{ ma_lk: string; ten_lk_snapshot: string | null; so_luong_de_xuat: number; nguoi_tao: string; email_gs: string | null }>();
   const viec = (async () => {
     if (!don) return;
+    // TDH-048: may tiep nhan / chuyen Mua hang ngay. Da chuyen Mua hang thi khong bao Kho nua (het viec cua Kho). Loi thi bao Kho nhu cu.
+    await tuXuLyTicket(env).catch((e) => console.error("[tdh-ticket]", e));
+    const tt = await db.prepare("SELECT trang_thai FROM thieu_lk_log WHERE thieu_lk_id = ? ORDER BY id DESC LIMIT 1").bind(thieuLkId).first<{ trang_thai: string }>();
+    if (tt?.trang_thai === "Cho mua hang") return;
     // 14/12/2026: báo khovan qua hàng đợi khovan_outbox (trigger trên thieu_lk_log, lib/khovanOutbox.ts) — bỏ pushThieuLkToKhovan (tạo "đơn hàng" cũ).
     const emailGsList = don.email_gs ? [don.email_gs] : [];
     await notifyWorkflowTask(env, db, {

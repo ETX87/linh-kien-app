@@ -1,3 +1,4 @@
+import { TuDongHoaTab } from "../components/TuDongHoaTab";
 import { useState } from "react";
 import { xacNhan } from "../components/ui/XacNhan";
 import { LenDay, MoTa } from "../gd/oDich";
@@ -61,6 +62,7 @@ const TABS = [
   { key: "dong-bo-gia88", label: "Đồng bộ Gia88" },
   { key: "api-doi-tac", label: "API đối tác" },
   { key: "eo-mua-hang", label: "Kết nối EO Mua hàng" },
+  { key: "tu-dong-hoa", label: "Tự động hoá" },
 ];
 
 export function SettingsModule() {
@@ -78,6 +80,7 @@ export function SettingsModule() {
         {tab === "dong-bo-gia88" && <DongBoGia88Tab />}
         {tab === "api-doi-tac" && <PartnerApiTab />}
         {tab === "eo-mua-hang" && <CaiDatEoTab />}
+        {tab === "tu-dong-hoa" && <TuDongHoaTab />}
       </div>
     </div>
   );

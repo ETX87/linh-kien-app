@@ -1800,15 +1800,34 @@ export function PxkDetailModal({
     },
   });
 
+  // TDH-048: quy tac "phieu" dang BAT -> luu ma xong thi goi luon buoc ke tiep qua CUNG route /log (giu nguyen moi dieu kien chan).
+  // Khong chuyen duoc: ma van da luu, tra ve ly do de bao nguoi dung.
+  const cheDoTdh = useQuery({ queryKey: ["tdh-che-do"], queryFn: () => api.get<{ phieu: string }>("/tu-dong-hoa/che-do"), staleTime: 60_000 });
+  const tuDiTiep = cheDoTdh.data?.phieu === "bat";
+  const chuyenBuoc = async (trang_thai: string, ghi_chu: string): Promise<string | null> => {
+    try {
+      await api.post(`/phieu-xuat-kho/${id}/log`, { trang_thai, ghi_chu });
+      return null;
+    } catch (err) {
+      return describeApiError(err);
+    }
+  };
+
   const maXuatKhoMutation = useMutation({
-    mutationFn: () => api.patch(`/phieu-xuat-kho/${id}/ma-xuat-kho`, { ma_xuat_kho: maXuatKhoDraft.trim() }),
-    onSuccess: () => { setMaXuatKhoDraft(""); qc.invalidateQueries({ queryKey: ["pxk-detail", id] }); qc.invalidateQueries({ queryKey: ["dat-mua-lk-pxk"] }); invalidatePipelineCounts(qc); addToast(t("Đã lưu mã đơn hàng")); },
+    mutationFn: async () => {
+      await api.patch(`/phieu-xuat-kho/${id}/ma-xuat-kho`, { ma_xuat_kho: maXuatKhoDraft.trim() });
+      return tuDiTiep ? chuyenBuoc("Cho ke toan", "Tự chuyển sau khi lưu mã đơn hàng") : null;
+    },
+    onSuccess: (dung) => { setMaXuatKhoDraft(""); qc.invalidateQueries({ queryKey: ["pxk-detail", id] }); qc.invalidateQueries({ queryKey: ["dat-mua-lk-pxk"] }); invalidatePipelineCounts(qc); addToast(dung ? t("Đã lưu mã, phiếu chưa đi tiếp: {a}", { a: dung }) : t("Đã lưu mã đơn hàng")); },
     onError: (err) => addToast(t("Lỗi: ") + describeApiError(err)),
   });
 
   const maMisaMutation = useMutation({
-    mutationFn: () => api.patch(`/phieu-xuat-kho/${id}/ma-misa`, { ma_misa: maMisaDraft.trim() }),
-    onSuccess: () => { setMaMisaDraft(""); qc.invalidateQueries({ queryKey: ["pxk-detail", id] }); qc.invalidateQueries({ queryKey: ["dat-mua-lk-pxk"] }); invalidatePipelineCounts(qc); addToast(t("Đã lưu mã MISA")); },
+    mutationFn: async (chot: boolean) => {
+      await api.patch(`/phieu-xuat-kho/${id}/ma-misa`, { ma_misa: maMisaDraft.trim() });
+      return chot ? chuyenBuoc("Da chot xong don xuat", "Tự chốt sau khi lưu mã MISA") : null;
+    },
+    onSuccess: (dung) => { setMaMisaDraft(""); qc.invalidateQueries({ queryKey: ["pxk-detail", id] }); qc.invalidateQueries({ queryKey: ["dat-mua-lk-pxk"] }); invalidatePipelineCounts(qc); addToast(dung ? t("Đã lưu mã, phiếu chưa đi tiếp: {a}", { a: dung }) : t("Đã lưu mã MISA")); },
     onError: (err) => addToast(t("Lỗi: ") + describeApiError(err)),
   });
 
@@ -2516,7 +2535,8 @@ export function PxkDetailModal({
                   placeholder={pxk.ma_misa ?? t("Nhập mã MISA")}
                   className="focus-ring flex-1 bg-[var(--surface-100)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm"
                 />
-                <Btn size="sm" onClick={() => maMisaMutation.mutate()} disabled={!maMisaDraft.trim() || maMisaMutation.isPending}>{t("Lưu")}</Btn>
+                <Btn size="sm" variant={tuDiTiep ? "ghost" : "primary"} onClick={() => maMisaMutation.mutate(false)} disabled={!maMisaDraft.trim() || maMisaMutation.isPending}>{tuDiTiep ? t("Chỉ lưu") : t("Lưu")}</Btn>
+                {tuDiTiep && <Btn size="sm" onClick={() => maMisaMutation.mutate(true)} disabled={!maMisaDraft.trim() || maMisaMutation.isPending}>{t("Lưu và chốt")}</Btn>}
               </div>
             </div>
           )}

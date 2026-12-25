@@ -1,3 +1,5 @@
+import tuDongHoaRoutes from "./routes/tuDongHoa";
+import { tuXuLyTicket } from "./lib/tuDongHoa";
 import { ganEnvToanCuc } from "./lib/envToanCuc";
 import { Hono } from "hono";
 import type { Env } from "./types";
@@ -99,6 +101,7 @@ app.route("/api/gs-xac-nhan-may", gsXacNhanMayRoutes); // GS khu vực xác nh�
 app.route("/api/push", pushRoutes);
 app.route("/api/dvbh-sync", dvbhSyncRoutes);
 app.route("/api/gia88-sync", gia88SyncRoutes);
+app.route("/api/tu-dong-hoa", tuDongHoaRoutes);
 app.route("/api/etx-nhan-su", etxNhanSuSyncRoutes);
 app.route("/api/partner", partnerApiRoutes);
 // KHONG mount duoi "/api/partner/*" - partnerApiRoutes o tren da co san 1 middleware
@@ -139,6 +142,8 @@ export default {
     ctx.waitUntil(xetLaiDonChoGsDuyet(env, env.DB, null, "kiểm tra định kỳ", (p) => ctx.waitUntil(p)).then(() => undefined).catch((err) => console.error("[xetLaiDonChoGsDuyet]", err)));
     // v1.568: ngay du kien tren EO Mua hang -> ghi de len ticket thieu hang THB / TLK dang mo (lib/dongBoNgayEo.ts) - moi gio.
     ctx.waitUntil(dongBoNgayEo(env).then((kq) => console.log("[dongBoNgayEo]", JSON.stringify({ ticket: kq.ticket, khop: kq.khop, sua: kq.sua.length, eo_ve_du: kq.ve_du.length, da_dat: kq.da_dat.length, tra_lai: kq.tra_lai.length }))).catch((err) => console.error("[dongBoNgayEo]", err)));
+    // TDH-048: ticket thieu hang moi -> may tiep nhan / chuyen Mua hang (lib/tuDongHoa.ts, co cong tac, mac dinh Tat) - moi gio.
+    ctx.waitUntil(tuXuLyTicket(env).then(() => undefined).catch((err) => console.error("[tdh-ticket]", err)));
     // Phieu "Dang tao phieu" trong (khong con don) qua 30 phut -> tu huy (v1.538, lib/pxkTuHuy.ts huyMoiPhieuTrongCu) - moi gio.
     ctx.waitUntil(huyMoiPhieuTrongCu(env.DB).then(() => undefined).catch((err) => console.error("[huyMoiPhieuTrongCu]", err)));
     // Them 2026-09-12: PULL bang gia tu doi tac gia88 1 lan/dem luc 0h GIO VN = 17h UTC (xem

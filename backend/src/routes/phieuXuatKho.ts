@@ -1,3 +1,4 @@
+import { ghiThuPhieu } from "../lib/tuDongHoa";
 import { Hono } from "hono";
 import { nhanAnhTaiLen, laUrlAnhDrive, laUrlHttp } from "../lib/anhUpload";
 import type { Context } from "hono";
@@ -1173,6 +1174,7 @@ phieuXuatKho.patch("/:id/ma-xuat-kho", async (c) => {
       id, "Da luu ma don hang", user.email, now, `Đã lưu mã đơn hàng: ${maXuatKho}`,
     ),
   ]);
+  c.executionCtx.waitUntil(ghiThuPhieu(c.env.DB, id, "Đã lưu mã đơn hàng — sẽ tự gửi Kế toán nếu đủ điều kiện"));
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true });
 });
@@ -1200,6 +1202,7 @@ phieuXuatKho.patch("/:id/ma-misa", async (c) => {
       id, "Da luu ma MISA", user.email, nowVN(), `Đã lưu Mã MISA: ${maMisa}`,
     ),
   ]);
+  c.executionCtx.waitUntil(ghiThuPhieu(c.env.DB, id, "Đã lưu mã MISA — sẽ tự chốt phiếu khi bấm Lưu và chốt"));
   return c.json({ ok: true });
 });
 
