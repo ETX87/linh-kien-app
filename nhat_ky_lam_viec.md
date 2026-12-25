@@ -1592,3 +1592,32 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: bộ tìm chạy với 7.192 mã thật, không lỗi; trên khung điện thoại (danh mục thật): code cũ + giả lập dịch → đúng màn lỗi; code cũ, không dịch → không lỗi;
   code mới + giả lập dịch, gõ z / 3 / 4 / 2 / 1 rồi chọn mã → không lỗi. Typecheck frontend, vite build qua.
 - Chủ hệ thống xác nhận sửa lỗi không cần mã Mây. Lên bản thật 23/12/2026: v1.641 (commit 46a7fa0, không migration, Worker 3f5a35bb); production phục vụ JS có "1.641" và thẻ cấm dịch trang.
+
+## 25/12/2026 — TDH-065 · BRD bản 3: Đồng bộ tên và giá linh kiện cho đơn chưa xử lý xong (chưa sửa code)
+
+- Yêu cầu (nguyên văn): "tôi cần làm BRD cho việc đồng bộ tên LK cho các đơn chưa xử lý xong (kế toán hoặc kho chưa kết thúc) => ví dụ mã lk: 2003031088 đổi tên
+  nhưng các đơn đặt cũ đang lưu tên cũ => giờ cần đổi sang tên mới để đồng bộ cả hệ thống."
+- Đã làm: BRD theo mẫu chuẩn `thiet-ke/dong-bo-ten-lk.html` (+ `.spec.py`), Làn đầy đủ, trạng thái Chờ chốt. Chưa sửa code.
+- Khảo sát mã: đơn lưu bản sao tên `dat_don_hang.ten_lk_snapshot`, ticket THB lưu `thieu_hang_bh.ten_lk`; danh sách / chi tiết đơn, PXK, file MISA (`misaExport.ts`),
+  đẩy EO Mua hàng ưu tiên tên trên đơn. Đồng bộ gia88 đêm (`gia88Sync.ts`) đổi tên danh mục nhưng KHÔNG đổi tên đơn; chỉ 3 nhánh mã "Chờ xét duyệt"
+  (gia88 gặp mã chờ duyệt, Mua hàng xác nhận / cập nhật tên) đổi tên MỌI đơn của mã, kể cả đơn đã xong.
+- Số liệu thật (chỉ đọc, 25/12/2026): mã 2003031088 đổi tên lúc 00:00 25/12 (gia88), 21 đơn còn tên cũ — 2 chưa xong, 19 đã xong / huỷ. Toàn hệ thống 6.819 / 13.099 đơn
+  lệch tên danh mục; chưa xong 246 đơn (chưa vào phiếu 71 · Đang tạo phiếu 169 · Đã chốt xong đơn xuất 6) + 13 ticket THB đang mở; Đang gửi KTV 298.
+- Đề xuất: tự đồng bộ khi tên danh mục đổi + màn "Tên đơn lệch danh mục" ở Bảng giá có nút đồng bộ tay + chạy bù 1 lần; ghi 1 dòng Lịch sử mã mỗi lần.
+- Còn cần chốt (6 câu): phạm vi tới khi Kho xuất (B, 246 đơn) hay chỉ trước Kế toán chốt (A, 240 đơn); tự động + nút tay; ghi lịch sử ở Lịch sử mã; đổi luôn THB đang mở;
+  thu hẹp 3 nhánh đang đổi mọi đơn về cùng phạm vi; đơn Đang gửi KTV không đổi.
+- Bản 2 (cùng ngày), yêu cầu bổ sung (nguyên văn): "thêm cả việc cập nhật giá". Bản 1 giữ ở `thiet-ke/dong-bo-ten-lk-v1.html`.
+- Khảo sát giá: tiền cần chuyển (`tinhToanPxk`) tính theo giá danh mục HIỆN TẠI, `gia_de_xuat` chỉ là giá chụp lúc tạo (dự phòng); `so_tien_can_chuyen` lưu trên phiếu
+  chỉ tính lại khi có thao tác (gia88 đổi giá không kích hoạt) và chỉ khi phiếu Đang tạo phiếu / Chờ Kế toán; file MISA mẫu Bán hàng tính theo giá danh mục lúc tải file,
+  kể cả phiếu đã chốt. Số thật: giá mã 2003031088 không đổi (381.000); 5 đơn chưa xong lệch giá (đều chưa vào phiếu), 186 đơn ở phiếu đã xong / đang gửi lệch giá.
+- Đề xuất giá: phạm vi hẹp hơn tên — chỉ đơn chưa vào phiếu + phiếu Đang tạo phiếu KTV chưa chuyển tiền; giữ giá chốt tay; tính lại tiền + mốc chiết khấu ngay lúc giá đổi,
+  log phiếu, báo KTV; lưu đơn giá đã chốt khi khoá tiền để file MISA phiếu đã chốt không đổi (cần migration). Thêm 3 câu chốt (7–9): phạm vi giá, giá tăng khi KTV đã chuyển,
+  khoá giá đơn đã chốt. Ước 2 ngày làm.
+- Bản 3 (cùng ngày), chủ hệ thống chốt (nguyên văn): "1. không tự động đổi nếu phiếu xuất đã khóa, đồng thời sẽ hiện 1 cảnh báo nhắc nhở cho kế toán (giá linh kiện này
+  đã thay đổi) ấn vào để xem chi tiết thông tin, giá áp ngày aa- do gs bbb tạo là 100 => ngày bb => giá bị đổi thành xxxx. 2. Đẩy thông báo bắt KTV gửi bổ sung tiền, và ghi rõ
+  vấn đề trong phiếu. 3. đã chốt, đã xuất thì không thay đổi". Bản 2 giữ ở `thiet-ke/dong-bo-ten-lk-v2.html`.
+- BRD bản 3 có 5 bước: tự đồng bộ · KTV chuyển bổ sung (thông báo + ô cảnh báo trên phiếu) · cảnh báo Kế toán "Giá linh kiện này đã thay đổi" ở phiếu đã khoá tiền
+  (popup giá áp ngày / người tạo → ngày đổi / giá mới) · màn "Đơn lệch danh mục" · chạy bù. Ý 3 áp cho cả tên và giá: tên chỉ đổi tới trước khi Kế toán chốt (240 đơn + 13 THB);
+  lưu đơn giá lúc Kế toán duyệt tiền để phiếu đã khoá / đã chốt không đổi giá, kể cả file MISA tải lại. Cần migration: cột đơn giá đã chốt, cột giá cũ / mới ở Lịch sử mã,
+  bảng cảnh báo giá. Còn 4 câu chốt: tự động + nút tay; Kế toán có nút "Áp giá mới" không; đổi tên THB đang mở; giá giảm khi KTV đã chuyển thì hoàn quỹ. Ước 2,5 ngày làm.
+- Mã việc: **TDH-065** (đề xuất trên Mây, trạng thái "Chờ Giám đốc duyệt"). Chưa có mã MAY — chưa sửa code.
