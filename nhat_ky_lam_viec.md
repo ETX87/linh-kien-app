@@ -1623,3 +1623,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Mã việc: **TDH-065** (đề xuất trên Mây, trạng thái "Chờ Giám đốc duyệt"). Chưa có mã MAY — chưa sửa code.- Bản 4 (cùng ngày), chủ hệ thống (nguyên văn): "đồng ý cả 4 đề xuất, lên bản 4" — đã chốt: tự động + nút tay; Kế toán chỉ xem cảnh báo + Đã xem (không có
   nút áp giá mới); đổi tên THB đang mở; giá giảm khi KTV đã chuyển thì hoàn quỹ, ghi trên phiếu, báo KTV. BRD hết câu cần chốt, trạng thái "Đã chốt đủ · Chờ Giám đốc duyệt".
   Bản 3 giữ ở `thiet-ke/dong-bo-ten-lk-v3.html`. Vẫn chưa sửa code — chờ mã MAY.
+
+## 26/12/2026 — TDH-071 · 3TNV-2601368 — BRD: Chặn nhập tay giá dự phòng khi KTV vượt hạn mức (chưa sửa code)
+
+- Yêu cầu (nguyên văn): "sao ktv này lại mua vượt mức dự phòng được thế" → "Chặn, cần lý do" → "Tự ghi lý do là qua" → "Có, chặn cả hai".
+- Nguyên nhân (tra dữ liệu thật, chỉ đọc): phiếu PMH-004827, app tính Giá KTV 3.663.000đ vì KTV chỉ còn 1.216.900đ hạn mức; giá chốt nhập tay 530.000đ / bộ kéo
+  xuống 1.590.000đ. Giá chốt luôn thắng và ô này không kiểm hạn mức. Từ 04/11 đến 24/12: 162 đơn MUA DỰ TRỮ của 11 KTV có giá chốt nhập tay như vậy.
+- Đã làm: BRD bản 3 `thiet-ke/chan-gia-du-phong.html` (bản 1, 2 giữ cạnh). Đã chốt: MUA DỰ TRỮ vượt hạn mức, và MUA HÀNG nhập bằng / thấp hơn giá dự phòng
+  → chặn, người nhập tự ghi lý do là lưu được, không cần Admin duyệt; phiếu có nhãn cảnh báo, nhật ký lưu giá cũ / mới + lý do.
+- Còn chờ: mã MAY đã duyệt mới sửa code. Kế toán xác nhận DDH-006475, DDH-008838, DDH-012243 (phiếu PMH-002196 đã hủy "đơn đặt sai" nhưng đơn vẫn đã duyệt, chiếm 3.420.000đ hạn mức).
