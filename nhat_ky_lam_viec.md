@@ -1671,3 +1671,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Không migration, không đổi API cũ, không đổi màn hình.
 - Lỗi gặp khi thử và đã sửa: phiếu xuất gom nhiều đơn của nhiều ca → mã phiếu chỉ được nhận khi phiếu có đúng 1 đơn; D1 chỉ cho 5 vế UNION trong 1 câu → tách 2 câu.
 - Kiểm thử: chạy cả 1.693 ca tồn trên bản sao dữ liệu thật; chạy 4 câu SQL trên D1 thật (chỉ đọc) với 4 ca mẫu; typecheck. APP_VERSION nâng khi deploy.
+
+## 26/12/2026 — v1.646: TDH-070 · 3TNV-2601360 — Đưa API truy vết ca lên bản thật
+
+- Yêu cầu: "Làm tiếp phần 4" (repo DVBH). Màn "Chốt nguyên nhân" của DVBH cần API `POST /api/partner/v1/truy-vet-ca` (đã làm ở mục trên). Chỉ nâng phiên bản, không migration, không đổi màn hình.
