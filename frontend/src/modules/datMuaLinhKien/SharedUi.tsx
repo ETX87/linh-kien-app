@@ -639,8 +639,7 @@ export function TraHangAnhPicker({
     setUploading(true);
     try {
       const upload = await anhVuaGioiHan(nenAnh ? await compressImage(file) : file);
-      const bytes = await upload.arrayBuffer();
-      const res = await api.postBinary<{ driveFileId: string; url: string; han_muc_anh?: HanMucAnh | null }>("/tra-hang/upload-anh", bytes, upload.type || "image/jpeg");
+      const res = await api.postBinary<{ driveFileId: string; url: string; han_muc_anh?: HanMucAnh | null }>("/tra-hang/upload-anh", upload, upload.type || "image/jpeg");
       onChange([...photos, { driveFileId: res.driveFileId, url: res.url }]);
       canhBaoHanMucAnh(res.han_muc_anh, addToast);
     } catch (err) {

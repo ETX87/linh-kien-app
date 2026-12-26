@@ -236,7 +236,7 @@ export function HopViPham({ r, onClose }: { r: ViPhamRow; loai?: LoaiHop; onClos
       setDangTai((n) => n + 1);
       try {
         const g = await anhVuaGioiHan(f);
-        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/vi-pham/${r.id}/anh`, await g.arrayBuffer(), g.type || "image/jpeg");
+        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/vi-pham/${r.id}/anh`, g, g.type || "image/jpeg");
         canhBaoHanMucAnh(res.han_muc_anh, addToast);
         setAnh((x) => (x.includes(res.url) || x.length >= MAX_BANG_CHUNG ? x : [...x, res.url]));
       } catch (err) {

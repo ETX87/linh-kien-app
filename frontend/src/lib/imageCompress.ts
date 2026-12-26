@@ -10,7 +10,15 @@ import { t } from "../i18n";
 const MAX_EDGE = 2000;
 const JPEG_QUALITY = 0.92;
 
-export async function compressImage(file: File): Promise<File> {
+// createImageBitmap / toBlob co the khong bao gio tra loi (iPhone thieu bo nho) -> qua han thi gui anh goc, khong treo nut tai (2026-12-26).
+const NEN_TOI_DA_MS = 15_000;
+export function compressImage(file: File): Promise<File> {
+  let h: ReturnType<typeof setTimeout>;
+  const qua = new Promise<File>((r) => { h = setTimeout(() => r(file), NEN_TOI_DA_MS); });
+  return Promise.race([nen(file), qua]).finally(() => clearTimeout(h));
+}
+
+async function nen(file: File): Promise<File> {
   if (!file.type.startsWith("image/")) return file;
   // SVG/GIF dong hoa - ve len canvas se "phang" ve 1 khung hinh tinh, mat hoat hoa/vector - bo qua,
   // giu nguyen file goc de khong pha hong dinh dang.
@@ -50,9 +58,12 @@ export async function compressImage(file: File): Promise<File> {
 // Gioi han server (2026-10-08, backend lib/anhUpload.ts): moi anh <= 10MB. Anh lon hon -> tu nen (ke ca khi nguoi dung
 // tat "nen anh"), nen roi van qua -> bao loi ngay, khong gui len (tranh tai 20MB roi moi bi tu choi).
 export const ANH_TOI_DA_BYTE = 10 * 1024 * 1024;
-export async function anhVuaGioiHan(file: File): Promise<File> {
-  if (file.size <= ANH_TOI_DA_BYTE) return file;
-  const nen = await compressImage(file);
-  if (nen.size > ANH_TOI_DA_BYTE) throw new Error(t("Ảnh tối đa 10MB"));
-  return nen;
+// Anh chuyen khoan (phieu xuat, nop quy) nen tu 1,5MB (2026-12-26): KTV hay tai bang mang di dong yeu, anh vai MB de nghen. So tien van doc
+// tu file goc tren may. Anh khac giu nguyen nguong 10MB (co cai dat bat / tat nen rieng).
+export const ANH_CHUYEN_KHOAN_NEN_TU = 1.5 * 1024 * 1024;
+export async function anhVuaGioiHan(file: File, nenTu = ANH_TOI_DA_BYTE): Promise<File> {
+  if (file.size <= nenTu) return file;
+  const daNen = await compressImage(file);
+  if (daNen.size > ANH_TOI_DA_BYTE) throw new Error(t("Ảnh tối đa 10MB"));
+  return daNen;
 }

@@ -56,6 +56,7 @@ async function getUserAccessToken(env: Env, db: D1Database): Promise<{ accessTok
       refresh_token: refreshToken,
       grant_type: "refresh_token",
     }),
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Google Drive token refresh failed: ${res.status} ${await res.text()}`);
   const json = (await res.json()) as { access_token: string };
@@ -81,6 +82,7 @@ export async function uploadPublicImage(
       "Content-Type": `multipart/related; boundary=${boundary}`,
     },
     body,
+    signal: AbortSignal.timeout(35_000), // Drive im lang thi bao loi, khong treo nut tai anh (frontend api/client.ts CHO_TRA_LOI_MS)
   });
   if (!uploadRes.ok) throw new Error(`Google Drive upload failed: ${uploadRes.status} ${await uploadRes.text()}`);
   const { id } = (await uploadRes.json()) as { id: string };
@@ -92,6 +94,7 @@ export async function uploadPublicImage(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ role: "reader", type: "anyone" }),
+    signal: AbortSignal.timeout(15_000),
   });
   if (!permRes.ok) throw new Error(`Google Drive set-public failed: ${permRes.status} ${await permRes.text()}`);
 

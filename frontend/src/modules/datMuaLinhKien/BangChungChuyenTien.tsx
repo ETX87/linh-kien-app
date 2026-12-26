@@ -2,7 +2,7 @@ import { useState } from "react";
 import { xacNhan } from "../../components/ui/XacNhan";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { anhVuaGioiHan } from "../../lib/imageCompress";
+import { ANH_CHUYEN_KHOAN_NEN_TU, anhVuaGioiHan } from "../../lib/imageCompress";
 import { Btn } from "../../components/ui/Btn";
 import { FileButton } from "../../components/ui/FileButton";
 import { Modal } from "../../components/ui/Modal";
@@ -461,6 +461,7 @@ export function BangChungChuyenTienForm({
   const conPhaiChuyen = pxk.so_tien_can_chuyen != null ? Math.max(0, pxk.so_tien_can_chuyen - (pxk.da_thanh_toan ?? 0)) : null;
   const [ghiChu, setGhiChu] = useState(pxk.bang_chung_chuyen_tien_ghi_chu ?? "");
   const [dangTai, setDangTai] = useState(0);
+  const [phanTram, setPhanTram] = useState(0);
   const conLai = MAX_ANH_BANG_CHUNG - anh.length;
   const xacNhanLai = daLuu.length > 0 || !!pxk.bang_chung_chuyen_tien_ghi_chu;
 
@@ -469,9 +470,10 @@ export function BangChungChuyenTienForm({
     if (files.length > chon.length) addToast(t("Chỉ tải thêm được {a} ảnh (tối đa {b} ảnh/phiếu)", { a: Math.max(0, conLai), b: MAX_ANH_BANG_CHUNG }));
     for (const f of chon) {
       setDangTai((n) => n + 1);
+      setPhanTram(0);
       try {
-        const gui = await anhVuaGioiHan(f);
-        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/phieu-xuat-kho/${pxkId}/bang-chung-chuyen-tien`, await gui.arrayBuffer(), gui.type || "image/jpeg");
+        const gui = await anhVuaGioiHan(f, ANH_CHUYEN_KHOAN_NEN_TU);
+        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/phieu-xuat-kho/${pxkId}/bang-chung-chuyen-tien`, gui, gui.type || "image/jpeg", setPhanTram);
         canhBaoHanMucAnh(res.han_muc_anh, addToast);
         ghiNhoAnhCucBo(res.url, f); // doc tu file tren may, khong tai lai anh tu Drive
         setAnh((a) => (a.includes(res.url) || a.length >= MAX_ANH_BANG_CHUNG ? a : [...a, res.url]));
@@ -547,7 +549,7 @@ export function BangChungChuyenTienForm({
         ))}
         {/* Khong dat capture: bang chung thuong la anh chup man hinh app ngan hang -> can mo thu vien (chon nhieu). */}
         <FileButton accept="image/*" multiple variant="subtle" disabled={dangTai > 0 || conLai <= 0} onFilesSelected={(fs) => void taiAnh(fs)}>
-          {dangTai > 0 ? t("Đang tải...") : anh.length === 0 ? t("⬆ Chọn ảnh") : t("+ Thêm ảnh")}
+          {dangTai > 0 ? (phanTram > 0 ? t("Đang tải {a}%", { a: phanTram }) : t("Đang tải...")) : anh.length === 0 ? t("⬆ Chọn ảnh") : t("+ Thêm ảnh")}
         </FileButton>
         <span className="text-[11px] text-[var(--ink-400)] tabular-nums">
           {t("{a}/{b} ảnh", { a: anh.length, b: MAX_ANH_BANG_CHUNG })}

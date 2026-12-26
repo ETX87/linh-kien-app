@@ -138,6 +138,9 @@ export async function nhanAnhTaiLen(c: Ctx, tenFile: (ext: string) => string): P
     if (message.startsWith("GOOGLE_DRIVE_NOT_CONNECTED")) {
       return c.json({ error: "GOOGLE_DRIVE_NOT_CONNECTED", message: "Chưa kết nối tài khoản Google Drive - vào Cài đặt để kết nối." }, 400);
     }
+    if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      return c.json({ error: "UPLOAD_FAILED", message: "Kho ảnh Google Drive phản hồi chậm - chờ 1 phút rồi chọn lại ảnh." }, 504);
+    }
     return c.json({ error: "UPLOAD_FAILED", message }, 502);
   }
 }

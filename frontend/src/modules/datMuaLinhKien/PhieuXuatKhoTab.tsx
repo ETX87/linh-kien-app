@@ -1839,7 +1839,7 @@ export function PxkDetailModal({
     setUploadingAnh(true);
     try {
       const gui = await anhVuaGioiHan(file);
-      const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/phieu-xuat-kho/${id}/anh-bien-ban`, await gui.arrayBuffer(), gui.type || "image/jpeg");
+      const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/phieu-xuat-kho/${id}/anh-bien-ban`, gui, gui.type || "image/jpeg");
       qc.invalidateQueries({ queryKey: ["pxk-detail", id] });
       addToast(t("Đã tải ảnh biên bản"));
       canhBaoHanMucAnh(res.han_muc_anh, addToast);

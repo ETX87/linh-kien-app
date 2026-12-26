@@ -11,7 +11,7 @@ import { PaginatedTable, type Column } from "../../components/ui/PaginatedTable"
 import { Select } from "../../components/ui/Select";
 import { useToast } from "../../components/ui/Toast";
 import { fmtDateTime, fmtVND } from "../../types";
-import { anhVuaGioiHan } from "../../lib/imageCompress";
+import { ANH_CHUYEN_KHOAN_NEN_TU, anhVuaGioiHan } from "../../lib/imageCompress";
 import { ghiNhoAnhCucBo } from "../../lib/docTienAnh";
 import { baoLoiTaiAnh, canhBaoHanMucAnh, type HanMucAnh } from "../../lib/hanMucAnh";
 import { describeApiError } from "../datMuaLinhKien/helpers";
@@ -237,6 +237,7 @@ export function NopTienForm({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [anh, setAnh] = useState<string[]>([]);
   const [dangTai, setDangTai] = useState(0);
+  const [phanTram, setPhanTram] = useState(0);
   const [soTien, setSoTien] = useState("");
   const [goTay, setGoTay] = useState(false);
   const [ghiChu, setGhiChu] = useState("");
@@ -263,9 +264,10 @@ export function NopTienForm({ onClose }: { onClose: () => void }) {
     if (files.length > chon.length) addToast(t("Tối đa {a} ảnh", { a: MAX_ANH }));
     for (const f of chon) {
       setDangTai((n) => n + 1);
+      setPhanTram(0);
       try {
-        const gui = await anhVuaGioiHan(f);
-        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>("/quy-ktv/nop-tien/anh", await gui.arrayBuffer(), gui.type || "image/jpeg");
+        const gui = await anhVuaGioiHan(f, ANH_CHUYEN_KHOAN_NEN_TU);
+        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>("/quy-ktv/nop-tien/anh", gui, gui.type || "image/jpeg", setPhanTram);
         canhBaoHanMucAnh(res.han_muc_anh, addToast);
         ghiNhoAnhCucBo(res.url, f);
         setAnh((a) => (a.includes(res.url) || a.length >= MAX_ANH ? a : [...a, res.url]));
@@ -311,7 +313,7 @@ export function NopTienForm({ onClose }: { onClose: () => void }) {
             ))}
             {anh.length < MAX_ANH && (
               <FileButton accept="image/*" multiple variant={anh.length ? "subtle" : "primary"} disabled={dangTai > 0} onFilesSelected={(fs) => void taiAnh(fs)}>
-                {dangTai > 0 ? t("Đang tải...") : anh.length === 0 ? t("📷 Chụp / chọn ảnh") : t("+ Thêm ảnh")}
+                {dangTai > 0 ? (phanTram > 0 ? t("Đang tải {a}%", { a: phanTram }) : t("Đang tải...")) : anh.length === 0 ? t("📷 Chụp / chọn ảnh") : t("+ Thêm ảnh")}
               </FileButton>
             )}
           </div>

@@ -2309,3 +2309,10 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Lý do ở bảng riêng `gia_ngoai_le` (migration 0148), KHÔNG phải cột `dat_don_hang` (vì `SELECT ddh.*` trả cả cho KTV); chỉ trả khi `laVanPhong`. Giá chốt đổi lần nữa → `het_luc`. Tách đơn chép dòng còn hiệu lực.
 - FE: `giaNgoaiLe.tsx` — chỗ nào lưu giá chốt mới thì gọi `luuGia()` thay `api.patch`; `nhapChu` (XacNhan.tsx) thêm tuỳ chọn tiêu đề / nhãn nút / bắt buộc.
 - Chưa chặn: đổi loại đề xuất qua `/doi-loai-de-xuat` giữ nguyên giá chốt cũ của đơn.
+
+## Tải ảnh có hạn chờ (26/12/2026) — v1.645
+
+- Mọi ảnh đi qua `api.postBinary(path, blob, mime, onTienDo?)` (`frontend/src/api/client.ts`, dùng XHR): đọc file tối đa 30s; không nhích byte nào trong 30s thì dừng, tự gửi lại 1 lần
+  (`LOI_MANG_TAI_ANH`); gửi hết mà server im 75s → `MAY_CHU_KHONG_TRA_LOI`, KHÔNG gửi lại (ảnh có thể đã lên). Mạng chậm nhưng còn chạy thì không bị cắt.
+- 75s phải lớn hơn tổng hạn chờ Drive ở `backend/src/lib/googleDrive.ts` `uploadPublicImage` (token 15 + tải 35 + chia sẻ 15); quá hạn → 504 `UPLOAD_FAILED`, trả lại lượt trong ngày.
+- `anhVuaGioiHan(file, nenTu)`: ảnh chuyển khoản / nộp quỹ nén từ 1,5MB (`ANH_CHUYEN_KHOAN_NEN_TU`), ảnh khác vẫn 10MB. `compressImage` quá 15s thì dùng ảnh gốc. OCR vẫn đọc file gốc.

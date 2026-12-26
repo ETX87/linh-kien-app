@@ -970,7 +970,7 @@ function DanhMucTab({ timBanDau }: { timBanDau: { q: string; nonce: number } | n
     try {
       for (const file of files) {
         const gui = await anhVuaGioiHan(file);
-        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/settings/linh-kien/${encodeURIComponent(ma)}/anh?them=1`, await gui.arrayBuffer(), gui.type || "image/jpeg");
+        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/settings/linh-kien/${encodeURIComponent(ma)}/anh?them=1`, gui, gui.type || "image/jpeg");
         ok++;
         canhBaoHanMucAnh(res.han_muc_anh, addToast);
       }

@@ -1650,3 +1650,15 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   giao diện máy tính + điện thoại: để trống thì khoá nút, "Giữ giá hệ thống" không đổi gì, đổi chiết khấu nhiều đơn chỉ hỏi 1 lần. Typecheck, build.
 - Số 1.642 dành cho TDH-069 (đang làm ở phiên khác, chưa lên bản thật).
 - Lên bản thật 26/12/2026: v1.643 (commit cc1e195, migration 0148, Worker ccfcda88).
+
+## 26/12/2026 — v1.645: Sửa lỗi nút tải ảnh chuyển tiền đứng mãi ở "Đang tải..."
+
+- Yêu cầu (nguyên văn): "KTV báo load ảnh hóa đơn bị lỗi chỉ báo đang tải mãi".
+- Tra dữ liệu thật (chỉ đọc): 26/12 có 6 người tải được 7 ảnh, gần nhất 09:48 → không hỏng chung. Tài khoản KTV báo lỗi chưa có lượt tải nào được ghi trong ngày → ảnh nhiều khả năng
+  chưa tới được bước lưu Drive (chưa xem được máy KTV nên chưa khẳng định do mạng hay do máy).
+- Nguyên nhân treo: đọc ảnh, gửi ảnh và gọi Google Drive đều không có hạn chờ; ảnh gửi nguyên bản tới 10MB. Nghẽn ở đâu thì nút khoá mãi ở đó, không báo lỗi.
+- Who: KTV, văn phòng tải ảnh. When: tải ảnh ở mọi màn. Where: phiếu xuất > Chuyển tiền, Nộp quỹ (có thêm % và nén), biên bản, nhận thiếu, trả hàng, vi phạm, ảnh linh kiện.
+  What: hiện % đã gửi; đứng 30 giây thì tự gửi lại 1 lần, vẫn không được thì báo lỗi và mở lại nút; ảnh chuyển khoản trên 1,5MB tự nén. Why: KTV không xác nhận được tiền, phiếu kẹt.
+  How: thấy báo lỗi thì đổi Wi-Fi / 4G rồi chọn lại ảnh; hoặc ghi chú thông tin chuyển khoản rồi bấm "Đã chuyển".
+- Kiểm thử ở máy: máy chủ giả lập 7 ca (bình thường, hết hạn mức, máy chủ im, nghẽn hẳn, nghẽn lần đầu, mạng chậm, không đọc được ảnh) + nén ảnh; typecheck, build. Chưa thử trên iPhone thật.
+- Mã việc: sửa lỗi, chủ hệ thống cho miễn mã (26/12/2026: "Sửa lỗi, miễn mã").

@@ -156,7 +156,7 @@ export function BaoNhanThieuModal({
       setDangTai((n) => n + 1);
       try {
         const gui = await anhVuaGioiHan(f);
-        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/nhan-thieu/anh/${pxkId}`, await gui.arrayBuffer(), gui.type || "image/jpeg");
+        const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/nhan-thieu/anh/${pxkId}`, gui, gui.type || "image/jpeg");
         canhBaoHanMucAnh(res.han_muc_anh, addToast);
         setAnh((a) => (a.includes(res.url) || a.length >= MAX_ANH ? a : [...a, res.url]));
       } catch (err) {

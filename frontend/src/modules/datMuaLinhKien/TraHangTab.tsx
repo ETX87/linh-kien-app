@@ -188,8 +188,7 @@ function QcTuChoiModal({
     setUploading(true);
     try {
       const upload = await anhVuaGioiHan(nenAnh ? await compressImage(file) : file);
-      const bytes = await upload.arrayBuffer();
-      const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/tra-hang/${donHangId}/anh`, bytes, upload.type || "image/jpeg");
+      const res = await api.postBinary<{ ok: true; url: string; han_muc_anh?: HanMucAnh | null }>(`/tra-hang/${donHangId}/anh`, upload, upload.type || "image/jpeg");
       canhBaoHanMucAnh(res.han_muc_anh, addToast);
       setAnhMoi((prev) => [...prev, { url: res.url }]);
       void lamMoiDaCo();
