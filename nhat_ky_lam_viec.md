@@ -1624,6 +1624,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   nút áp giá mới); đổi tên THB đang mở; giá giảm khi KTV đã chuyển thì hoàn quỹ, ghi trên phiếu, báo KTV. BRD hết câu cần chốt, trạng thái "Đã chốt đủ · Chờ Giám đốc duyệt".
   Bản 3 giữ ở `thiet-ke/dong-bo-ten-lk-v3.html`. Vẫn chưa sửa code — chờ mã MAY.
 
+## 2026-12-25 — v1.644: TDH-069 · 3TNV-2601363 — API cho DVBH: miền đang phụ trách đơn + mã đơn / ticket của ca
+
+- Yêu cầu (chủ hệ thống, làm bên DVBH v1.823): lịch sử đặt hàng thêm cột "khu vực đặt hàng hiện tại (MB/MN hoặc đã chuyển MN-> MB)"; ngày hàng về tính theo đơn gắn với ca.
+- Đã làm: `linh-kien/lich-su` thêm `khu_vuc_chon`, `mien_dat`, `mien_hien_tai`; `don-gan-nhat-theo-ca` thêm `ma_lien_quan`. Chỉ thêm trường, không đổi trường cũ, không migration.
+- Kiểm thử: typecheck, build; gọi thử từ DVBH ở máy: phiếu Kho chọn khu vực MB1 và phiếu chuyển kho xuất Bắc đều ra MN → MB. Đã duyệt triển khai 26/12.
+
 ## 26/12/2026 — TDH-071 · 3TNV-2601368 — BRD: Chặn nhập tay giá dự phòng khi KTV vượt hạn mức (chưa sửa code)
 
 - Yêu cầu (nguyên văn): "sao ktv này lại mua vượt mức dự phòng được thế" → "Chặn, cần lý do" → "Tự ghi lý do là qua" → "Có, chặn cả hai".

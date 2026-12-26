@@ -355,3 +355,6 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
   Không tự sửa được (quyền bị thu hồi / chặn, đăng ký lỗi) → thẻ đáy màn hình "Thông báo trên máy này đã ngừng" + nút "Bật lại thông báo";
   "Để sau" chỉ ẩn trong phiên, lần mở sau vẫn nhắc tới khi bật lại hoặc người dùng tự tắt.
 - Bấm "Bật thông báo" khi máy còn đăng ký khoá cũ → huỷ đăng ký cũ trước rồi mới đăng ký khoá mới.
+
+- **DVBH đọc miền phụ trách đơn (v1.644)**: miền hiện tại của đơn = miền kho xuất TN chọn trên phiếu mới nhất, không có thì khu vực Kho chọn lại (phiếu, rồi đơn), không có thì khu
+  vực lúc đặt. Khác miền lúc đặt = "đã chuyển". API "đơn gần nhất theo ca" trả kèm mọi mã đơn + ticket cùng mã LK của ca để DVBH ghép PO.

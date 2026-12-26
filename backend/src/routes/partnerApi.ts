@@ -7,6 +7,7 @@ import { dsAnhLk } from "../lib/anhLinhKien";
 import { docCongNoTongHop, SL_HO_TRO_0D_SQL } from "../lib/congNoKtv";
 import { DON_GIU_HANG_SQL, donChoHangDuTonKho, getMocTonKhoCongTy, mocSql } from "../lib/tonKhoCongTy";
 import { ktvChinhCuaEmailSql } from "../lib/ktvChinh";
+import { mienTuMaKhuVuc, type MienXuat } from "../lib/mienXuat";
 import { TRANG_THAI_PXK_DON_SQL } from "../lib/trangThaiDonPxk";
 import { ganRouteDatHang } from "./partnerDatHang";
 import { docDongHoaDon } from "../lib/hoaDonDvbh";
@@ -122,6 +123,9 @@ partnerApi.get("/v1/danh-ba-kho", async (c) => {
 // cua 1 ma linh kien (mua/cong no/tra hang, ca gan kem) + ticket thieu hang cua ma do (trang thai = log moi nhat).
 // trang_thai_pxk (2026-11-26): ma trang thai phieu xuat kho chua don (cung bieu thuc GET /dat-mua-lk/don-hang) - DVBH hien trang
 // thai moi nhat theo phieu khi don da duyet.
+// mien_dat / mien_hien_tai (2026-12-25, DVBH cot "Khu vực đặt hàng"): 'MB' | 'MN' | null. mien_dat = theo khu vuc luc dat (khu_vuc_ma);
+// mien_hien_tai = kho dang phu trach: phieu moi nhat (mien_xuat TN chon > khu_vuc_chon Kho chon) > khu_vuc_chon cua don > khu vuc luc dat.
+// Khac nhau = don da chuyen mien (vd MN -> MB).
 // Index idx_ddh_ma_lk (migration 0072). Ten nguoi nhan lay qua subquery LIMIT 1 (1 Gmail co the gan nhieu ma KTV).
 partnerApi.get("/v1/linh-kien/lich-su", async (c) => {
   const ma = c.req.query("ma")?.trim();
@@ -131,7 +135,8 @@ partnerApi.get("/v1/linh-kien/lich-su", async (c) => {
     c.env.DB.prepare(
       `SELECT d.id, d.loai_don, d.loai_de_xuat, d.trang_thai_hien_tai, d.so_luong_de_xuat, d.so_luong_thuc_xuat,
               d.ngay_tao, d.updated_at, d.khu_vuc_ma, d.ma_xuat_kho, d.nguoi_nhan_hang, ${TRANG_THAI_PXK_DON_SQL("d")} AS trang_thai_pxk,
-              d.ma_yeu_cau_su_co, d.ma_lada,
+              d.ma_yeu_cau_su_co, d.ma_lada, d.khu_vuc_chon, pxk.khu_vuc_chon AS pxk_khu_vuc_chon, pxk.mien_xuat AS pxk_mien_xuat,
+              (SELECT kv.ten FROM khu_vuc kv WHERE kv.ma = d.khu_vuc_ma) AS khu_vuc_ten,
               COALESCE(
                 (SELECT COALESCE(NULLIF(TRIM(k.ten_hien_thi), ''), NULLIF(TRIM(k.ten_misa), '')) FROM ktv_lien_he k WHERE k.email_dang_nhap = d.nguoi_nhan_hang LIMIT 1),
                 (SELECT COALESCE(NULLIF(TRIM(u.ten_misa), ''), NULLIF(TRIM(u.ten), '')) FROM users u WHERE u.email = d.nguoi_nhan_hang),
@@ -139,11 +144,12 @@ partnerApi.get("/v1/linh-kien/lich-su", async (c) => {
               ) AS nguoi_nhan_hang_ten,
               COALESCE((SELECT group_concat(dc.case_id) FROM dat_don_case dc WHERE dc.dat_don_hang_id = d.id), d.ma_yeu_cau_su_co) AS case_ids
        FROM dat_don_hang d
+       LEFT JOIN phieu_xuat_kho pxk ON pxk.id = (SELECT x.phieu_xuat_kho_id FROM phieu_xuat_kho_dong x WHERE x.dat_don_hang_id = d.id ORDER BY x.rowid DESC LIMIT 1)
        WHERE d.ma_lk = ?
        ORDER BY d.ngay_tao DESC LIMIT ?`,
     )
       .bind(ma, limit)
-      .all(),
+      .all<Record<string, unknown> & { khu_vuc_ma: string | null; khu_vuc_ten: string | null; khu_vuc_chon: string | null; pxk_khu_vuc_chon: string | null; pxk_mien_xuat: MienXuat | null }>(),
     c.env.DB.prepare(
       `SELECT t.id, t.dat_don_hang_id, COALESCE(s.ten_ly_do, t.ly_do) AS ly_do, t.ngay_tao, t.ngay_du_kien_co_hang, t.ngay_hang_ve_thuc_te,
               (SELECT l.trang_thai FROM thieu_lk_log l WHERE l.thieu_lk_id = t.id ORDER BY l.id DESC LIMIT 1) AS trang_thai,
@@ -157,7 +163,14 @@ partnerApi.get("/v1/linh-kien/lich-su", async (c) => {
       .bind(ma)
       .all(),
   ]);
-  return c.json({ orders: orders.results, thieu_lk: thieuLk.results });
+  const MIEN = { bac: "MB", nam: "MN" } as const;
+  const rows = orders.results.map(({ pxk_khu_vuc_chon, pxk_mien_xuat, khu_vuc_ten, ...d }) => {
+    // Ma khong ghi mien (vd PTDV = "PTDV MB") -> doc theo ten khu vuc.
+    const dat = mienTuMaKhuVuc(d.khu_vuc_ma) ?? mienTuMaKhuVuc(khu_vuc_ten);
+    const nay = pxk_mien_xuat ?? mienTuMaKhuVuc(pxk_khu_vuc_chon) ?? mienTuMaKhuVuc(d.khu_vuc_chon) ?? dat;
+    return { ...d, mien_dat: dat && MIEN[dat], mien_hien_tai: nay && MIEN[nay] };
+  });
+  return c.json({ orders: rows, thieu_lk: thieuLk.results });
 });
 
 // GET /api/partner/v1/linh-kien/chi-tiet?after_ma=&limit=100 | ?ma=A,B,C (2026-10-13, "API danh sách linh kiện chi tiết") - moi LK
@@ -509,6 +522,8 @@ partnerApi.post("/v1/don-loi-loc", async (c) => {
 // Moi ca tra 1 don "gan nhat": bo don tra hang / TN tu choi / Tu choi / Da huy; uu tien don dung ma LK thieu (ke ca ma cung nhom
 // thay the), roi don tao moi nhat. Kem ngay duyet (lan dau "TN da duyet"), ngay xuat (lan dau PXK "Dang gui KTV"), ngay KTV nhan,
 // trang thai don + trang thai PXK (ma ASCII, nhu GET /dat-mua-lk/don-hang). Ngay = gio VN "YYYY-MM-DD HH:MM:SS" nhu luu trong DB.
+// ma_lien_quan (2026-12-25): moi ma don + ma ticket thieu hang (TLK-xxxxxx) cua ca CUNG ma LK thieu (ke ca ma thay the) - DVBH dung ghep
+// PO (Mua hang ghi TLK-/DDH- vao "ID CRM" / "ID đặt hàng") voi dung ca.
 // ket_thuc = 1 khi PXK da KTV nhan / tru kho / kho ket thuc -> ben goi it phai hoi lai. Ca khong co don van tra (don: null).
 partnerApi.post("/v1/don-gan-nhat-theo-ca", async (c) => {
   type Cap = [string, string];
@@ -545,7 +560,8 @@ partnerApi.post("/v1/don-gan-nhat-theo-ca", async (c) => {
               (SELECT MIN(pl.ngay_xu_ly) FROM phieu_xuat_kho_dong pd JOIN phieu_xuat_kho_log pl ON pl.phieu_xuat_kho_id = pd.phieu_xuat_kho_id
                 WHERE pd.dat_don_hang_id = ddh.id AND pl.trang_thai = 'Dang gui KTV') AS ngay_xuat,
               (SELECT MIN(pl.ngay_xu_ly) FROM phieu_xuat_kho_dong pd JOIN phieu_xuat_kho_log pl ON pl.phieu_xuat_kho_id = pd.phieu_xuat_kho_id
-                WHERE pd.dat_don_hang_id = ddh.id AND pl.trang_thai = 'KTV da nhan') AS ngay_ktv_nhan
+                WHERE pd.dat_don_hang_id = ddh.id AND pl.trang_thai = 'KTV da nhan') AS ngay_ktv_nhan,
+              (SELECT group_concat(t.id) FROM thieu_lk t WHERE t.dat_don_hang_id = ddh.id) AS tickets
        FROM lk JOIN dat_don_hang ddh ON ddh.id = lk.don_id
        LEFT JOIN linh_kien l ON l.ma_linh_kien = ddh.ma_lk
        WHERE ddh.loai_don != 'tra_hang' AND COALESCE(ddh.trang_thai_hien_tai, '') NOT IN ('TN tu choi', 'Tu choi', 'Da huy')
@@ -558,7 +574,7 @@ partnerApi.post("/v1/don-gan-nhat-theo-ca", async (c) => {
   ]);
   type DonRow = {
     case_id: string; uu_tien: number; don_id: string; ma_lk: string; ten_lk: string | null; loai_de_xuat: string | null;
-    trang_thai_hien_tai: string | null; trang_thai_pxk: string | null; ngay_tao: string; ngay_duyet: string | null; ngay_xuat: string | null; ngay_ktv_nhan: string | null;
+    trang_thai_hien_tai: string | null; trang_thai_pxk: string | null; ngay_tao: string; ngay_duyet: string | null; ngay_xuat: string | null; ngay_ktv_nhan: string | null; tickets: string | null;
   };
   const tuongDuong = new Map<string, Set<string>>();
   for (const r of (tdRes.results ?? []) as { goc: string; td: string }[]) {
@@ -578,11 +594,12 @@ partnerApi.post("/v1/don-gan-nhat-theo-ca", async (c) => {
     const thieu = ca.get(case_id) ?? "";
     const khop = (r: DonRow) => !!thieu && (r.ma_lk === thieu || !!tuongDuong.get(thieu)?.has(r.ma_lk));
     const chon = [...ds].sort((a, b) => Number(khop(b)) - Number(khop(a)) || b.ngay_tao.localeCompare(a.ngay_tao) || b.don_id.localeCompare(a.don_id))[0];
-    if (!chon) return { case_id, so_don: 0, don: null };
-    const { case_id: _c, uu_tien, ...don } = chon;
+    if (!chon) return { case_id, so_don: 0, ma_lien_quan: [], don: null };
+    const { case_id: _c, uu_tien, tickets: _t, ...don } = chon;
     return {
       case_id,
       so_don: ds.length,
+      ma_lien_quan: ds.filter(khop).flatMap((d) => [d.don_id, ...(d.tickets ? d.tickets.split(",") : [])]),
       don: { ...don, nguon: NGUON[uu_tien] ?? "lien_ket", khop_ma_lk: khop(chon) ? 1 : 0, ket_thuc: KET_THUC.has(chon.trang_thai_pxk ?? "") ? 1 : 0 },
     };
   });

@@ -2298,6 +2298,8 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Đã làm: `ToDam` luôn trả `<span>`; `index.html` có `translate="no"` + `<meta name="google" content="notranslate">`.
 - Khi viết component đổi qua lại giữa chữ trần và phần tử → bọc chữ trong `<span>`.
 
+- **API đối tác cho DVBH (v1.644, 2026-12-25)**: `/v1/linh-kien/lich-su` trả thêm `khu_vuc_chon`, `mien_dat`, `mien_hien_tai` (`MB` / `MN` / null; phiếu mới nhất: `mien_xuat` >
+  `khu_vuc_chon` của phiếu > `khu_vuc_chon` của đơn > khu vực lúc đặt); `/v1/don-gan-nhat-theo-ca` trả thêm `ma_lien_quan` (mã đơn + ticket của ca cùng mã LK, kể cả mã thay thế).
 ## Chặn nhập tay giá dự phòng (26/12/2026) — v1.643, TDH-071 · 3TNV-2601368
 
 - Nguyên văn: "sao ktv này lại mua vượt mức dự phòng được thế" → "Chặn, cần lý do" → "Tự ghi lý do là qua" → "Có, chặn cả hai" → "được duyệt rồi thực hiện đi e". BRD bản 3 `thiet-ke/chan-gia-du-phong.html`.

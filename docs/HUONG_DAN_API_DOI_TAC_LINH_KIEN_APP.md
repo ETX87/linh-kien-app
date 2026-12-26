@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp API — Hệ thống Mua hàng linh kiện (dành cho đối tác DVBH)
 
-Phiên bản tài liệu: 2.8 — 2026-12-06 · Phiên bản API: **v1**
+Phiên bản tài liệu: 2.9 — 2026-12-25 · Phiên bản API: **v1**
 
 Tài liệu này mô tả các API **chỉ đọc** mà hệ thống Mua hàng linh kiện mở cho đối tác tra cứu:
 lịch sử đơn hàng theo mã ca, tồn kho, lịch sử đặt hàng của từng mã linh kiện, và danh mục linh kiện chi
@@ -12,6 +12,7 @@ Thay đổi 1.3: bổ sung 4.11 thiếu hàng (ticket chờ hàng) và 4.12 tồ
 Thay đổi 1.4: 4.7 nhóm thay thế đã CÓ DỮ LIỆU (trước 2026-10-19 trả `rows: []` vì dữ liệu nằm ngoài hệ thống); mỗi mã thêm `co_trong_danh_muc` + `ghi_chu`.
 Thay đổi 1.5: bổ sung **ID Lada** (`ma_lada`) — trước đây API chỉ trả mã ca / mã YCSC (ID CRM) nên đối tác không nhận được ID Lada. Thêm trường
 `ma_lada` + `ma_yeu_cau_su_co` cho đơn ở 4.1 `case-timeline`, 4.4 `linh-kien/lich-su`, 4.11 `thieu-hang`; thêm mục 4.15 giải thích 2 loại mã.
+Thay đổi 2.9 (v1.644, 2026-12-25): đơn ở 4.4 `linh-kien/lich-su` trả thêm `khu_vuc_chon`, `mien_dat`, `mien_hien_tai`; không đổi trường cũ.
 Thay đổi 2.8 (v1.598, 2026-12-06): bổ sung mục 4.20 **tốc độ xử lý theo người × bước** (`GET /v1/toc-do`) cho App Mục tiêu.
 Thay đổi 2.6 (v1.567, 2026-11-26): 4.1 `case-timeline` nhận thêm tham số tuỳ chọn `ma_don` (mã đơn DDH ghi trong giải trình DVBH); không đổi cấu trúc kết quả.
 Thay đổi 2.7 (v1.568, 2026-11-26): đơn ở 4.1 `case-timeline` và 4.4 `linh-kien/lich-su` trả thêm `trang_thai_pxk` — mã trạng thái phiếu xuất kho chứa đơn (`cho_tao_phieu`, `cho_ktv_chuyen_tien`, `cho_xac_nhan_chuyen_tien`, `cho_gui_ke_toan`, `cho_ke_toan_chot`, `cho_kho_gui_hang`, `cho_ktv_xac_nhan`, `ktv_da_nhan`, `hang_tru_kho`, `kho_da_ket_thuc`, `phieu_da_huy`…; `null` khi đơn chưa duyệt) để hiện trạng thái mới nhất của đơn theo phiếu.
@@ -313,6 +314,8 @@ Tần suất gợi ý: kiểm tra `meta` mỗi 30–60 phút trong giờ làm vi
 | `orders[].ma_yeu_cau_su_co` | Mã ca / mã YCSC khai báo trên đơn (ID CRM) — xem mục 4.15 |
 | `orders[].ma_lada` | **ID Lada** của đơn, `null` = không nhập. Xem mục 4.15 |
 | `orders[].ma_xuat_kho` | Mã phiếu xuất kho (null = chưa xuất) |
+| `orders[].khu_vuc_chon` | Khu vực Kho chọn lại cho đơn, null = theo `khu_vuc_ma` |
+| `orders[].mien_dat` / `mien_hien_tai` | `MB` / `MN` / null: miền lúc đặt / miền kho đang phụ trách. Khác nhau = đơn đã chuyển miền |
 | `thieu_lk[]` | Tối đa 100 phiếu thiếu hàng gần nhất của mã; `trang_thai` = trạng thái mới nhất |
 
 Lưu ý: thời gian trong API này dạng `YYYY-MM-DD HH:MM:SS` (giờ VN, **không kèm** `+07:00`), khác với
