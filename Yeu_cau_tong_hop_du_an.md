@@ -349,3 +349,8 @@ từng mảng) — 2 phần đầu là nơi có khả năng cao nhất cần "đ
 - SLA 8 giờ làm việc; quá hạn vào "Quá hạn & vi phạm" (bộ phận Giám sát) như các bước khác; thông báo đẩy cho GS khi có phiếu mới.
 
 - **Nguồn tồn kho (23/12/2026, 3TTA-261213-219755)**: app tự lấy tồn kho từ hệ 3T Tồn Kho & Công nợ — mỗi ngày thử 30 phút / lần đến khi có bản mới nhất thì dừng, kèm nút "Đồng bộ ngay"; sau khi chuyển, Kế toán không import file ở app này (khoá nút), được báo lý do; Admin giữ đường import dự phòng.
+
+## Chặn nhập tay giá dự phòng (TDH-071 · 3TNV-2601368, 26/12/2026, v1.643)
+
+- KTV vượt hạn mức dự phòng: Kế toán / Tác nghiệp nhập giá thấp hơn giá hệ thống cho đơn MUA DỰ TRỮ phải ghi lý do; đơn MUA HÀNG nhập giá bằng / thấp hơn giá dự phòng cũng vậy.
+- Người nhập tự ghi lý do là lưu được; KTV không thấy lý do. BRD: `thiet-ke/chan-gia-du-phong.html`.

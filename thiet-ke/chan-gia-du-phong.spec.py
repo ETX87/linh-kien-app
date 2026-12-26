@@ -52,7 +52,7 @@ MK2 = khung("Đang tạo phiếu", "Phiếu xuất kho", '<span class="chip">KTV
 BRD = {
     "ten": "Chặn nhập tay giá dự phòng khi KTV vượt hạn mức",
     "ban": 3, "ngay": "26/12/2026", "lan": "đầy đủ", "ma_may": "TDH-071 · 3TNV-2601368",
-    "thay": "Thay bản 2", "trang_thai": "Đã chốt đủ · chờ mã MAY",
+    "thay": "Thay bản 2", "trang_thai": "Đã duyệt 26/12/2026 · đã làm v1.643",
     "phu": "App Đặt hàng linh kiện 3T › Phiếu xuất kho và chi tiết đơn. Số tiền trong hình lấy từ trường hợp thật ngày 23/12/2026; tên người và mã phiếu là minh hoạ.",
     "hien_trang": [
         "Khi KTV vượt hạn mức dự phòng, app tự tính theo giá thường. Nhưng ô <b>Giá chốt</b> cho nhập tay giá thấp hơn, <b>không kiểm hạn mức, không hỏi lý do</b>.",
@@ -87,7 +87,7 @@ BRD = {
                             ["KTV", "Chỉ thấy tiền cần chuyển, không thấy lý do nội bộ", "—", "Không đổi"]]},
     "anh_huong": [
         ("Không thay đổi", "Cách tính hạn mức, giá dự phòng, chiết khấu. KTV vượt hạn mức <b>vẫn đặt được</b> theo giá thường. Đơn cũ đã có giá chốt giữ nguyên, không tính lại."),
-        ("Hệ thống liên quan", "Chỉ app Đặt hàng linh kiện. Không thêm bảng dữ liệu, lý do lưu trong nhật ký sẵn có. Không đổi file MISA hay phần nối app khác."),
+        ("Hệ thống liên quan", "Chỉ app Đặt hàng linh kiện. Thêm 1 bảng lưu lý do, tách khỏi nhật ký để KTV không xem được. Không đổi file MISA hay phần nối app khác."),
         ("Chi phí", "Không phát sinh dịch vụ ngoài."),
         ("Thời gian", "1 phần việc, làm ngay sau khi có mã MAY đã duyệt."),
         ("Cách kiểm", "MUA DỰ TRỮ còn đủ hạn mức ⇒ sửa giá như cũ · MUA HÀNG nhập giá cao hơn giá dự phòng ⇒ như cũ · MUA HÀNG nhập ≤ giá dự phòng ⇒ bị chặn · MUA DỰ TRỮ vượt + giá thấp hơn ⇒ bị chặn ở cả 4 chỗ nhập giá · thiếu lý do ⇒ không lưu được · "

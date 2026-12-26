@@ -32,6 +32,7 @@ import { lookupLada, ladaPreview, isLikelyLadaId, type LadaPreview } from "../li
 import { sendPushToUser } from "../lib/webPush";
 import { computeCongNoChot } from "../lib/congNoKtv";
 import { computeMocDuPhongHienTai } from "../lib/duPhongKtv";
+import { kiemTraGiaNhapTay, gonLyDoGia, lenhGhiNgoaiLe, lenhHetNgoaiLe, moTaNgoaiLe, ngoaiLeCuaCacDon, type ChanGia } from "../lib/chanGiaDuPhong";
 import { computeTonKhoChot, DON_GIU_HANG_SQL, donChoHangDuTonKho, getMocTonKhoCongTy, mocSql } from "../lib/tonKhoCongTy";
 import { tachDonChoHang } from "../lib/tachDon";
 import { bundleAutoApprovedIntoPxk } from "../lib/pxkAutoBundle";
@@ -3825,7 +3826,7 @@ datMuaLinhKien.get("/don-hang/:id", async (c) => {
     if (ng.maKtv) congNoNhan = { tran: ng.tranCongNo, chot: await computeCongNoChot(c.env.DB, ng.maKtv), don: ddhX.so_tien_cong_no };
   }
   return c.json({
-    donHang: { ...ddh, cases, logs: logsHienThi, giaiTrinh, qua_han_ly_do_cham: quaHan, tien_uoc_tinh: tienUocTinh, tra_bang_quy: traBangQuy, cong_no_nhan: congNoNhan, duoc_doi_khu_vuc: await duocDoiKhuVucDon(c.env.DB, user, id),
+    donHang: { ...ddh, gia_ngoai_le: laVanPhong(user) ? (await ngoaiLeCuaCacDon(c.env.DB, [id])).get(id) ?? null : null, cases, logs: logsHienThi, giaiTrinh, qua_han_ly_do_cham: quaHan, tien_uoc_tinh: tienUocTinh, tra_bang_quy: traBangQuy, cong_no_nhan: congNoNhan, duoc_doi_khu_vuc: await duocDoiKhuVucDon(c.env.DB, user, id),
       duoc_doi_loai_de_xuat: await duocDoiLoaiDeXuatChiTiet(c.env.DB, user, id) },
     pxk: pxk ?? null, thieuLk: thieuLk ?? null,
   });
@@ -4903,6 +4904,8 @@ datMuaLinhKien.patch("/don-hang/:id", async (c) => {
     ma_yeu_cau_su_co?: string; ma_lada?: string; yeu_cau_hoa_don?: string; tt_khach_hang?: string; tt_mail_duyet?: string;
     ma_lk?: string; loai_de_xuat?: string; so_luong_de_xuat?: number; ghi_chu?: string; chinh_sach?: string; uu_tien?: boolean;
     ghi_chu_so_luong?: string;
+    // v1.643 (TDH-071): ly do dung gia nhap tay bi chan (gia du phong khi vuot han muc / don MUA HÀNG) - lib/chanGiaDuPhong.ts.
+    ly_do_gia?: string;
     // v1.538 ("khi tôi sửa đơn, thiếu nút tích KH đã thanh toán"): "Khách hàng đã chuyển khoản về công ty" sua duoc khi don chua giu tien.
     kh_chuyen_khoan?: boolean;
   }>();
@@ -5092,6 +5095,19 @@ datMuaLinhKien.patch("/don-hang/:id", async (c) => {
       }
       thayDoiTao.push(nextKh ? "Tích \"KH đã chuyển khoản về công ty\"" : "Bỏ \"KH đã chuyển khoản về công ty\"");
     }
+    // CHAN GIA DU PHONG NHAP TAY (v1.643): kiem khi gia chot doi, hoac don dang co gia chot ma doi ma LK / loai / tang SL. Dat TRUOC moi lenh ghi.
+    let chanGia: ChanGia | null = null;
+    const lyDoGia = gonLyDoGia(body.ly_do_gia);
+    const slSau = next.so_luong_thuc_xuat ?? next.so_luong_de_xuat;
+    if (nextTn && next.gia_chot != null &&
+      (next.gia_chot !== existing.gia_chot || next.ma_lk !== existing.ma_lk || next.loai_de_xuat !== existing.loai_de_xuat ||
+        slSau > (existing.so_luong_thuc_xuat ?? existing.so_luong_de_xuat))) {
+      chanGia = await kiemTraGiaNhapTay(c.env.DB, id, {
+        gia_chot: Number(next.gia_chot), ma_lk: next.ma_lk, loai_de_xuat: next.loai_de_xuat, so_luong: slSau, yeu_cau_hoa_don: next.yeu_cau_hoa_don, kh_chuyen_khoan: nextKh,
+      });
+      if (chanGia && !lyDoGia) return c.json({ error: "GIA_DU_PHONG_CAN_LY_DO", chi_tiet: chanGia }, 409);
+      if (chanGia) thayDoiTao.push(moTaNgoaiLe(chanGia));
+    }
     const goTruocDoiKh = doiKh && !!existing.pxk_id && ["Dang tao phieu", "Cho ke toan"].includes(existing.pxk_trang_thai ?? "");
     const thayDoiTinhTien = doiKh ||
       next.ma_lk !== existing.ma_lk ||
@@ -5142,6 +5158,16 @@ datMuaLinhKien.patch("/don-hang/:id", async (c) => {
         next.so_luong_thuc_xuat, next.gia_chot, next.ma_xuat_kho, next.ma_misa, nextKh, nowSua, id,
       ),
     ];
+    if (chanGia || next.gia_chot !== existing.gia_chot) statementsSua.push(lenhHetNgoaiLe(c.env.DB, id, nowSua));
+    if (chanGia) {
+      statementsSua.push(lenhGhiNgoaiLe(c.env.DB, id, chanGia, lyDoGia, user.email, nowSua));
+      if (existing.pxk_id) {
+        statementsSua.push(
+          c.env.DB.prepare("INSERT INTO phieu_xuat_kho_log (phieu_xuat_kho_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, 'Da sua tong tien can chuyen', ?, ?, ?)")
+            .bind(existing.pxk_id, user.email, nowSua, `Đơn ${id} (${next.ma_lk}): ${moTaNgoaiLe(chanGia)}`),
+        );
+      }
+    }
     if (trangThaiLuongMoi) {
       // CAS: trang thai da bi nguoi khac doi giua luc doc va luc ghi -> INSERT vi pham CHECK x=0 -> rollback ca batch.
       statementsSua.unshift(
@@ -5270,6 +5296,20 @@ datMuaLinhKien.patch("/don-hang/:id", async (c) => {
 
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true });
+});
+
+// POST /api/dat-mua-lk/don-hang/:id/kiem-tra-gia - { gia_chot } (v1.643): hoi TRUOC gia nhap tay co bi chan khong, KHONG ghi gi. Dung khi doi loai chiet
+// khau kem gia: hoi ly do xong moi doi nhan, tranh nhan "Giá dự phòng" ma gia van la gia he thong. Chan that nam o PATCH /don-hang/:id.
+datMuaLinhKien.post("/don-hang/:id/kiem-tra-gia", async (c) => {
+  if (!canTacNghiep(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const id = c.req.param("id");
+  const body = await c.req.json<{ gia_chot?: number }>();
+  if (loiGioiHan(body)) return c.json({ error: "GIA_QUA_LON" }, 400);
+  const d = await c.env.DB.prepare("SELECT ma_lk, loai_de_xuat, gia_chot, COALESCE(so_luong_thuc_xuat, so_luong_de_xuat) AS sl FROM dat_don_hang WHERE id = ?")
+    .bind(id).first<{ ma_lk: string; loai_de_xuat: string | null; gia_chot: number | null; sl: number }>();
+  if (!d) return c.json({ error: "NOT_FOUND" }, 404);
+  const gia = body.gia_chot == null ? null : Number(body.gia_chot);
+  return c.json({ chi_tiet: gia === d.gia_chot ? null : await kiemTraGiaNhapTay(c.env.DB, id, { gia_chot: gia, ma_lk: d.ma_lk, loai_de_xuat: d.loai_de_xuat, so_luong: d.sl }) });
 });
 
 // Co `duoc_doi_loai_de_xuat` o chi tiet don: dung quyen + don con doi duoc (DOI_LDE_DUOC_SQL).

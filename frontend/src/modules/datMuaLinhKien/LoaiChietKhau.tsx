@@ -4,6 +4,7 @@ import { api, ApiError } from "../../api/client";
 import { useToast } from "../../components/ui/Toast";
 import { Btn } from "../../components/ui/Btn";
 import { describeApiError, laTruCongNo } from "./helpers";
+import { xinLyDoGia } from "./giaNgoaiLe";
 import { Modal } from "../../components/ui/Modal";
 import { KvRow } from "../../components/ui/KvRow";
 import { fmtVND } from "../../types";
@@ -171,21 +172,23 @@ type LuaChon = { id: number; ten: string; ma: string | null } | { tenMoi: string
 /** Doi loai chiet khau cho NHIEU don (2026-09-30, phan hoi "cho phép lựa chọn nhiều đơn trong phiếu và sửa chiết khấu 1 lần
  * cho tất cả") - goi TUAN TU endpoint 1 don san co (backend tinh lai tien phieu moi lan). capNhatGia: dat gia thuc te theo
  * cong thuc cua loai moi (giaGoiY); don khong co goi y (loai tu them) giu nguyen gia. Tra ve danh sach loi tung don. */
-export async function doiLoaiChietKhauCacDon(dons: DonHangRow[], luaChon: LuaChon, capNhatGia: boolean): Promise<string[]> {
+export async function doiLoaiChietKhauCacDon(dons: DonHangRow[], luaChon: LuaChon, capNhatGia: boolean, chung: { lyDo?: string } = {}): Promise<string[]> {
   const loi: string[] = [];
   const ma = "tenMoi" in luaChon ? null : luaChon.ma;
   for (const d of dons) {
     try {
+      const g = capNhatGia ? giaGoiY(ma, d) : null;
+      const congNo = d.loai_don === "cong_no" && !laTruCongNo(d.loai_de_xuat);
+      // v1.643: hoi ly do gia du phong TRUOC khi doi nhan; 1 ly do dung chung cho cac don bi chan trong loat.
+      const lyDoGia = g && !congNo ? await xinLyDoGia(d.id, g.gia, chung) : undefined;
       await api.patch(
         `/phieu-xuat-kho/don-hang/${encodeURIComponent(d.id)}/loai-chiet-khau`,
         "tenMoi" in luaChon ? { ten_moi: luaChon.tenMoi } : { loai_chiet_khau_id: luaChon.id },
       );
-      const g = capNhatGia ? giaGoiY(ma, d) : null;
       if (g) {
-        const congNo = d.loai_don === "cong_no" && !laTruCongNo(d.loai_de_xuat);
         const sl = d.so_luong_thuc_xuat ?? d.so_luong_de_xuat;
         if (congNo) await api.patch(`/dat-mua-lk/don-hang/${encodeURIComponent(d.id)}/so-tien-cong-no`, { so_tien_cong_no: g.gia * sl });
-        else await api.patch(`/dat-mua-lk/don-hang/${encodeURIComponent(d.id)}`, { gia_chot: g.gia });
+        else await api.patch(`/dat-mua-lk/don-hang/${encodeURIComponent(d.id)}`, { gia_chot: g.gia, ly_do_gia: lyDoGia });
       }
     } catch (err) {
       loi.push(`${d.ma_lk}: ${loiText(err)}`);
@@ -313,6 +316,8 @@ export function LoaiChietKhauPicker({ don, duocDoi, dongKhac }: { don: DonHangRo
 
   const mut = useMutation({
     mutationFn: async ({ luaChon, gia }: { luaChon: LuaChon; gia: number | null }) => {
+      const chung: { lyDo?: string } = {};
+      const lyDoGia = gia != null && !isCongNo ? await xinLyDoGia(don.id, gia, chung) : undefined;
       await api.patch(
         `/phieu-xuat-kho/don-hang/${encodeURIComponent(don.id)}/loai-chiet-khau`,
         "tenMoi" in luaChon ? { ten_moi: luaChon.tenMoi } : { loai_chiet_khau_id: luaChon.id },
@@ -320,13 +325,13 @@ export function LoaiChietKhauPicker({ don, duocDoi, dongKhac }: { don: DonHangRo
       if (gia != null) {
         try {
           if (isCongNo) await api.patch(`/dat-mua-lk/don-hang/${encodeURIComponent(don.id)}/so-tien-cong-no`, { so_tien_cong_no: gia });
-          else await api.patch(`/dat-mua-lk/don-hang/${encodeURIComponent(don.id)}`, { gia_chot: gia });
+          else await api.patch(`/dat-mua-lk/don-hang/${encodeURIComponent(don.id)}`, { gia_chot: gia, ly_do_gia: lyDoGia });
         } catch (err) {
           throw new Error(t("Đã đổi loại chiết khấu nhưng chưa lưu được giá: {a}", { a: loiText(err) }));
         }
       }
       if (apDungTatCa && dongKhac && dongKhac.length > 0) {
-        const loi = await doiLoaiChietKhauCacDon(dongKhac, luaChon, gia != null);
+        const loi = await doiLoaiChietKhauCacDon(dongKhac, luaChon, gia != null, chung);
         if (loi.length > 0) throw new Error(t("Đã đổi đơn này nhưng lỗi ở {a} đơn khác: {b}", { a: loi.length, b: loi.join("; ") }));
       }
     },

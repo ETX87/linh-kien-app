@@ -189,7 +189,8 @@ function soLuongTinhTien(row: CalculationRow): number {
   return row.so_luong_thuc_xuat ?? row.so_luong_de_xuat;
 }
 
-export async function tinhToanPxk(db: D1Database, datDonHangIds: string[]): Promise<PxkCalculation> {
+// `ghiDe` (v1.643): tinh THU voi vai truong cua 1 dong bi thay (chua ghi DB) - lib/chanGiaDuPhong.ts hoi "gia he thong neu khong co gia chot".
+export async function tinhToanPxk(db: D1Database, datDonHangIds: string[], ghiDe?: Map<string, Partial<CalculationRow>>): Promise<PxkCalculation> {
   const maTheoDong = new Map<string, MaChietKhau | null>();
   const tienUocTinhTheoDong = new Map<string, number>();
   const coSoTheoDong = new Map<string, CoSoChietKhau>();
@@ -207,6 +208,7 @@ export async function tinhToanPxk(db: D1Database, datDonHangIds: string[]): Prom
      FROM dat_don_hang ddh LEFT JOIN linh_kien lk ON lk.ma_linh_kien = ddh.ma_lk
      WHERE ddh.id IN (${placeholders})`,
   ).bind(JSON.stringify([...new Set(datDonHangIds)])).all<CalculationRow>();
+  if (ghiDe) for (const row of results) Object.assign(row, ghiDe.get(row.id));
 
   const maTheoLoaiDon = (row: CalculationRow, ma: MaChietKhau): MaChietKhau | null =>
     row.loai_don === "tra_hang"

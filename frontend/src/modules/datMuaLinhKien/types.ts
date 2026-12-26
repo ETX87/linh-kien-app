@@ -166,8 +166,14 @@ export interface GiaiTrinhRow {
   ngay_tao: string;
 }
 
+// Ly do dung gia nhap tay bi chan (v1.643, backend lib/chanGiaDuPhong.ts) - chi co voi van phong; chi tra khi gia do dang ap.
+export interface GiaNgoaiLe {
+  dat_don_hang_id: string; loai: "vuot_han_muc" | "mua_hang"; gia_he_thong: number; gia_moi: number; so_luong: number; vuot: number | null; ly_do: string; nguoi: string; luc: string;
+}
+
 export interface DonHangRow {
   id: string;
+  gia_ngoai_le?: GiaNgoaiLe | null;
   // Don "SỬA CHỮA TẠI KHO" dong bo tu app Sua chua (v1.478): nguon_ngoai = "suachua" -> chi xem, moi thao tac bi khoa.
   nguon_ngoai?: string | null;
   nguon_ngoai_id?: string | null;

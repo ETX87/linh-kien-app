@@ -1,3 +1,4 @@
+import { lenhChepNgoaiLe } from "./chanGiaDuPhong";
 import type { Env } from "../types";
 import { khoaQuy } from "./quyKhoa";
 import { nowVN } from "./vnTime";
@@ -89,6 +90,7 @@ export async function tachDonChoHang(
       db.prepare("INSERT INTO dat_don_hang_log (dat_don_hang_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu, tu_dong) VALUES (?, 'Cho hang', ?, ?, ?, 0)")
         .bind(d.id, nguoi, now, ghiChuGoc.slice(0, 1000)),
       db.prepare("INSERT OR IGNORE INTO dat_don_case (dat_don_hang_id, case_id) SELECT ?, case_id FROM dat_don_case WHERE dat_don_hang_id = ?").bind(newId, d.id),
+      lenhChepNgoaiLe(db, d.id, newId),
       // Ticket dang mo cua don goc: ghi vet (giu nguyen trang thai hien tai cua ticket).
       db.prepare(
         `INSERT INTO thieu_lk_log (thieu_lk_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu)
@@ -208,6 +210,7 @@ export async function tachDonTrongPhieu(
     db.prepare("INSERT INTO dat_don_hang_log (dat_don_hang_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu, tu_dong) VALUES (?, 'TN da duyet', ?, ?, ?, 0)")
       .bind(d.id, nguoi, now, ghiChuGoc.slice(0, 1000)),
     db.prepare("INSERT OR IGNORE INTO dat_don_case (dat_don_hang_id, case_id) SELECT ?, case_id FROM dat_don_case WHERE dat_don_hang_id = ?").bind(newId, d.id),
+    lenhChepNgoaiLe(db, d.id, newId),
     db.prepare("INSERT INTO phieu_xuat_kho_log (phieu_xuat_kho_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, 'Da xoa don khoi phieu', ?, ?, ?)")
       .bind(pxkId, nguoi, now, `Tách đơn ${d.id}: giữ ${conLai}/${d.sl} ${d.ma_lk} ở phiếu này, ${slTach} sang đơn ${newId} xuất sau${moTaTien}${them}`.slice(0, 2000)),
   );

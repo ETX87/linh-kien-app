@@ -1632,3 +1632,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đã làm: BRD bản 3 `thiet-ke/chan-gia-du-phong.html` (bản 1, 2 giữ cạnh). Đã chốt: MUA DỰ TRỮ vượt hạn mức, và MUA HÀNG nhập bằng / thấp hơn giá dự phòng
   → chặn, người nhập tự ghi lý do là lưu được, không cần Admin duyệt; phiếu có nhãn cảnh báo, nhật ký lưu giá cũ / mới + lý do.
 - Còn chờ: mã MAY đã duyệt mới sửa code. Kế toán xác nhận DDH-006475, DDH-008838, DDH-012243 (phiếu PMH-002196 đã hủy "đơn đặt sai" nhưng đơn vẫn đã duyệt, chiếm 3.420.000đ hạn mức).
+
+## 26/12/2026 — v1.643: TDH-071 · 3TNV-2601368 — Chặn nhập tay giá dự phòng
+
+- Yêu cầu (nguyên văn): "được duyệt rồi thực hiện đi e" (BRD bản 3). Chủ hệ thống báo đã duyệt; chưa có mã MAY để ghi kèm.
+- Who: Kế toán, Tác nghiệp, Admin nhập giá; văn phòng xem lý do. When: KTV vượt hạn mức mà nhập giá thấp hơn giá hệ thống, hoặc đơn MUA HÀNG nhập ≤ giá dự phòng. Where: chi tiết đơn, phiếu xuất kho
+  (sửa giá, sửa tiền dòng, đổi chiết khấu 1 / nhiều đơn). What: chặn, hiện hạn mức còn lại + mức vượt, ghi lý do mới lưu. Why: 162 đơn từng được nhập giá dự phòng không lý do.
+  How: "Giữ giá hệ thống" = không lưu; ghi lý do → "Lưu giá này".
+- Đã làm: migration 0148 (bảng `gia_ngoai_le`), `lib/chanGiaDuPhong.ts`, 2 đường ghi giá + 1 đường hỏi trước, hộp hỏi lý do + khối cảnh báo trên phiếu / đơn, dịch EN / ID.
+- Kiểm thử trên máy (bản sao dữ liệu, số như ca thật 1.216.900đ còn lại / 1.590.000đ): 18 trường hợp API đều đúng; KTV không thấy lý do ở phiếu, đơn, nhật ký; tách đơn mang theo lý do;
+  giao diện máy tính + điện thoại: để trống thì khoá nút, "Giữ giá hệ thống" không đổi gì, đổi chiết khấu nhiều đơn chỉ hỏi 1 lần. Typecheck, build.
+- Số 1.642 dành cho TDH-069 (đang làm ở phiên khác, chưa lên bản thật).

@@ -2297,3 +2297,13 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   sang các đoạn tô đậm, chỉ với dòng giữ nguyên vị trí nhóm đầu ("Chọn gần đây") nên chỉ vài ký tự bị lỗi.
 - Đã làm: `ToDam` luôn trả `<span>`; `index.html` có `translate="no"` + `<meta name="google" content="notranslate">`.
 - Khi viết component đổi qua lại giữa chữ trần và phần tử → bọc chữ trong `<span>`.
+
+## Chặn nhập tay giá dự phòng (26/12/2026) — v1.643, TDH-071 · 3TNV-2601368
+
+- Nguyên văn: "sao ktv này lại mua vượt mức dự phòng được thế" → "Chặn, cần lý do" → "Tự ghi lý do là qua" → "Có, chặn cả hai" → "được duyệt rồi thực hiện đi e". BRD bản 3 `thiet-ke/chan-gia-du-phong.html`.
+- Nơi quyết định DUY NHẤT: `backend/src/lib/chanGiaDuPhong.ts` (`kiemTraGiaNhapTay`). Giá hệ thống = `tinhToanPxk(ids cả phiếu, ghiDe)` với giá chốt của dòng bị bỏ; hạn mức = `computeMocDuPhongHienTai` trừ chính các dòng dự trữ của phiếu.
+- Gọi ở `PATCH /dat-mua-lk/don-hang/:id` và `PATCH /phieu-xuat-kho/:id/dong/:donId/tien` → 409 `GIA_DU_PHONG_CAN_LY_DO` + `chi_tiet`; gửi lại kèm `ly_do_gia` thì lưu.
+  `POST /dat-mua-lk/don-hang/:id/kiem-tra-gia` hỏi trước, không ghi (đổi loại chiết khấu: hỏi xong mới đổi nhãn).
+- Lý do ở bảng riêng `gia_ngoai_le` (migration 0148), KHÔNG phải cột `dat_don_hang` (vì `SELECT ddh.*` trả cả cho KTV); chỉ trả khi `laVanPhong`. Giá chốt đổi lần nữa → `het_luc`. Tách đơn chép dòng còn hiệu lực.
+- FE: `giaNgoaiLe.tsx` — chỗ nào lưu giá chốt mới thì gọi `luuGia()` thay `api.patch`; `nhapChu` (XacNhan.tsx) thêm tuỳ chọn tiêu đề / nhãn nút / bắt buộc.
+- Chưa chặn: đổi loại đề xuất qua `/doi-loai-de-xuat` giữ nguyên giá chốt cũ của đơn.

@@ -27,6 +27,7 @@ import { nhomLoaiDeXuat, nhomPhieu, nhomPhieuSql, phieuCungNhomSql, nhomHoaDonSq
 import { bundleAutoApprovedIntoPxk, taoPhieuChoDonChoTuTach } from "../lib/pxkAutoBundle";
 import { tachDonTrongPhieu } from "../lib/tachDon";
 import { tienBiBotPxk } from "../lib/tienBiBot";
+import { kiemTraGiaNhapTay, gonLyDoGia, lenhGhiNgoaiLe, lenhHetNgoaiLe, moTaNgoaiLe, ngoaiLeCuaCacDon } from "../lib/chanGiaDuPhong";
 import { laVanPhong, danhDauVanPhongTacDong, huyPxkNeuTrong, lenhMangTienDon } from "../lib/pxkTuHuy";
 import { type CotLoc, docLocCot, sqlLocCot, sqlSapXep, tenNguoiSql, giaTriCot } from "../lib/locCot";
 import { ANH_DA_GHI_NHAN_SQL, docAnhBangChung, locTienDocAnh, MAX_ANH_BANG_CHUNG } from "../lib/bangChungChuyenTien";
@@ -1063,12 +1064,16 @@ phieuXuatKho.get("/:id", async (c) => {
   // lib/misaExport.ts resolveMisaTemplateDeXuat.
   const misaTemplateDeXuat = await resolveMisaTemplateDeXuat(c.env, id);
 
+  // Ly do gia ngoai le (v1.643): CHI van phong xem - KTV khong thay ly do noi bo.
+  const ngoaiLe = laVanPhong(c.get("user")) ? await ngoaiLeCuaCacDon(c.env.DB, donHangIds) : new Map();
+
   const now = nowVN();
   const donHangWithFlag = (donHang as { id: string; ly_do_cham: string | null; cho_tn_duyet_at: string | null; last_giai_trinh_at: string | null }[]).map(
     (d) => {
       const mocThoiGian = mocTinhHanTn(d.last_giai_trinh_at, d.cho_tn_duyet_at);
       return {
         ...d,
+        gia_ngoai_le: ngoaiLe.get(d.id) ?? null,
         tien_uoc_tinh: tinhTien.tienUocTinhTheoDong.get(d.id) ?? 0,
         // Co so chiet khau (v1.434): dong con tinh lai duoc -> lan tinh vua xong; dong da khoa -> moc da luu (ddh.ck_co_so).
         ck_co_so: tinhTien.coSoTheoDong.has(d.id) ? JSON.stringify(tinhTien.coSoTheoDong.get(d.id)) : (d as { ck_co_so?: string | null }).ck_co_so ?? null,
@@ -1690,7 +1695,8 @@ phieuXuatKho.patch("/:id/dong/:donId/tien", async (c) => {
   const id = c.req.param("id");
   const donId = c.req.param("donId");
   const user = c.get("user");
-  const body = await c.req.json<{ tien?: number | null; ly_do?: string }>().catch(() => ({}) as { tien?: number | null; ly_do?: string });
+  type Gui = { tien?: number | null; ly_do?: string; ly_do_gia?: string };
+  const body = await c.req.json<Gui>().catch((): Gui => ({}));
   const lyDo = (body.ly_do ?? "").trim().slice(0, 500);
   if (!lyDo) return c.json({ error: "MISSING_LY_DO" }, 400);
   const tien = body.tien == null ? null : Number(body.tien);
@@ -1703,13 +1709,19 @@ phieuXuatKho.patch("/:id/dong/:donId/tien", async (c) => {
   if (pxk.trang_thai_hien_tai !== "Dang tao phieu" || pxk.trang_thai_chuyen_tien === "TN da duyet") return c.json({ error: "KE_TOAN_DA_DUYET_TIEN" }, 409);
   if (pxk.loai_don === "tra_hang") return c.json({ error: "PHIEU_KHONG_CO_TIEN" }, 409);
   const don = await c.env.DB.prepare(
-    `SELECT d.id, d.ma_lk, d.gia_chot, COALESCE(d.so_luong_thuc_xuat, d.so_luong_de_xuat) AS sl FROM dat_don_hang d
+    `SELECT d.id, d.ma_lk, d.loai_de_xuat, d.gia_chot, COALESCE(d.so_luong_thuc_xuat, d.so_luong_de_xuat) AS sl FROM dat_don_hang d
      JOIN phieu_xuat_kho_dong pd ON pd.dat_don_hang_id = d.id AND pd.phieu_xuat_kho_id = ? WHERE d.id = ?`,
-  ).bind(id, donId).first<{ id: string; ma_lk: string | null; gia_chot: number | null; sl: number }>();
+  ).bind(id, donId).first<{ id: string; ma_lk: string | null; loai_de_xuat: string | null; gia_chot: number | null; sl: number }>();
   if (!don) return c.json({ error: "DON_KHONG_THUOC_PHIEU" }, 404);
   if (!don.sl || don.sl <= 0) return c.json({ error: "INVALID_SO_LUONG" }, 409);
   if (tien != null && tien % don.sl !== 0) return c.json({ error: "TIEN_KHONG_CHIA_HET_SL", so_luong: don.sl }, 400);
   const giaChotMoi = tien == null ? null : tien / don.sl;
+  // Chan gia du phong nhap tay (v1.643, lib/chanGiaDuPhong.ts): ly do rieng `ly_do_gia` - nguoi nhap da thay bang han muc.
+  const chanGia = giaChotMoi !== don.gia_chot
+    ? await kiemTraGiaNhapTay(c.env.DB, donId, { gia_chot: giaChotMoi, ma_lk: don.ma_lk ?? "", loai_de_xuat: don.loai_de_xuat, so_luong: don.sl })
+    : null;
+  const lyDoGia = gonLyDoGia(body.ly_do_gia);
+  if (chanGia && !lyDoGia) return c.json({ error: "GIA_DU_PHONG_CAN_LY_DO", chi_tiet: chanGia }, 409);
 
   const tienCu = (await tinhToanPxk(c.env.DB, [donId])).tienUocTinhTheoDong.get(donId) ?? 0;
   await c.env.DB.prepare("UPDATE dat_don_hang SET gia_chot = ?, updated_at = ? WHERE id = ?").bind(giaChotMoi, nowVN(), donId).run();
@@ -1723,8 +1735,10 @@ phieuXuatKho.patch("/:id/dong/:donId/tien", async (c) => {
   const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
   const moTa = tien == null
     ? `Bỏ tiền sửa tay dòng ${donId} (${don.ma_lk ?? ""}) — về giá tự tính: ${vnd(tienCu)} → ${vnd(tienMoi)}. Lý do: ${lyDo}`
-    : `Sửa tay tiền cần chuyển dòng ${donId} (${don.ma_lk ?? ""}): ${vnd(tienCu)} → ${vnd(tienMoi)}${don.sl > 1 ? ` (${vnd(giaChotMoi!)} × ${don.sl})` : ""}. Lý do: ${lyDo}`;
+    : `Sửa tay tiền cần chuyển dòng ${donId} (${don.ma_lk ?? ""}): ${vnd(tienCu)} → ${vnd(tienMoi)}${don.sl > 1 ? ` (${vnd(giaChotMoi!)} × ${don.sl})` : ""}. ${chanGia ? moTaNgoaiLe(chanGia) : `Lý do: ${lyDo}`}`;
   await c.env.DB.batch([
+    ...(giaChotMoi !== don.gia_chot ? [lenhHetNgoaiLe(c.env.DB, donId, now)] : []),
+    ...(chanGia ? [lenhGhiNgoaiLe(c.env.DB, donId, chanGia, lyDoGia, user.email, now)] : []),
     c.env.DB.prepare("INSERT INTO phieu_xuat_kho_log (phieu_xuat_kho_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(
       id, "Da sua tong tien can chuyen", user.email, now, moTa,
     ),

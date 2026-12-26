@@ -19,6 +19,7 @@ import { DuyetVuotTranBadge } from "./DuyetVuotTran";
 import { LoaiGoiYBadge } from "./CongNoSuaChua";
 import { YeuCauHuyChip } from "./YeuCauHuy";
 import { DON_CUA_TOI_TRANG_THAI_OPTIONS } from "./constants";
+import { luuGia, nhanNgoaiLe } from "./giaNgoaiLe";
 import { t } from "../../i18n";
 
 // Bang "Dòng đơn hàng" cua 1 PXK - TACH component 2026-09-29 (phan hoi "trong danh sách phiếu xuất, tạo bảng danh sách
@@ -393,6 +394,7 @@ export function PxkDongDonHangTable({
           onClick={() => (canTacNghiep ? onSuaTien(d.id) : setSuaTienKt(d))}
         >
           {noiDung}
+          {d.gia_ngoai_le && <span className="ml-1 not-italic text-[11px] text-[var(--color-warning-strong)]" title={`${nhanNgoaiLe(d.gia_ngoai_le)} — ${d.gia_ngoai_le.ly_do}`}>⚠</span>}
           {d.gia_chot != null && <span className="ml-1 not-italic text-[11px] text-[var(--ocean-700)]" title={t("Đang áp tiền sửa tay / giá chốt")}>✎</span>}
         </button>
       ) : (
@@ -1033,7 +1035,7 @@ function SuaTienCanChuyenDongModal({
   const hopLe = tien.trim() !== "" && Number.isInteger(soTien) && soTien >= 0;
   const mutation = useMutation({
     mutationFn: (tienGui: number | null) =>
-      api.patch<{ ok: true; tien_dong: number; so_tien_can_chuyen: number }>(`/phieu-xuat-kho/${pxkId}/dong/${don.id}/tien`, { tien: tienGui, ly_do: lyDo.trim() }),
+      luuGia<{ ok: true; tien_dong: number; so_tien_can_chuyen: number }>(`/phieu-xuat-kho/${pxkId}/dong/${don.id}/tien`, { tien: tienGui, ly_do: lyDo.trim() }, lyDo.trim()),
     onSuccess: (r) => {
       onClose();
       onSaved();

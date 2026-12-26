@@ -73,6 +73,7 @@ import { useLocCot, LocCotButton, LocCotBar, type LocCotCfg } from "../../compon
 import { NguoiNhanSide, NutMoSideNguoiNhan, useHienSideNguoiNhan } from "./NguoiNhanSide";
 import { TienPhieuVaQuy, TienBiBotCanhBao, BangChungAnhList, BangChungChuyenTienForm, docAnhBangChung, RutLaiBangChungButton } from "./BangChungChuyenTien";
 import { TraHangDetailModal } from "./TraHangTab";
+import { luuGia, KhoiGiaNgoaiLe } from "./giaNgoaiLe";
 import { t } from "../../i18n";
 import { LocNgayTao, chipNgayTao } from "./LocNgayTao";
 import { LyDoTrangThaiDon, tomTatLyDo } from "./LyDoTrangThai";
@@ -571,7 +572,7 @@ export function DonHangDetailModal({
 
   const editMutation = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
-      api.patch<{ ok: boolean; chuyen_luong?: "tra_hang" | "dat_hang" }>(`/dat-mua-lk/don-hang/${id}`, body),
+      luuGia<{ ok: boolean; chuyen_luong?: "tra_hang" | "dat_hang" }>(`/dat-mua-lk/don-hang/${id}`, body),
     onSuccess: (res) => {
       setIsEditMode(false);
       setEditDraft(null);
@@ -1194,6 +1195,7 @@ export function DonHangDetailModal({
           {/* v1.547: don cap LK sua chua chon KHAC loai he thong goi y theo don bao hanh. */}
           <LoaiGoiYKhoi d={d} />
           <LyDoTrangThaiDon d={d} tenNguoi={(e) => formatPersonDisplay(e, personDirChiTiet)} />
+          {d.gia_ngoai_le && <KhoiGiaNgoaiLe ds={[{ ma_lk: d.ma_lk, g: d.gia_ngoai_le }]} tenNguoi={(e) => formatPersonDisplay(e, personDirChiTiet)} />}
           {/* Don vuot tran da duoc GS / TBP duyet (2026-10-27) - Ke toan nhin nhanh muc vuot + ma EO. */}
           <DuyetVuotTranKhoi d={d} />
           {/* Ca khieu nai (2026-10-28) - GS / Kho / TN / KT tich. */}

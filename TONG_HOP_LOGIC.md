@@ -55,6 +55,11 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
 
 ## 4. Giá & chiết khấu
 
+**Chặn nhập tay giá dự phòng** (v1.643, TDH-071): sửa giá chốt ở đơn, tiền dòng ở phiếu, đổi loại chiết khấu kèm giá (1 hoặc nhiều đơn) đều bị chặn, phải ghi lý do mới lưu khi:
+(1) đơn MUA DỰ TRỮ, KTV không còn đủ hạn mức cho cả phiếu và giá nhập thấp hơn giá hệ thống; (2) đơn MUA HÀNG / MUA HÀNG CÓ ID, giá nhập ≤ giá dự phòng của LK và thấp hơn giá hệ thống.
+Người nhập tự ghi lý do là lưu được, không cần duyệt. Tăng SL / đổi mã LK / đổi loại khi đơn đang có giá đó thì hỏi lại. Phiếu + chi tiết đơn hiện khối "⚠ Giá ngoại lệ hạn mức" / "⚠ Giá dự phòng nhập tay"
+kèm lý do, chỉ văn phòng (Kế toán, Kho, TN, Admin) thấy; nhật ký KTV xem được chỉ ghi giá cũ / mới. Đơn có giá chốt từ trước không bị tính lại. KTV vượt hạn mức vẫn đặt được theo giá thường.
+
 Giá chốt tay luôn thắng. **Linh kiện B2B** (v1.575): luôn Giá KTV (chưa có Giá KTV → giá niêm yết), không áp bậc thang 200–500k / Đình tủ / giá dự phòng; đơn có yêu cầu hóa đơn, KH chuyển khoản, KH lẻ vẫn giá niêm yết; tiền B2B vẫn cộng vào tổng ngày để xét mốc cho LK khác. **Phí dịch vụ** (LK có tên "phí dịch vụ", vd mã 10002 / 1002 — 150.000đ): lúc tạo đơn KTV được nhập số tiền thực tế
 (mặc định giá danh mục); khác giá danh mục → ghi làm giá chốt của đơn (không chiết khấu), log ghi rõ. Bậc thang theo **tổng ngày** của KTV (+ phiếu đang mở chưa chốt): < 200k giá bán, 200–500k ×70%, ≥ 500k giá KTV;
 Đình tủ ×85%; có yêu cầu hóa đơn / KH chuyển khoản về công ty / KH lẻ / công nợ đối tác = giá niêm yết. Dự phòng chỉ cho MUA DỰ TRỮ trong hạn mức. Backend là nguồn

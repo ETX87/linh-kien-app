@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { t } from "../../i18n";
 
@@ -6,7 +6,8 @@ import { t } from "../../i18n";
 // khong theo giao dien app, khong dich duoc nut). Cach dung: `if (!(await xacNhan("Xoá …?"))) return;` hoac
 // `void xacNhan(msg).then((ok) => ok && lamGi())`. Tra ve Promise<boolean>. Noi dung co "\n" -> xuong dong nhu confirm cu.
 // Nut chinh tu doi sang DO khi cau hoi la thao tac xoa / go / huy / tat / dang xuat (hoac truyen nguyHiem).
-type Hop = { noiDung: string; nguyHiem: boolean; nutDongY?: string; nhap?: string; tra: (ok: boolean, chu?: string) => void };
+type TuyChonNhap = { tieuDe?: string; goiY?: string; nutDongY?: string; nutHuy?: string; batBuoc?: boolean };
+type Hop = TuyChonNhap & { noiDung: ReactNode; nguyHiem: boolean; nhap?: string; tra: (ok: boolean, chu?: string) => void };
 let hop: Hop | null = null;
 const nghe = new Set<() => void>();
 const bao = () => nghe.forEach((f) => f());
@@ -22,11 +23,11 @@ export function xacNhan(noiDung: string, tuyChon?: { nguyHiem?: boolean; nutDong
   });
 }
 
-/** Thay `window.prompt`: hoi 1 dong chu (vd ly do huy). Tra ve chu da nhap, hoac null khi bam Huy / Esc (giong prompt cu). */
-export function nhapChu(noiDung: string, macDinh = ""): Promise<string | null> {
+/** Thay `window.prompt`: hoi 1 dong chu (vd ly do huy). Tra ve chu da nhap, hoac null khi bam Huy / Esc (giong prompt cu). batBuoc = de trong thi khoa nut dong y. */
+export function nhapChu(noiDung: ReactNode, macDinh = "", tuyChon?: TuyChonNhap): Promise<string | null> {
   return new Promise((tra) => {
     hop?.tra(false);
-    hop = { noiDung, nguyHiem: false, nhap: macDinh, tra: (ok, chu) => tra(ok ? chu ?? "" : null) };
+    hop = { ...tuyChon, noiDung, nguyHiem: false, nhap: macDinh, tra: (ok, chu) => tra(ok ? chu ?? "" : null) };
     bao();
   });
 }
@@ -40,15 +41,18 @@ export function HopXacNhanGoc() {
   );
   const nutOk = useRef<HTMLButtonElement>(null);
   const oNhap = useRef<HTMLTextAreaElement>(null);
+  const [trong, setTrong] = useState(true);
   const dong = (ok: boolean) => {
     const cu = hop;
     const chu = oNhap.current?.value;
+    if (ok && cu?.batBuoc && !chu?.trim()) return;
     hop = null;
     bao();
     cu?.tra(ok, chu);
   };
   useEffect(() => {
     if (!h) return;
+    setTrong(!h.nhap?.trim());
     if (h.nhap !== undefined) oNhap.current?.focus();
     else nutOk.current?.focus();
     const phim = (e: KeyboardEvent) => {
@@ -64,13 +68,16 @@ export function HopXacNhanGoc() {
   return createPortal(
     <div className="hxn-phu" onMouseDown={(e) => e.target === e.currentTarget && dong(false)}>
       <div className="hxn-hop" role="alertdialog" aria-modal="true" aria-label={t("Xác nhận")}>
-        <div className="hxn-tieu">{h.nhap !== undefined ? t("Nhập thông tin") : t("Xác nhận")}</div>
+        <div className="hxn-tieu">{h.tieuDe ?? (h.nhap !== undefined ? t("Nhập thông tin") : t("Xác nhận"))}</div>
         <div className="hxn-than">{h.noiDung}</div>
         {h.nhap !== undefined && (
           <textarea
             ref={oNhap}
             className="hxn-nhap"
             defaultValue={h.nhap}
+            placeholder={h.goiY}
+            aria-label={h.goiY}
+            onChange={(e) => setTrong(!e.target.value.trim())}
             rows={2}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -82,9 +89,9 @@ export function HopXacNhanGoc() {
         )}
         <div className="hxn-nut">
           <button type="button" className="hxn-huy" onClick={() => dong(false)}>
-            {t("Huỷ")}
+            {h.nutHuy ?? t("Huỷ")}
           </button>
-          <button ref={nutOk} type="button" className={`hxn-ok${h.nguyHiem ? " do" : ""}`} onClick={() => dong(true)}>
+          <button ref={nutOk} type="button" className={`hxn-ok${h.nguyHiem ? " do" : ""} disabled:opacity-40`} disabled={!!h.batBuoc && trong} onClick={() => dong(true)}>
             {h.nutDongY ?? t("Đồng ý")}
           </button>
         </div>

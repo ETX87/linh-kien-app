@@ -53,6 +53,7 @@ import { MenuTai } from "./MenuTai";
 import { NutKtDuyetNhanh, ThanhDuyetNhanhPxk, type PxkDuyetNhanh } from "./DuyetNhanhPxk";
 import { BangChungAnhList, BangChungChuyenTienForm, docAnhBangChung, DuyetChuyenTienForm, LichSuKhoanChuyen, RutLaiBangChungButton, TienPhieuVaQuy, TienBiBotCanhBao, TuChoiChuyenTienButton, type KhoanChuyenTien } from "./BangChungChuyenTien";
 import { doiNguoiThanhTen, formatPersonDisplay, usePersonDirectory } from "../../lib/personDisplay";
+import { luuGia, KhoiGiaNgoaiLe } from "./giaNgoaiLe";
 import { t } from "../../i18n";
 import { LocNgayTao, chipNgayTao } from "./LocNgayTao";
 import { SoDem } from "../../components/ui/SoDem";
@@ -2247,6 +2248,7 @@ export function PxkDetailModal({
             quyDu={data?.quyDu}
             quyKh={!!pxk.quy_kh}
           />
+          <KhoiGiaNgoaiLe ds={(data?.donHang ?? []).flatMap((x) => (x.gia_ngoai_le ? [{ ma_lk: x.ma_lk, g: x.gia_ngoai_le }] : []))} tenNguoi={(e) => formatPersonDisplay(e, personDir)} />
           <TienBiBotCanhBao ds={pxk.tien_bi_bot} ten={(e) => (e ? formatNguoiDisplay(e, ktvDisplayMap) : "")} onMoDon={setDonDetailId} />
           <KvRow label={t("Trạng thái")}><StatusBadge value={pxk.trang_thai_chuyen_tien ?? ""} tones={CHUYEN_TIEN_TONE} options={CHUYEN_TIEN_OPTIONS} /></KvRow>
           {/* Nhieu anh (2026-09-29, BangChungChuyenTien.tsx) - dang "Cho KTV chuyen" thi form ben duoi tu hien anh. */}
@@ -2736,7 +2738,7 @@ export function SuaTienDongModal({
   // pattern "body.X !== undefined ? ... : existing.X" trong route do).
   const suaTienDongMutation = useMutation({
     mutationFn: ({ donHangId, body }: { donHangId: string; body: { so_luong_thuc_xuat?: number; gia_chot?: number; ghi_chu_so_luong?: string } }) =>
-      api.patch(`/dat-mua-lk/don-hang/${donHangId}`, body),
+      luuGia(`/dat-mua-lk/don-hang/${donHangId}`, body),
     onSuccess: () => {
       onClose();
       onSaved();
