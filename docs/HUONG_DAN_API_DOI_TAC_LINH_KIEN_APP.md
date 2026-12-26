@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp API — Hệ thống Mua hàng linh kiện (dành cho đối tác DVBH)
 
-Phiên bản tài liệu: 2.9 — 2026-12-25 · Phiên bản API: **v1**
+Phiên bản tài liệu: 2.10 — 2026-12-26 · Phiên bản API: **v1**
 
 Tài liệu này mô tả các API **chỉ đọc** mà hệ thống Mua hàng linh kiện mở cho đối tác tra cứu:
 lịch sử đơn hàng theo mã ca, tồn kho, lịch sử đặt hàng của từng mã linh kiện, và danh mục linh kiện chi
@@ -933,3 +933,15 @@ Người chỉ có `ton_ceo` (không xử lý đơn nào trong khoảng) vẫn c
 
 *Phụ lục cho quản trị viên (không gửi kèm cho đối tác nếu không cần):* khóa API được tạo / tắt tại
 Cài đặt › **API đối tác** trong ứng dụng. Khóa chỉ hiện 1 lần lúc tạo.
+
+### Bổ sung 2.10 (2026-12-26): `POST /api/partner/v1/truy-vet-ca` — truy vết đơn linh kiện theo ca
+
+Chỉ đọc. Dùng cho màn "Nguyên nhân tồn" của hệ DVBH.
+
+- Body: `{ "ca": ["SC..."], "lada": [["<ID Lada>", "SC..."]], "ma": [["DDH-000123", "SC..."]] }`. `ca` bắt buộc, tối đa 500; `lada`, `ma` tuỳ chọn, tối đa 5.000 cặp.
+- `ma` nhận mã đơn `DDH-`, mã ticket `TLK-`, mã phiếu `PMH-` / `PCN-`, mã MISA `PXK...`. Mã phiếu / mã MISA chỉ được dùng khi phiếu có đúng 1 đơn.
+- Trả `{ rows: [{ case_id, don: [...] }] }`, chỉ gồm ca CÓ đơn; ca không có trong `rows` = đã tìm và không có đơn. Có cả đơn đã huỷ / từ chối, không có đơn trả hàng.
+- Mỗi đơn: `id, ma_lk, ten_lk, loai_don, loai_de_xuat, trang_thai_hien_tai, ngay_tao, khu_vuc_ma, trang_thai_pxk, pxk_id, pxk_misa, pxk_tao, gui_luc, nhan_luc, nguon, ticket[]`.
+  `nguon`: `lien_ket` (đơn ghi mã ca) | `lada` | `ma` (chỉ biết nhờ mã gửi lên).
+- Mỗi ticket: `id, ngay_tao, du_kien, hang_ve, trang_thai, kho_nhan_luc, mua_hang_luc, eo[]` (mã phê duyệt `3TDO-` ghi khi Mua hàng đã đặt).
+- Lỗi: 400 `MISSING_CA`, 400 `TOO_MANY_CA`, 401 sai / thiếu khoá.

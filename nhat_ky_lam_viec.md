@@ -1663,3 +1663,11 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử ở máy: máy chủ giả lập 7 ca (bình thường, hết hạn mức, máy chủ im, nghẽn hẳn, nghẽn lần đầu, mạng chậm, không đọc được ảnh) + nén ảnh; typecheck, build. Chưa thử trên iPhone thật.
 - Mã việc: sửa lỗi, chủ hệ thống cho miễn mã (26/12/2026: "Sửa lỗi, miễn mã").
 - Lên bản thật 26/12/2026: v1.645 (commit fecff86, không migration, Worker ccd1c53f); production phục vụ JS có "1.645".
+
+## 26/12/2026 — TDH-070 · 3TNV-2601360 — API truy vết ca cho hệ DVBH "QC tồn" (chưa lên bản thật)
+
+- Yêu cầu: BRD "Chốt nguyên nhân tồn" bản 6 (repo DVBH), phần 1/5. Chủ hệ thống báo đã duyệt triển khai 26/12.
+- Đã làm: `POST /api/partner/v1/truy-vet-ca` (chỉ đọc): từ mã ca, ID Lada, mã đơn / ticket / phiếu xuất trả mọi đơn của ca kèm ticket, mốc Kho tiếp nhận / chuyển Mua hàng, phiếu xuất.
+  Không migration, không đổi API cũ, không đổi màn hình.
+- Lỗi gặp khi thử và đã sửa: phiếu xuất gom nhiều đơn của nhiều ca → mã phiếu chỉ được nhận khi phiếu có đúng 1 đơn; D1 chỉ cho 5 vế UNION trong 1 câu → tách 2 câu.
+- Kiểm thử: chạy cả 1.693 ca tồn trên bản sao dữ liệu thật; chạy 4 câu SQL trên D1 thật (chỉ đọc) với 4 ca mẫu; typecheck. APP_VERSION nâng khi deploy.

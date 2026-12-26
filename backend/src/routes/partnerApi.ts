@@ -606,6 +606,95 @@ partnerApi.post("/v1/don-gan-nhat-theo-ca", async (c) => {
   return c.json({ rows });
 });
 
+// POST /api/partner/v1/truy-vet-ca (2026-12-26, TDH-070, DVBH "QC tồn") - tu ma ca + moi ma da biet (don / ticket / phieu xuat / ma MISA) tra
+// MOI don cua ca (ke ca da huy) kem ticket thieu hang + moc Kho tiep nhan / chuyen Mua hang / EO da dat + phieu xuat. CHI DOC.
+// Body: { ca: [case_id, ...] (<= 500), lada?: [[ma_lada, case_id]], ma?: [[ma, case_id]] } - ma: DDH-, TLK-, PMH-/PCN- (id phieu), PXK... (ma MISA).
+// Phieu xuat gom nhieu don cua nhieu ca -> ma phieu chi duoc nhan khi phieu co DUNG 1 don (khong keo don cua ca khac vao).
+// nguon cua don: lien_ket (don ghi ma ca) | lada | ma (chi biet nho ma DVBH gui). Khong tra don tra hang. Gio VN "YYYY-MM-DD HH:MM:SS".
+partnerApi.post("/v1/truy-vet-ca", async (c) => {
+  const body = await c.req.json<{ ca?: unknown; lada?: unknown; ma?: unknown }>().catch(() => ({}) as { ca?: unknown; lada?: unknown; ma?: unknown });
+  const ids = [...new Set((Array.isArray(body.ca) ? body.ca : []).map((x) => String(x ?? "").trim()).filter(Boolean))];
+  if (!ids.length) return c.json({ error: "MISSING_CA" }, 400);
+  if (ids.length > 500) return c.json({ error: "TOO_MANY_CA", max: 500 }, 400);
+  const co = new Set(ids);
+  const cap = (v: unknown): [string, string][] =>
+    (Array.isArray(v) ? v : [])
+      .filter((p): p is unknown[] => Array.isArray(p) && p.length >= 2)
+      .map((p) => [String(p[0] ?? "").trim().toUpperCase(), String(p[1] ?? "").trim()] as [string, string])
+      .filter(([m, id]) => !!m && co.has(id))
+      .slice(0, 5000);
+  const db = c.env.DB;
+  type LienKet = { case_id: string; don_id: string; uu_tien: number };
+  // Tach 2 cau: D1 chi cho toi da 5 ve UNION trong 1 cau.
+  const [lkCa, lkMa] = await db.batch<LienKet>([
+    db
+      .prepare(
+        `SELECT dc.case_id, dc.dat_don_hang_id AS don_id, 1 AS uu_tien FROM dat_don_case dc WHERE dc.case_id IN (SELECT value FROM json_each(?1))
+         UNION SELECT d0.ma_yeu_cau_su_co, d0.id, 1 FROM dat_don_hang d0 WHERE d0.ma_yeu_cau_su_co IN (SELECT value FROM json_each(?1))
+         UNION SELECT json_extract(j.value, '$[1]'), d1.id, 2 FROM json_each(?2) j JOIN dat_don_hang d1 ON d1.ma_lada = json_extract(j.value, '$[0]')`,
+      )
+      .bind(JSON.stringify(ids), JSON.stringify(cap(body.lada))),
+    db
+      .prepare(
+        `WITH ma AS (SELECT json_extract(value, '$[0]') AS m, json_extract(value, '$[1]') AS ca FROM json_each(?1))
+         SELECT ma.ca AS case_id, d2.id AS don_id, 3 AS uu_tien FROM ma JOIN dat_don_hang d2 ON d2.id = ma.m
+         UNION SELECT ma.ca, t.dat_don_hang_id, 3 FROM ma JOIN thieu_lk t ON t.id = ma.m
+         UNION SELECT ma.ca, MIN(x.dat_don_hang_id), 3 FROM ma JOIN phieu_xuat_kho_dong x ON x.phieu_xuat_kho_id = ma.m GROUP BY ma.ca, ma.m HAVING COUNT(DISTINCT x.dat_don_hang_id) = 1
+         UNION SELECT ma.ca, MIN(x.dat_don_hang_id), 3 FROM phieu_xuat_kho p CROSS JOIN ma ON ma.m = p.ma_misa CROSS JOIN phieu_xuat_kho_dong x ON x.phieu_xuat_kho_id = p.id
+           WHERE EXISTS (SELECT 1 FROM ma WHERE m LIKE 'PXK%') AND p.ma_misa IN (SELECT m FROM ma) GROUP BY ma.ca, ma.m HAVING COUNT(DISTINCT x.dat_don_hang_id) = 1`,
+      )
+      .bind(JSON.stringify(cap(body.ma))),
+  ]);
+  const lk = [...lkCa.results, ...lkMa.results];
+  const theoCap = new Map<string, LienKet>();
+  for (const r of lk) {
+    const k = `${r.case_id}\u0001${r.don_id}`;
+    const cu = theoCap.get(k);
+    if (!cu || r.uu_tien < cu.uu_tien) theoCap.set(k, r);
+  }
+  const donIds = JSON.stringify([...new Set([...theoCap.values()].map((r) => r.don_id))]);
+  const [donRes, tkRes] = await db.batch([
+    db
+      .prepare(
+        `SELECT d.id, d.ma_lk, COALESCE(l.ten_linh_kien, d.ten_lk_snapshot) AS ten_lk, d.loai_don, d.loai_de_xuat, d.trang_thai_hien_tai, d.ngay_tao, d.khu_vuc_ma,
+                ${TRANG_THAI_PXK_DON_SQL("d")} AS trang_thai_pxk, p.id AS pxk_id, p.ma_misa AS pxk_misa, p.ngay_tao AS pxk_tao,
+                (SELECT MAX(g.ngay_xu_ly) FROM phieu_xuat_kho_log g WHERE g.phieu_xuat_kho_id = p.id AND g.trang_thai = 'Dang gui KTV') AS gui_luc,
+                (SELECT MAX(g.ngay_xu_ly) FROM phieu_xuat_kho_log g WHERE g.phieu_xuat_kho_id = p.id AND g.trang_thai = 'KTV da nhan') AS nhan_luc
+         FROM dat_don_hang d LEFT JOIN linh_kien l ON l.ma_linh_kien = d.ma_lk
+         LEFT JOIN phieu_xuat_kho p ON p.id = (SELECT x.phieu_xuat_kho_id FROM phieu_xuat_kho_dong x WHERE x.dat_don_hang_id = d.id ORDER BY x.rowid DESC LIMIT 1)
+         WHERE d.id IN (SELECT value FROM json_each(?)) AND d.loai_don != 'tra_hang'`,
+      )
+      .bind(donIds),
+    db
+      .prepare(
+        `SELECT t.id, t.dat_don_hang_id AS don_id, t.ngay_tao, t.ngay_du_kien_co_hang AS du_kien, t.ngay_hang_ve_thuc_te AS hang_ve,
+                (SELECT g.trang_thai FROM thieu_lk_log g WHERE g.thieu_lk_id = t.id ORDER BY g.id DESC LIMIT 1) AS trang_thai,
+                (SELECT MIN(g.ngay_xu_ly) FROM thieu_lk_log g WHERE g.thieu_lk_id = t.id AND g.trang_thai = 'Kho da tiep nhan') AS kho_nhan_luc,
+                (SELECT MIN(g.ngay_xu_ly) FROM thieu_lk_log g WHERE g.thieu_lk_id = t.id AND g.trang_thai IN ('Cho mua hang', 'Mua hang da dat')) AS mua_hang_luc,
+                (SELECT group_concat(g.ghi_chu, ' ') FROM thieu_lk_log g WHERE g.thieu_lk_id = t.id AND g.trang_thai = 'Mua hang da dat') AS eo
+         FROM thieu_lk t WHERE t.dat_don_hang_id IN (SELECT value FROM json_each(?)) ORDER BY t.ngay_tao, t.id`,
+      )
+      .bind(donIds),
+  ]);
+  const ticket = new Map<string, Record<string, unknown>[]>();
+  for (const { don_id, eo, ...t } of (tkRes.results ?? []) as (Record<string, unknown> & { don_id: string; eo: string | null })[]) {
+    const ds = ticket.get(don_id) ?? [];
+    ds.push({ ...t, eo: [...new Set(String(eo ?? "").match(/3TDO-\d+/g) ?? [])] });
+    ticket.set(don_id, ds);
+  }
+  const don = new Map(((donRes.results ?? []) as (Record<string, unknown> & { id: string })[]).map((d) => [d.id, { ...d, ticket: ticket.get(d.id) ?? [] }]));
+  const NGUON = ["", "lien_ket", "lada", "ma"];
+  const theoCa = new Map<string, unknown[]>();
+  for (const r of theoCap.values()) {
+    const d = don.get(r.don_id);
+    if (!d) continue;
+    const ds = theoCa.get(r.case_id) ?? [];
+    ds.push({ ...d, nguon: NGUON[r.uu_tien] });
+    theoCa.set(r.case_id, ds);
+  }
+  // Chi tra ca CO don; ca khong co trong rows = da tim, khong co don nao.
+  return c.json({ rows: [...theoCa].map(([case_id, ds]) => ({ case_id, don: ds })) });
+});
 
 // GET /api/partner/v1/vi-pham (2026-11-17, v1.517) - cac ca QUA HAN SLA tung buoc + giai trinh + gan the vi pham (xem lib/viPham.ts).
 // Doi tac TU KEO (chot quan ly). Con tro: cap_nhat_tu + after_id (thu tu cap_nhat_luc, id) - moi doi trang thai / giai trinh / roi buoc

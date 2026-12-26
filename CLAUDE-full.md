@@ -2316,3 +2316,9 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   (`LOI_MANG_TAI_ANH`); gửi hết mà server im 75s → `MAY_CHU_KHONG_TRA_LOI`, KHÔNG gửi lại (ảnh có thể đã lên). Mạng chậm nhưng còn chạy thì không bị cắt.
 - 75s phải lớn hơn tổng hạn chờ Drive ở `backend/src/lib/googleDrive.ts` `uploadPublicImage` (token 15 + tải 35 + chia sẻ 15); quá hạn → 504 `UPLOAD_FAILED`, trả lại lượt trong ngày.
 - `anhVuaGioiHan(file, nenTu)`: ảnh chuyển khoản / nộp quỹ nén từ 1,5MB (`ANH_CHUYEN_KHOAN_NEN_TU`), ảnh khác vẫn 10MB. `compressImage` quá 15s thì dùng ảnh gốc. OCR vẫn đọc file gốc.
+
+## API truy vết ca cho DVBH "QC tồn" (TDH-070, 2026-12-26)
+
+- `POST /api/partner/v1/truy-vet-ca` (`routes/partnerApi.ts`), hợp đồng ở `docs/HUONG_DAN_API_DOI_TAC_LINH_KIEN_APP.md` bản 2.10. Bên gọi: DVBH `backend/src/lib/qcTonDuLieu.ts`.
+- 2 câu tìm đơn (theo ca + Lada; theo mã) vì D1 giới hạn 5 vế UNION. Nhánh `ma_misa` quét `phieu_xuat_kho` (chưa có index), chỉ chạy khi có mã `PXK...`; `CROSS JOIN` giữ thứ tự nối, đừng đổi về `JOIN`.
+- Mã phiếu xuất gom nhiều ca → chỉ nhận khi phiếu có đúng 1 đơn.

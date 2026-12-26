@@ -359,3 +359,5 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 
 - **DVBH đọc miền phụ trách đơn (v1.644)**: miền hiện tại của đơn = miền kho xuất TN chọn trên phiếu mới nhất, không có thì khu vực Kho chọn lại (phiếu, rồi đơn), không có thì khu
   vực lúc đặt. Khác miền lúc đặt = "đã chuyển". API "đơn gần nhất theo ca" trả kèm mọi mã đơn + ticket cùng mã LK của ca để DVBH ghép PO.
+- **Truy vết ca cho hệ DVBH (TDH-070, chưa lên bản thật)**: DVBH gửi mã ca + các mã đã biết, app trả mọi đơn của ca (kể cả đã huỷ, trừ đơn trả hàng) kèm ticket và phiếu xuất. Mã phiếu xuất chỉ được
+  coi là bằng chứng của ca khi phiếu có đúng 1 đơn (phiếu thường gom đơn của nhiều ca). Chỉ đọc.
