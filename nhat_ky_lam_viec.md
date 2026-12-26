@@ -1643,3 +1643,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử trên máy (bản sao dữ liệu, số như ca thật 1.216.900đ còn lại / 1.590.000đ): 18 trường hợp API đều đúng; KTV không thấy lý do ở phiếu, đơn, nhật ký; tách đơn mang theo lý do;
   giao diện máy tính + điện thoại: để trống thì khoá nút, "Giữ giá hệ thống" không đổi gì, đổi chiết khấu nhiều đơn chỉ hỏi 1 lần. Typecheck, build.
 - Số 1.642 dành cho TDH-069 (đang làm ở phiên khác, chưa lên bản thật).
+- Lên bản thật 26/12/2026: v1.643 (commit cc1e195, migration 0148, Worker ccfcda88).
