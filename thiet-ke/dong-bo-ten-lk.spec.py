@@ -1,4 +1,5 @@
 # BRD "Đồng bộ tên và giá linh kiện cho đơn chưa xử lý xong" — dựng: python ~/.claude/mau-BRD/dung_brd.py thiet-ke/dong-bo-ten-lk.spec.py thiet-ke/dong-bo-ten-lk.html
+# Bản 5 (26/12/2026): Giám đốc trả về "Ko hiểu vì sao tên lại lệch và lại phải đổi, bối cảnh chưa rõ" — viết lại phần Hiện trạng, cách làm giữ nguyên bản 4.
 # Bản 4 (25/12/2026): chủ hệ thống đồng ý cả 4 đề xuất còn lại của bản 3 — hết câu cần chốt.
 # Bản 3 (25/12/2026): theo 3 ý chủ hệ thống chốt — (1) phiếu đã khoá không tự đổi giá, cảnh báo Kế toán; (2) KTV đã chuyển mà giá tăng -> báo KTV
 # chuyển bổ sung, ghi rõ trên phiếu; (3) đã chốt, đã xuất thì không thay đổi. Bản cũ: dong-bo-ten-lk-v1.html (chỉ tên), dong-bo-ten-lk-v2.html (thêm giá).
@@ -129,19 +130,25 @@ HIEN_THI = ('<div class="bang"><table><tr><th>Nơi hiện tên</th><th>Hiện đ
 
 BRD = {
     "ten": "Đồng bộ tên và giá linh kiện cho đơn chưa xử lý xong",
-    "ban": 4, "ngay": "25/12/2026", "lan": "đầy đủ", "ma_may": "TDH-065",
-    "thay": "Thay bản 3", "trang_thai": "Đã chốt đủ · Chờ Giám đốc duyệt",
-    "phu": "App Đặt mua linh kiện › Bảng giá + đơn hàng + phiếu xuất kho. Khi tên hoặc giá linh kiện trên danh mục đổi (gia88 đồng bộ đêm, hoặc Mua hàng xác nhận mã): "
-           "đơn <b>chưa chốt</b> lấy tên mới; đơn <b>chưa khoá tiền</b> lấy giá mới, phiếu tính lại tiền ngay — KTV đã chuyển mà thiếu thì phải chuyển bổ sung; "
-           "phiếu <b>đã khoá tiền</b> giữ giá, Kế toán được cảnh báo; <b>đã chốt, đã xuất không đổi</b>. Số liệu thật ngày 25/12/2026 (chỉ đọc). "
-           "<b>Làn đầy đủ</b> — đụng tiền cần chuyển của KTV, quỹ KTV và file MISA của Kế toán.",
+    "ban": 5, "ngay": "26/12/2026", "lan": "đầy đủ", "ma_may": "TDH-065",
+    "thay": "Thay bản 4", "trang_thai": "Đã làm rõ bối cảnh theo góp ý Giám đốc · Chờ duyệt",
+    "phu": "App Đặt mua linh kiện. Khi tên hoặc giá linh kiện trên danh mục đổi, đơn <b>chưa xử lý xong</b> được cập nhật theo; đơn <b>đã chốt, đã xuất thì giữ nguyên</b>.",
     "hien_trang": [
-        "<b>Tên:</b> đơn lưu bản sao tên lúc đặt (<code>dat_don_hang.ten_lk_snapshot</code>), ticket THB lưu <code>thieu_hang_bh.ten_lk</code>; danh sách, phiếu, file MISA, tin báo, "
-        "đẩy EO Mua hàng ưu tiên tên trên đơn. Gia88 đổi tên danh mục mỗi đêm nhưng <b>không sửa đơn</b>; riêng 3 nhánh mã “Chờ xét duyệt” lại sửa <b>mọi đơn</b> kể cả đơn đã chốt.",
-        "Ví dụ mã <b>2003031088</b>: danh mục đổi tên lúc 00:00 25/12/2026 thành “Lõi khoáng EZ270T-2RV 1/4 ngang (XL)”; <b>21 đơn</b> vẫn ghi “Lõi KAROFI Mineral Plus - Smart Connect” "
-        "— 2 đơn chưa xong, 19 đơn đã xong / huỷ. Toàn hệ thống <b>6.819 / 13.099 đơn</b> lệch tên; chưa chốt <b>240 đơn</b> + <b>13 ticket THB</b> mở.",
-        "<b>Giá:</b> tiền cần chuyển tính theo <b>giá danh mục hiện tại</b>, nhưng tiền lưu trên phiếu <b>chỉ tính lại khi có thao tác</b> ⇒ giá đổi đêm qua, tiền tự nhảy lúc thao tác sau. "
-        "File MISA mẫu Bán hàng tính theo giá lúc tải file, kể cả phiếu đã chốt (186 đơn đã xong / đang gửi đang lệch giá). Gia88 đổi giá không ghi lịch sử.",
+        "<b>Vì sao có lúc tên linh kiện thay đổi?</b> Có 2 trường hợp:"
+        "<br>① <b>Giám sát tạo linh kiện mới để đặt trước</b>, khi hệ thống chưa có hàng này. Tên lúc đó là tên tạm. Khi hàng về kho hoặc đối tác phản hồi, Mua hàng đổi sang tên, mã chuẩn. "
+        "Ví dụ 17/12: “Mặt kính đỉnh tủ” thành “CK - Mặt kính đỉnh tủ mã SPH0340300200”. Từ 01/10 có 225 mã tạo như vậy (221 do Giám sát), <b>77 mã sau đó đổi tên hoặc đổi mã</b>."
+        "<br>② <b>Đối tác đổi tên trên bảng giá</b> của mã đang dùng. App lấy bảng giá mỗi đêm nên danh mục có tên mới.",
+        "<b>Vì sao đơn vẫn mang tên cũ?</b> Lúc đặt, app chép tên linh kiện vào đơn và giữ cố định. Trường hợp ① app đã tự sửa tên trên đơn; <b>trường hợp ② chưa sửa</b>, đó là phần đề xuất này bổ sung.",
+        "<b>Ví dụ thật, cùng một mã 2003030526:</b>"
+        "<div class=\"bang\" style=\"margin:6px 0\"><table><tr><th>Đơn</th><th>Ngày đặt</th><th>Tên hiện trên đơn</th></tr>"
+        "<tr><td>DDH-012884</td><td>24/12/2026</td><td>Bộ lõi chức năng KAROFI Smax HP 6.2 <span class=\"st toi\">tên cũ</span></td></tr>"
+        "<tr><td>DDH-013082</td><td>25/12/2026</td><td>Bộ lõi Karofi Smax HP 6.2-PPN v2 <span class=\"st da\">tên mới</span></td></tr></table></div>"
+        "Hai đơn cách nhau 1 ngày, cùng một món hàng, nhưng nhìn như hai món khác nhau.",
+        "<b>Không sửa có sao không?</b> Đơn vẫn chạy được, vì mã linh kiện vẫn đúng. Nhưng Kho, Kế toán, KTV thấy hai tên cho cùng một món; file nhập MISA và phiếu gửi Mua hàng cũng mang tên cũ, "
+        "phải dò lại theo mã. Vì vậy <b>nên sửa để các hệ thống khớp nhau</b>, không phải việc gấp.",
+        "<b>Bao nhiêu đơn?</b> Sáng 26/12 còn <b>84 đơn (31 mã)</b> chưa chốt đang mang tên cũ, tất cả thuộc trường hợp ②. Ngày 25/12 là 240 đơn; phần lớn đã được Kế toán chốt với tên cũ. "
+        "Các bảng bên dưới dùng số ngày 25/12.",
+        "<b>Giá cũng bị tương tự:</b> đối tác đổi giá thì tiền trên phiếu chưa đổi ngay, chỉ nhảy khi có người thao tác lần sau, nên KTV và Kế toán dễ thấy hai số tiền khác nhau. Hiện ít gặp: 5 đơn chưa vào phiếu (25/12).",
     ],
     "khung_chung": "<b>Khung chung:</b> nguồn tên, giá duy nhất = <b>danh mục linh kiện</b> (Bảng giá, theo gia88).<br>"
                    "<b>Tên</b> đổi cho đơn <b>chưa chốt</b>: chưa huỷ / từ chối và (chưa vào phiếu, hoặc phiếu Đang tạo phiếu · Chờ Kế toán · Chờ Kế toán duyệt mềm).<br>"
@@ -258,10 +265,11 @@ BRD = {
         "<b>Ý 3 — Đã chốt, đã xuất thì không thay đổi.</b> Em áp cho cả tên và giá: tên chỉ đổi tới trước khi Kế toán chốt (240 đơn, câu 1 bản 2 = A); "
         "Đang gửi KTV không đổi (câu 6); 3 nhánh mã “Chờ xét duyệt” thu hẹp, không sửa đơn đã chốt / đã xuất nữa (câu 5); giá phiếu đã chốt giữ nguyên kể cả file MISA tải lại "
         "— lưu đơn giá lúc khoá tiền (câu 9 = B).",
+        "<b>Mức ưu tiên</b> (26/12/2026): không sửa đơn vẫn chạy được; ưu tiên sửa để tên khớp giữa các hệ thống.",
         "<b>Cách chạy</b>: <b>tự động + nút tay</b> — danh mục đổi thì tự sửa đơn trong phạm vi (bước 1); màn “Đơn lệch danh mục” để kiểm tra và chạy bù (bước 4–5).",
         "<b>Kế toán chỉ xem cảnh báo + bấm Đã xem</b>, không có nút “Áp giá mới” cho phiếu đã khoá — giữ đúng ý 1 “không tự động đổi nếu phiếu đã khoá”.",
         "<b>Ticket thiếu hàng bảo hành (THB) đang mở</b> đổi tên theo danh mục (13 ticket hôm nay); ticket đã đóng giữ nguyên.",
         "<b>Giá giảm khi KTV đã chuyển tiền</b> (Kế toán chưa duyệt): hoàn phần thừa về quỹ KTV theo luật hiện có, ghi rõ trên phiếu, báo KTV.",
     ]},
-    "ban_cu": ['<a href="dong-bo-ten-lk-v1.html">bản 1 (chỉ tên)</a>', '<a href="dong-bo-ten-lk-v2.html">bản 2 (thêm giá, 9 câu chốt)</a>', '<a href="dong-bo-ten-lk-v3.html">bản 3 (3 ý đã chốt, còn 4 câu)</a>'],
+    "ban_cu": ['<a href="dong-bo-ten-lk-v1.html">bản 1 (chỉ tên)</a>', '<a href="dong-bo-ten-lk-v2.html">bản 2 (thêm giá, 9 câu chốt)</a>', '<a href="dong-bo-ten-lk-v3.html">bản 3 (3 ý đã chốt, còn 4 câu)</a>', '<a href="dong-bo-ten-lk-v4.html">bản 4 (chốt đủ, bối cảnh chưa rõ)</a>'],
 }

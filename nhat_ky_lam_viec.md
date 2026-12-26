@@ -1676,3 +1676,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 
 - Yêu cầu: "Làm tiếp phần 4" (repo DVBH). Màn "Chốt nguyên nhân" của DVBH cần API `POST /api/partner/v1/truy-vet-ca` (đã làm ở mục trên). Chỉ nâng phiên bản, không migration, không đổi màn hình.
 - Lên bản thật 26/12/2026 13:36: v1.646 (commit c41c0d9, Worker 7822f6f4). DVBH gọi lượt đầu lúc 14:01: đủ 1.687 ca, không lỗi.
+
+## 26/12/2026 — TDH-065 · BRD bản 5: Đồng bộ tên và giá linh kiện — làm rõ bối cảnh (chưa sửa code)
+
+- Giám đốc trả về (nguyên văn): "Ko hiểu vì sao tên lại lệch và lại phải đổi, bối cảnh chưa rõ".
+- Chủ hệ thống giải thích (nguyên văn): "app cho phép GS tạo linh kiện để đặt trước khi hệ thống ghi nhận hàng về kho => khi hàng về kho hoặc đối tác phản hồi thì có thể phát sinh tên
+  bị đổi => khi đó đơn đã đặt rồi, tên được gán cố định nên cần sửa lại cho khớp. không sửa vẫn được nhưng ưu tiêu sửa lại để khớp các hệ thống."
+- Đã làm: viết lại phần Hiện trạng theo câu hỏi (vì sao tên đổi, vì sao đơn giữ tên cũ, ví dụ thật, không sửa có sao không, bao nhiêu đơn); cách làm giữ nguyên bản 4 (`thiet-ke/dong-bo-ten-lk-v4.html`).
+- Số thật (chỉ đọc, 26/12): từ 01/10 có 225 mã tạo trong app (221 do Giám sát), 77 mã sau đó đổi tên hoặc đổi / gộp mã — trường hợp này app ĐÃ tự sửa tên trên đơn. 84 đơn (31 mã) chưa chốt đang lệch tên
+  đều là mã có sẵn, đối tác đổi tên trên bảng giá. Ngày 25/12 là 240 đơn; 158 đơn lệch tên đã được Kế toán chốt sau lúc đếm.
+- Chưa sửa code, chờ duyệt + mã MAY.
