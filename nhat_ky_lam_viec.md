@@ -1662,3 +1662,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   How: thấy báo lỗi thì đổi Wi-Fi / 4G rồi chọn lại ảnh; hoặc ghi chú thông tin chuyển khoản rồi bấm "Đã chuyển".
 - Kiểm thử ở máy: máy chủ giả lập 7 ca (bình thường, hết hạn mức, máy chủ im, nghẽn hẳn, nghẽn lần đầu, mạng chậm, không đọc được ảnh) + nén ảnh; typecheck, build. Chưa thử trên iPhone thật.
 - Mã việc: sửa lỗi, chủ hệ thống cho miễn mã (26/12/2026: "Sửa lỗi, miễn mã").
+- Lên bản thật 26/12/2026: v1.645 (commit fecff86, không migration, Worker ccd1c53f); production phục vụ JS có "1.645".
