@@ -1675,3 +1675,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 ## 26/12/2026 — v1.646: TDH-070 · 3TNV-2601360 — Đưa API truy vết ca lên bản thật
 
 - Yêu cầu: "Làm tiếp phần 4" (repo DVBH). Màn "Chốt nguyên nhân" của DVBH cần API `POST /api/partner/v1/truy-vet-ca` (đã làm ở mục trên). Chỉ nâng phiên bản, không migration, không đổi màn hình.
+- Lên bản thật 26/12/2026 13:36: v1.646 (commit c41c0d9, Worker 7822f6f4). DVBH gọi lượt đầu lúc 14:01: đủ 1.687 ca, không lỗi.
