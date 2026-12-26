@@ -146,7 +146,7 @@ BRD = {
         "Hai đơn cách nhau 1 ngày, cùng một món hàng, nhưng nhìn như hai món khác nhau.",
         "<b>Không sửa có sao không?</b> Đơn vẫn chạy được, vì mã linh kiện vẫn đúng. Nhưng Kho, Kế toán, KTV thấy hai tên cho cùng một món; file nhập MISA và phiếu gửi Mua hàng cũng mang tên cũ, "
         "phải dò lại theo mã. Vì vậy <b>nên sửa để các hệ thống khớp nhau</b>, không phải việc gấp.",
-        "<b>Bao nhiêu đơn?</b> Sáng 26/12 còn <b>84 đơn (31 mã)</b> chưa chốt đang mang tên cũ, tất cả thuộc trường hợp ②. Ngày 25/12 là 240 đơn; phần lớn đã được Kế toán chốt với tên cũ. "
+        "<b>Bao nhiêu đơn?</b> Ngày 26/12 còn <b>84 đơn (31 mã)</b> chưa chốt đang mang tên cũ, tất cả thuộc trường hợp ②. Ngày 25/12 là 240 đơn; phần lớn đã được Kế toán chốt với tên cũ. "
         "Các bảng bên dưới dùng số ngày 25/12.",
         "<b>Giá cũng bị tương tự:</b> đối tác đổi giá thì tiền trên phiếu chưa đổi ngay, chỉ nhảy khi có người thao tác lần sau, nên KTV và Kế toán dễ thấy hai số tiền khác nhau. Hiện ít gặp: 5 đơn chưa vào phiếu (25/12).",
     ],
