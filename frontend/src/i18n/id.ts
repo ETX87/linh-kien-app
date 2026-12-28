@@ -3551,5 +3551,9 @@ const tuDien: Record<string, string> = {
   "Chưa ghi lý do đổi mã": "Isi alasan penggantian kode",
   "Mã mới không đủ hàng — xem cảnh báo rồi bấm “Vẫn lưu mã mới”": "Stok kode baru tidak cukup — baca peringatan lalu tekan “Tetap simpan kode baru”",
   "sửa số lượng / ghi chú trên app Bảo hành đổi trả": "ubah jumlah / catatan di aplikasi Garansi",
+  "⚠ KTV sẽ vượt trần công nợ {a}. Công nợ sau khi sửa: {b}, trần: {c}. Đơn vẫn giữ nguyên bước và phiếu. Vẫn lưu?": "⚠ Teknisi akan melebihi batas utang sebesar {a}. Utang setelah perubahan: {b}, batas: {c}. Pesanan tetap di langkah dan slip saat ini. Tetap simpan?",
+  "Vẫn lưu": "Tetap simpan",
+  "Sửa đơn làm KTV vượt trần công nợ — cần xác nhận mới lưu": "Perubahan melebihi batas utang teknisi — perlu konfirmasi",
+  "Chưa lưu — đơn giữ như cũ": "Belum disimpan — pesanan tidak berubah",
 };
 export default tuDien;

@@ -46,6 +46,8 @@ export const GENERIC_ERROR_MESSAGES: Record<string, string> = {
   MODULE_NOT_ALLOWED: "Tài khoản của bạn không có quyền truy cập module này",
   NOT_FOUND: "Không tìm thấy dữ liệu (có thể đã bị xoá hoặc thay đổi)",
   GIU_GIA_HE_THONG: "Chưa lưu — giá của đơn giữ như cũ",
+  VUOT_TRAN_CONG_NO: "Sửa đơn làm KTV vượt trần công nợ — cần xác nhận mới lưu",
+  CHUA_LUU_VUOT_TRAN: "Chưa lưu — đơn giữ như cũ",
   GIA_DU_PHONG_CAN_LY_DO: "Giá dự phòng nhập tay cần ghi lý do mới lưu được",
   STATE_CHANGED: "Trạng thái vừa bị người khác thay đổi — tải lại trang và thử lại",
   DA_DONG: "Dòng này đã đóng, không thể xử lý tiếp",

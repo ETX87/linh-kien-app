@@ -1780,3 +1780,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử ở máy (D1 tạm, dữ liệu giả): 32 ca qua API theo vai Kế toán / Kho / KTV / GS, gồm 2 người bấm cùng lúc, thiếu tồn, phiếu chờ Kế toán / đã chốt, đơn thường, đơn trừ công nợ, đơn mua hàng có giá chốt,
   và app đổi trả kéo về thấy mã mới. Bấm thử giao diện bằng vai Kho. Typecheck, build qua.
 - Lên bản thật 28/12/2026: v1.648 (commit 730d62a, Worker 6cc54519). Trang thật đã trả v1.648; 8 đơn của PCN-005121 vẫn mang mã 2013100243, đủ điều kiện đổi, chờ Kế toán / Kho tự đổi.
+
+## 28/12/2026 — v1.649: Sửa lỗi đổi mã linh kiện nhưng công nợ vẫn theo mã cũ
+
+- Chủ hệ thống (nguyên văn): "Cảnh báo, vẫn cho lưu … hiện cảnh báo vượt trần, đơn vẫn ở phiếu" và "đây là fix lỗi nên có thể commit và push luôn." Phân tích + số liệu: `docs/de-xuat/sua-cong-no-khi-doi-ma.md`.
+- Nguyên nhân: `so_tien_cong_no` chỉ tính lúc tạo đơn; "✎ Sửa" và Kho đổi linh kiện tương đương không tính lại. Từ 01/12 Kế toán đổi mã 10 đơn công nợ, 5 đơn lệch (148.100đ). Công nợ hiện tại vẫn đúng nhờ lần nạp MISA 08:54 28/12.
+- Đã sửa: `backend/src/lib/congNoDoiMa.ts` (công thức + xét trần dùng chung), `PATCH /don-hang/:id`, `applyThieuLkLog`, `doiMaDonDoiTra.ts`; hộp hỏi `canhBaoTran.ts`. Không migration, không sửa đơn cũ.
+- Who: Kế toán, Tác nghiệp, Kho; KTV có công nợ đúng ngay. When: sửa mã / số lượng / loại đề xuất, Kho đổi linh kiện tương đương. Where: chi tiết đơn, phiếu xuất, ticket Thiếu hàng. What: công nợ = giá công nợ mã mới × số lượng,
+  nhật ký ghi số cũ và mới. Why: công nợ tạm tính sai tới lần nạp MISA sau, đơn mới bị chặn / cho qua sai trần. How: lưu như cũ; vượt trần thì hiện số vượt, bấm "Vẫn lưu".
+- App Kho vận gọi qua API đối tác chưa có hộp cảnh báo: vẫn lưu, nhật ký ghi số vượt.
+- Kiểm thử ở máy (D1 tạm): 27 ca API + bấm thử hộp cảnh báo bằng vai Kế toán. Typecheck, build qua. Đường API đối tác của app Kho vận chưa gọi thử.

@@ -380,7 +380,7 @@ partnerKho.post("/thieu-lk/:id/log", async (c) => {
   const nk = await nguoiKho(c, body.actor_email);
   if ("error" in nk) return c.json(nk, 400);
   c.set("user", nk.user);
-  const kq = await applyThieuLkLog(c, c.req.param("id"), body.trang_thai!, body.ghi_chu, body.ngay_du_kien_co_hang, undefined, body.ma_lk_tuong_duong);
+  const kq = await applyThieuLkLog(c, c.req.param("id"), body.trang_thai!, body.ghi_chu, body.ngay_du_kien_co_hang, undefined, body.ma_lk_tuong_duong, true); // app Kho van khong co hop canh bao vuot tran -> van luu, nhat ky ghi so vuot
   if ("error" in kq) return c.json({ error: kq.error, ...(kq.message ? { message: kq.message } : {}) }, kq.status);
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true });

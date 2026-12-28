@@ -1,3 +1,4 @@
+import { luuHoiVuotTran } from "./canhBaoTran";
 import { ViPhamBanner } from "../viPham/ViPhamUi";
 import { nhapChu, xacNhan } from "../../components/ui/XacNhan";
 import { KhungHangLoat, LenCot2, LenDay, useGdMoi } from "../../gd/oDich";
@@ -1391,13 +1392,14 @@ export function ThieuLkDetailModal({
 
   const logMutation = useMutation({
     mutationFn: (args: { trangThai: string; ghiChu?: string; ngayDuKien?: string; maEo?: string; maLkTuongDuong?: string }) =>
-      api.post(`/dat-mua-lk/thieu-lk/${id}/log`, {
+      luuHoiVuotTran((them) => api.post(`/dat-mua-lk/thieu-lk/${id}/log`, {
         trang_thai: args.trangThai,
         ghi_chu: args.ghiChu?.trim() || undefined,
         ngay_du_kien_co_hang: args.ngayDuKien || undefined,
         ma_eo: args.maEo?.trim() || undefined,
         ma_lk_tuong_duong: args.maLkTuongDuong || undefined,
-      }),
+        ...them,
+      })),
     onSuccess: (_res, args) => {
       setActionTrangThai(null);
       setGhiChu("");

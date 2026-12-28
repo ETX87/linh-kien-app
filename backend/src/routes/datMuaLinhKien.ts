@@ -52,6 +52,7 @@ import { tachComboDong } from "../lib/lkCombo";
 import { tuDongXacNhanHangVe, donHangVeMotPhan } from "../lib/tuDongHangVe";
 import { doiLoaiDeXuatDon, duocDoiLoaiDeXuat, lyDoKhongDoiDuoc, DOI_LDE_DUOC_SQL } from "../lib/doiLoaiDeXuat";
 import { doiMaDonDoiTra, duocDoiMaDon, xemTonMaMoi } from "../lib/doiMaDonDoiTra";
+import { congNoSauSua, moTaCongNoSua, type VuotTran } from "../lib/congNoDoiMa";
 import { layKetQuaMuaHang } from "../lib/muaHangClient";
 import { lenEoMuaHang, docCauHinhEo, chuanCauHinh, KHOA_CAU_HINH_EO } from "../lib/lenEoMuaHang";
 
@@ -4907,6 +4908,8 @@ datMuaLinhKien.patch("/don-hang/:id", async (c) => {
     ghi_chu_so_luong?: string;
     // v1.643 (TDH-071): ly do dung gia nhap tay bi chan (gia du phong khi vuot han muc / don MUA HÀNG) - lib/chanGiaDuPhong.ts.
     ly_do_gia?: string;
+    // Doi ma / SL / loai lam KTV vuot tran cong no: da xem canh bao va van luu (lib/congNoDoiMa.ts).
+    xac_nhan_vuot_tran?: boolean;
     // v1.538 ("khi tôi sửa đơn, thiếu nút tích KH đã thanh toán"): "Khách hàng đã chuyển khoản về công ty" sua duoc khi don chua giu tien.
     kh_chuyen_khoan?: boolean;
   }>();
@@ -5109,6 +5112,12 @@ datMuaLinhKien.patch("/don-hang/:id", async (c) => {
       if (chanGia && !lyDoGia) return c.json({ error: "GIA_DU_PHONG_CAN_LY_DO", chi_tiet: chanGia }, 409);
       if (chanGia) thayDoiTao.push(moTaNgoaiLe(chanGia));
     }
+    // Doi ma LK / SL / loai -> tinh lai cong no cua don; vuot tran thi hoi lai, van cho luu, don giu trang thai + phieu. Dat TRUOC moi lenh ghi.
+    const doiCongNo = (existing.loai_don === "cong_no" || next.loai_don === "cong_no") &&
+      (next.ma_lk !== existing.ma_lk || next.loai_de_xuat !== (existing.loai_de_xuat ?? "") || slSau !== (existing.so_luong_thuc_xuat ?? existing.so_luong_de_xuat));
+    const congNoSua = doiCongNo ? await congNoSauSua(c.env.DB, id, { ma_lk: next.ma_lk, loai_don: next.loai_don, loai_de_xuat: next.loai_de_xuat, so_luong: slSau }) : null;
+    if (congNoSua?.vuotTran && !body.xac_nhan_vuot_tran) return c.json({ error: "VUOT_TRAN_CONG_NO", chi_tiet: congNoSua.vuotTran }, 409);
+    if (congNoSua) thayDoiTao.push(...moTaCongNoSua(congNoSua, !!body.xac_nhan_vuot_tran));
     const goTruocDoiKh = doiKh && !!existing.pxk_id && ["Dang tao phieu", "Cho ke toan"].includes(existing.pxk_trang_thai ?? "");
     const thayDoiTinhTien = doiKh ||
       next.ma_lk !== existing.ma_lk ||
@@ -5160,6 +5169,7 @@ datMuaLinhKien.patch("/don-hang/:id", async (c) => {
         next.so_luong_thuc_xuat, next.gia_chot, next.ma_xuat_kho, next.ma_misa, nextKh, nowSua, next.ma_lk, id,
       ),
     ];
+    if (congNoSua) statementsSua.push(c.env.DB.prepare("UPDATE dat_don_hang SET so_tien_cong_no = ? WHERE id = ?").bind(congNoSua.moi, id));
     if (chanGia || next.gia_chot !== existing.gia_chot) statementsSua.push(lenhHetNgoaiLe(c.env.DB, id, nowSua));
     if (chanGia) {
       statementsSua.push(lenhGhiNgoaiLe(c.env.DB, id, chanGia, lyDoGia, user.email, nowSua));
@@ -6316,7 +6326,8 @@ export async function applyThieuLkLog(
   ngayDuKienCoHang: string | undefined,
   maEo?: string,
   maLkTuongDuong?: string,
-): Promise<{ error: string; status: 404 | 409 | 403 | 400; message?: string } | { ok: true }> {
+  xacNhanVuotTran = false,
+): Promise<{ error: string; status: 404 | 409 | 403 | 400; message?: string; chi_tiet?: VuotTran } | { ok: true }> {
   // 01/01/1900 (Mua hang tung dien khi chua ro ngay) = trong (v1.545).
   if (ngayDuKienCoHang !== undefined) ngayDuKienCoHang = chuanNgayDuKien(ngayDuKienCoHang);
   const ghiChuNguoiDung = ghiChu?.trim() || ""; // ghi chu goc (truoc khi them tien to "Kho đã có hàng" / "TN thao tác thay Kho")
@@ -6503,7 +6514,11 @@ export async function applyThieuLkLog(
       const boGiaChot = donGoc.gia_chot != null
         ? ` (bỏ giá chốt ${donGoc.gia_chot.toLocaleString("vi-VN")}đ của mã cũ — giá tính lại theo mã mới)`
         : "";
-      const nhanDoi = `Đổi sang LK tương đương ${donGoc.ma_lk} → ${maMoi}${boGiaChot}`
+      // Cong no cua don theo ma moi; vuot tran -> Kho xac nhan roi moi luu (chot 28/12/2026: canh bao, van cho luu).
+      const congNoMoi = await congNoSauSua(c.env.DB, tlk.dat_don_hang_id, { ma_lk: maMoi });
+      if (congNoMoi.vuotTran && !xacNhanVuotTran) return { error: "VUOT_TRAN_CONG_NO", status: 409, chi_tiet: congNoMoi.vuotTran };
+      const ghiCongNo = moTaCongNoSua(congNoMoi, xacNhanVuotTran);
+      const nhanDoi = `Đổi sang LK tương đương ${donGoc.ma_lk} → ${maMoi}${boGiaChot}${ghiCongNo.length ? ` (${ghiCongNo.join("; ")})` : ""}`
         + (chiDoiMa ? ` — mã mới kho công ty khu vực ${kvDon?.kv ?? "—"} còn ${Math.max(tonMoi, 0)}/${donGoc.so_luong_de_xuat}, ticket tiếp tục chờ hàng` : "");
       ghiChu = ghiChu?.trim() ? `${nhanDoi} — ${ghiChu.trim()}` : nhanDoi;
       if (chiDoiMa) {
@@ -6519,8 +6534,8 @@ export async function applyThieuLkLog(
         const lenh = [
           c.env.DB.prepare("INSERT INTO quy_cas_guard (x) SELECT 1 WHERE (SELECT ma_lk || '|' || trang_thai_hien_tai FROM dat_don_hang WHERE id = ?) IS NOT ?")
             .bind(tlk.dat_don_hang_id, `${donGoc.ma_lk}|Cho hang`),
-          c.env.DB.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, gia_chot = NULL, gia_khoa = NULL, updated_at = ? WHERE id = ?")
-            .bind(maMoi, lk.ten_linh_kien, lk.gia_ban, now, tlk.dat_don_hang_id),
+          c.env.DB.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, gia_chot = NULL, gia_khoa = NULL, so_tien_cong_no = ?, updated_at = ? WHERE id = ?")
+            .bind(maMoi, lk.ten_linh_kien, lk.gia_ban, congNoMoi.moi, now, tlk.dat_don_hang_id),
           // CAS ticket: chi ghi khi trang thai ticket van la trang thai vua doc (khong ai xu ly chen giua).
           c.env.DB.prepare(
             `INSERT INTO quy_cas_guard (x) SELECT 1 WHERE (SELECT ${latestThieuLkStatusExpr("thieu_lk.id")} FROM thieu_lk WHERE id = ?) IS NOT ?`,
@@ -6551,8 +6566,8 @@ export async function applyThieuLkLog(
         // CAS: don da doi ma / roi "Cho hang" giua luc doc va luc ghi -> CHECK x=0 vi pham -> rollback ca batch.
         c.env.DB.prepare("INSERT INTO quy_cas_guard (x) SELECT 1 WHERE (SELECT ma_lk || '|' || trang_thai_hien_tai FROM dat_don_hang WHERE id = ?) IS NOT ?")
           .bind(tlk.dat_don_hang_id, `${donGoc.ma_lk}|Cho hang`),
-        c.env.DB.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, gia_chot = NULL, gia_khoa = NULL, updated_at = ? WHERE id = ?")
-          .bind(maMoi, lk.ten_linh_kien, lk.gia_ban, now, tlk.dat_don_hang_id),
+        c.env.DB.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, gia_chot = NULL, gia_khoa = NULL, so_tien_cong_no = ?, updated_at = ? WHERE id = ?")
+          .bind(maMoi, lk.ten_linh_kien, lk.gia_ban, congNoMoi.moi, now, tlk.dat_don_hang_id),
       );
       donGoc.ten_lk_snapshot = lk.ten_linh_kien;
     }
@@ -6659,9 +6674,9 @@ export async function applyThieuLkLog(
 // the "Da huy bo" khi con dang mo.
 datMuaLinhKien.post("/thieu-lk/:id/log", async (c) => {
   const id = c.req.param("id");
-  const body = await c.req.json<{ trang_thai: string; ghi_chu?: string; ngay_du_kien_co_hang?: string; ma_eo?: string; ma_lk_tuong_duong?: string }>();
-  const result = await applyThieuLkLog(c, id, body.trang_thai, body.ghi_chu, body.ngay_du_kien_co_hang, body.ma_eo, body.ma_lk_tuong_duong);
-  if ("error" in result) return c.json({ error: result.error, ...(result.message ? { message: result.message } : {}) }, result.status);
+  const body = await c.req.json<{ trang_thai: string; ghi_chu?: string; ngay_du_kien_co_hang?: string; ma_eo?: string; ma_lk_tuong_duong?: string; xac_nhan_vuot_tran?: boolean }>();
+  const result = await applyThieuLkLog(c, id, body.trang_thai, body.ghi_chu, body.ngay_du_kien_co_hang, body.ma_eo, body.ma_lk_tuong_duong, !!body.xac_nhan_vuot_tran);
+  if ("error" in result) return c.json({ error: result.error, chi_tiet: result.chi_tiet, ...(result.message ? { message: result.message } : {}) }, result.status);
 
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true });

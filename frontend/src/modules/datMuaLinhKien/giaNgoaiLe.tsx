@@ -3,6 +3,7 @@ import { nhapChu } from "../../components/ui/XacNhan";
 import { Money } from "../../components/ui/Money";
 import { fmtVND, fmtDateTime } from "../../types";
 import { t } from "../../i18n";
+import { luuHoiVuotTran } from "./canhBaoTran";
 import type { GiaNgoaiLe } from "./types";
 
 // CHAN NHAP TAY GIA DU PHONG (v1.643, TDH-071): backend tra 409 GIA_DU_PHONG_CAN_LY_DO (lib/chanGiaDuPhong.ts) khi gia nhap tay la gia du phong ma KTV vuot
@@ -55,10 +56,10 @@ async function hoiLyDo(ct: ChanGia, macDinh = ""): Promise<string | null> {
 
 const giuGia = () => new ApiError(409, "GIU_GIA_HE_THONG");
 
-/** PATCH co the doi gia chot. `macDinh` = ly do nguoi dung da go san o form. */
+/** PATCH co the doi gia chot / SL / ma LK (hoi ca khi vuot tran cong no - canhBaoTran.ts). `macDinh` = ly do nguoi dung da go san o form. */
 export async function luuGia<T>(path: string, body: Record<string, unknown>, macDinh?: string): Promise<T> {
   try {
-    return await api.patch<T>(path, body);
+    return await luuHoiVuotTran((them) => api.patch<T>(path, { ...body, ...them }));
   } catch (err) {
     if (!(err instanceof ApiError) || err.code !== "GIA_DU_PHONG_CAN_LY_DO") throw err;
     const lyDo = await hoiLyDo(err.body?.chi_tiet as unknown as ChanGia, macDinh);

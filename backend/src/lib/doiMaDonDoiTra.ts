@@ -2,7 +2,8 @@ import type { AppUser, Env } from "../types";
 import { nowVN } from "./vnTime";
 import { quyVeMaChuan } from "./linhKienXetDuyet";
 import { computeTonKhoChot } from "./tonKhoCongTy";
-import { khongTinhCongNo, laDonSuaChua, taiTinhPxk, taiTinhPxkMoCuaKtv } from "./pxkRecalculate";
+import { tinhCongNoDon } from "./congNoDoiMa";
+import { laDonSuaChua, taiTinhPxk, taiTinhPxkMoCuaKtv } from "./pxkRecalculate";
 import { lenhHetNgoaiLe } from "./chanGiaDuPhong";
 import { danhDauVanPhongTacDong } from "./pxkTuHuy";
 import { danhGiaLaiDonChoThanhToan } from "./tuDongDuyet";
@@ -89,12 +90,12 @@ export async function doiMaDonDoiTra(
   // Chot 28/12/2026: thieu ton thi canh bao, van cho luu -> client phai xac nhan (ton co the vua doi sau luc form hien).
   if (!du && body.xac_nhan_thieu_ton !== true) return { error: "MA_MOI_THIEU_TON", status: 409, ton: Math.max(0, ton), can: d.sl };
 
-  const congNo = d.loai_don === "cong_no" && !khongTinhCongNo(d.loai_de_xuat) ? (lk.gia_tri_cong_no ?? 0) * d.sl : d.so_tien_cong_no;
+  const congNo = tinhCongNoDon(d.loai_don, d.loai_de_xuat, lk.gia_tri_cong_no, d.sl);
   const tien = (v: number | null) => `${Math.round(v ?? 0).toLocaleString("vi-VN")}đ`;
   const ghiChu = [
     `Sửa: Mã LK ${d.ma_lk} → ${ma}`,
     ...(d.gia_chot != null ? [`bỏ giá chốt ${tien(d.gia_chot)} của mã cũ`] : []),
-    ...(congNo !== d.so_tien_cong_no ? [`Công nợ ${tien(d.so_tien_cong_no)} → ${tien(congNo)}`] : []),
+    ...((congNo ?? 0) !== (d.so_tien_cong_no ?? 0) ? [`Công nợ ${tien(d.so_tien_cong_no)} → ${tien(congNo)}`] : []),
     ...(!du ? [`Kho khu vực còn ${Math.max(0, ton)}, đơn cần ${d.sl} — đã xác nhận vẫn đổi`] : []),
     `Lý do: ${lyDo}`,
   ].join(" | ");
