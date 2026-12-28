@@ -1686,3 +1686,16 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Số thật (chỉ đọc, 26/12): từ 01/10 có 225 mã tạo trong app (221 do Giám sát), 77 mã sau đó đổi tên hoặc đổi / gộp mã — trường hợp này app ĐÃ tự sửa tên trên đơn. 84 đơn (31 mã) chưa chốt đang lệch tên
   đều là mã có sẵn, đối tác đổi tên trên bảng giá. Ngày 25/12 là 240 đơn; 158 đơn lệch tên đã được Kế toán chốt sau lúc đếm.
 - Chưa sửa code, chờ duyệt + mã MAY.
+
+## 28/12/2026 — TDH-073 · 3TNV-2601392 — BRD bản 3: Kế toán, Kho đổi mã linh kiện trên đơn từ app đổi trả (chưa sửa code)
+
+- Yêu cầu (nguyên văn): "sao đơn linh kiện này kế toán không sửa được mã linh kiện (do bị sai hoặc đổi hàng): PCN-005121" → "Viết đề xuất cho Kế toán đổi mã và báo về app đổi trả, chưa sửa code".
+- Nguyên nhân: 8 đơn còn trong phiếu có `nguon_tao = 'doitra'` nên `PATCH /don-hang/:id` chặn đổi mã (luật v1.498). Phiếu trả về "Đang tạo phiếu" vẫn giữ mã đơn hàng + mã MISA
+  nên `phanLoaiHuyDon` coi là Kế toán đã xử lý → app đổi trả cũng không sửa được. Kẹt cả hai app.
+- Đề xuất: mở khoá đúng ô mã linh kiện khi phiếu "Đang tạo phiếu", bắt buộc lý do, giữ nguyên số DDH. App đổi trả tự nhận mã mới qua đường kéo `GET /don-sc` sẵn có (15 phút / lúc mở đơn).
+- Số thật (chỉ đọc, trưa 28/12): 29 đơn từ app đổi trả, 9 đơn đang xử lý; Kế toán đã đổi mã 77 đơn thường từ 01/12.
+- File: `thiet-ke/ke-toan-doi-ma-don-doi-tra.html` + `.spec.py`. Còn 2 câu cần chốt (cảnh báo tồn; ghi lịch sử bên app đổi trả). Chưa ghi gì vào dữ liệu thật.
+- Bản 2 (28/12/2026): chủ hệ thống chốt B cả hai câu, nguyên văn: "Chốt B cả hai. Cảnh báo tồn kho, chỉ sửa app Đặt linh kiện; anh gửi mã TDH sau". Hết câu cần chốt; bản 1 giữ ở `-v1`. Chờ mã TDH để commit, chờ duyệt trên Mây để sửa code.
+- Bản 3 (28/12/2026): chủ hệ thống thêm (nguyên văn): "cho phép cả kho". Kho (6 tài khoản) đổi mã như Kế toán, bắt buộc lý do, Kế toán vẫn chốt cuối. Còn 1 câu: Kho đổi trên đơn thường không (đề xuất: không). Bản 2 giữ ở `-v2`.
+- Chốt bản 3 (28/12/2026), nguyên văn: "Chỉ đơn đổi trả. Chốt BRD theo bản 3; đơn thường vẫn do Kế toán đổi". Hết câu cần chốt. Chờ mã TDH để commit, mã MAY đã duyệt để sửa code.
+- Mã việc: TDH-073 · 3TNV-2601392 (hạn 05/01/2027). Chờ mã MAY đã duyệt mới sửa code.
