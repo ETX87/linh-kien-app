@@ -5,6 +5,7 @@ import { nowVN } from "./vnTime";
 import { TT_MA, logLk } from "./linhKienXetDuyet";
 import { bumpVersions } from "./dataVersions";
 import { lenhDongBoTen } from "./dongBoDonDanhMuc";
+import { khoaDonGiaTruocKhiDoiGia } from "./pxkRecalculate";
 
 // Dong bo (PULL, 1 chieu tu doi tac ve) danh muc linh_kien tu API gia88 - chay 1 lan/dem qua cron
 // (xem index.ts scheduled(), gate theo gio UTC=17 tuc 0h VN) hoac bam tay qua routes/gia88Sync.ts.
@@ -69,6 +70,7 @@ export async function runGia88Sync(env: Env, db: D1Database): Promise<Gia88SyncR
   let changedCount = 0;
   let insertedCount = 0;
   let tuDongDuyet = 0;
+  const maDoiGia: string[] = []; // ma co gia NY / KTV / du phong doi trong luot nay
   const maDoiTen: string[] = []; // ma co ten doi trong luot nay -> don chua chot doi ten theo (TDH-065)
 
   for (const item of items) {
@@ -89,6 +91,8 @@ export async function runGia88Sync(env: Env, db: D1Database): Promise<Gia88SyncR
       insertedCount++;
       continue;
     }
+
+    if (existing.gia_ban !== item.giaNY || existing.gia_tri_cong_no !== item.giaKTV || existing.gia_du_phong !== item.giaDuPhong) maDoiGia.push(ma);
 
     // LK tao trong app dang "Cho xet duyet" ma gia88 co DUNG ma nay (chot 2026-09-30) -> lay ten + moi gia theo gia88,
     // chuyen "Tu dong duyet" (ngay_cap_nhat moi -> day sang DVBH/Sua chua + cache o chon tao don nhan ten moi). Ten tren
@@ -159,6 +163,7 @@ export async function runGia88Sync(env: Env, db: D1Database): Promise<Gia88SyncR
   statements.push(...lenhDongBoTen(db, maDoiTen, null)); // cuoi batch: danh muc da mang ten moi
 
   if (statements.length > 0) {
+    await khoaDonGiaTruocKhiDoiGia(db, maDoiGia); // phieu da khoa tien: luu gia CU truoc khi danh muc doi
     await db.batch(statements);
     const { results } = await db.prepare("SELECT * FROM linh_kien ORDER BY ma_linh_kien").all();
     await computeAndStoreHash(db, "linh_kien", results);

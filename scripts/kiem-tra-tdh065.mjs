@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 const GOC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tdh065-"));
-await build({ stdin: { contents: `export { runGia88Sync } from "./backend/src/lib/gia88Sync"; export { signSession } from "./backend/src/lib/jwt"; export { nowVN } from "./backend/src/lib/vnTime"; export { lenhDongBoTen } from "./backend/src/lib/dongBoDonDanhMuc"; export { default as st } from "./backend/src/routes/settingsDatMua"; export { default as lk } from "./backend/src/routes/lkSettings";`, resolveDir: GOC, loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: path.join(tmp, "m.mjs"), logLevel: "error" });
+await build({ stdin: { contents: `export { runGia88Sync } from "./backend/src/lib/gia88Sync"; export { signSession } from "./backend/src/lib/jwt"; export { nowVN } from "./backend/src/lib/vnTime"; export { lenhDongBoTen } from "./backend/src/lib/dongBoDonDanhMuc"; export * from "./backend/src/lib/pxkRecalculate"; export { default as px } from "./backend/src/routes/phieuXuatKho"; export { default as st } from "./backend/src/routes/settingsDatMua"; export { default as lk } from "./backend/src/routes/lkSettings";`, resolveDir: GOC, loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: path.join(tmp, "m.mjs"), logLevel: "error" });
 const m = await import(pathToFileURL(path.join(tmp, "m.mjs")).href);
 const sq = new DatabaseSync(":memory:", { enableForeignKeyConstraints: false }); const loi = [];
 for (const f of fs.readdirSync(path.join(GOC, "migrations")).sort()) try { sq.exec(fs.readFileSync(path.join(GOC, "migrations", f), "utf8")); } catch (e) { loi.push(`${f}: ${e.message}`); }
@@ -49,9 +49,9 @@ const bo = (ma, cu) => {
 const DOI = ["cho-hang", "cho-tt", "tra", "cho-gom", "dang-tao", "cho-kt", "mo-lai"], GIU = ["da-chot", "dang-gui", "da-nhan", "tru-kho", "huy", "tu-choi", "tra-tu-choi", "sua-chua"];
 const dung = (ma, moi, cu) => { for (const n of DOI) assert.equal(ten(`${ma}-${n}`), moi, `${ma}-${n} phai doi`); for (const n of GIU) assert.equal(ten(`${ma}-${n}`), cu, `${ma}-${n} phai giu`); };
 
-const { Hono } = await import("hono"); const app = new Hono(); app.route("/api/settings", m.st); app.route("/api/lk-settings", m.lk);
+const { Hono } = await import("hono"); const app = new Hono(); app.route("/api/settings", m.st); app.route("/api/lk-settings", m.lk); app.route("/api/phieu-xuat-kho", m.px);
 const nen = []; const ctx = { waitUntil: (p) => nen.push(Promise.resolve(p).catch(() => {})), passThroughOnException() {} };
-const goi = async (e, d, body) => { const r = await app.request(d, { method: "POST", headers: { Cookie: `dvbh_session=${await m.signSession({ email: e }, "thu", 72 * 3600)}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }, env, ctx); const o = { ma: r.status, d: await r.json().catch(() => null) }; while (nen.length) await nen.shift(); return o; };
+const goi = async (e, d, body, method = "POST") => { const r = await app.request(d, { method, headers: { Cookie: `dvbh_session=${await m.signSession({ email: e }, "thu", 72 * 3600)}`, "Content-Type": "application/json" }, body: JSON.stringify(body) }, env, ctx); const o = { ma: r.status, d: await r.json().catch(() => null) }; while (nen.length) await nen.shift(); return o; };
 
 console.log("1. gia88 doi ten ma dang dung");
 lk("A1", "Ten cu"); bo("A1", "Ten cu"); lk("A2", "Khong doi"); don("A2-x", "A2", "Ten la");
@@ -88,4 +88,51 @@ ok("them / sua danh muc doi ten", () => { assert.ok([200, 201].includes(r.ma), J
 lk("C2", "Cu C2"); bo("C2", "Cu C2");
 r = await goi("ad@t", "/api/settings/linh-kien/bulk-import", { rows: [{ ma_linh_kien: "C2", ten_linh_kien: "Moi C2" }, { ma_linh_kien: "A2" }], isLast: true });
 ok("import hang loat doi ten; dong khong ghi ten khong dung toi don", () => { assert.equal(r.ma, 200, JSON.stringify(r)); dung("C2", "Moi C2", "Cu C2"); assert.equal(ten("A2-x"), "Ten la"); });
+
+console.log("4. Don gia luu luc khoa tien (phan 2)");
+const GIA = (o) => ({ giaNY: 300000, giaKTV: 200000, giaDuPhong: 150000, ...o });
+for (const e of ["k1@t", "k2@t", "k3@t", "k4@t", "k5@t"]) chen("users", { email: e, ten: e, la_ktv_dvbh: 1, trang_thai_duyet: "Da duyet" });
+chen("users", { email: "kt@t", ten: "Ke toan", la_ke_toan: 1, trang_thai_duyet: "Da duyet" });
+const lkG = (ma, o = {}) => lk(ma, ma, { gia_ban: 300000, gia_tri_cong_no: 200000, gia_du_phong: 150000, ...o });
+lkG("G1"); lkG("G2"); lkG("G3", { don_vi: "Đình tủ" });
+const phieu = async (id, email, dons, tt = "Dang tao phieu", ct = "Cho KTV chuyen") => {
+  dons.forEach(([ma, sl, o], i) => don(`${id}-${i}`, ma, ma, { nguoi_nhan_hang: email, so_luong_de_xuat: sl, loai_de_xuat: "MUA HÀNG", gia_de_xuat: 300000, ...o }));
+  chen("phieu_xuat_kho", { id, ma_xuat_kho: id, trang_thai_hien_tai: "Dang tao phieu", nguoi_tao: "kt@t", loai_don: "mua", nguoi_nhan_hang: email, ngay_tao: nay, da_thanh_toan: 0 });
+  dons.forEach((_, i) => chen("phieu_xuat_kho_dong", { phieu_xuat_kho_id: id, dat_don_hang_id: `${id}-${i}` }));
+  await m.taiTinhPxk(db, id); sq.prepare("UPDATE phieu_xuat_kho SET trang_thai_hien_tai = ?, trang_thai_chuyen_tien = ? WHERE id = ?").run(tt, ct, id);
+};
+const tienP = async (id) => (await m.tinhToanPxk(db, q("SELECT dat_don_hang_id v FROM phieu_xuat_kho_dong WHERE phieu_xuat_kho_id = ?", id).map((r) => r.v))).total;
+const khoaG = (id) => { const v = q("SELECT gia_khoa v FROM dat_don_hang WHERE id = ?", id)[0].v; return v ? JSON.parse(v) : null; };
+await phieu("K1", "k1@t", [["G1", 2], ["G3", 1]], "Cho ke toan", "TN da duyet"); // da khoa, CO luu gia
+await phieu("K2", "k2@t", [["G1", 2]], "Da chot xong don xuat", "TN da duyet"); // da khoa, CHUA luu (phieu cu)
+await phieu("K3", "k3@t", [["G1", 2]]); // chua khoa
+await phieu("K4", "k4@t", [["G1", 2]], "Dang tao phieu", "TN da duyet"); chen("khoan_chuyen_tien", { phieu_xuat_kho_id: "K4", trang_thai: "Da duyet" }); // Ke toan da duyet tien
+await m.khoaDonGiaPxk(db, "K1"); await m.khoaDonGiaPxk(db, "K3"); await m.khoaDonGiaPxk(db, "K4");
+const truoc = { K1: await tienP("K1"), K2: await tienP("K2"), K3: await tienP("K3"), K4: await tienP("K4") };
+ok("luu don gia khong lam doi tien: gia KTV 200k x 2 + dinh tu 85%", () => { assert.equal(truoc.K1, 400000 + 255000); assert.equal(truoc.K2, 400000); assert.deepEqual([khoaG("K1-0").don_gia, khoaG("K1-0").ma, khoaG("K1-1").don_gia, khoaG("K1-1").ma], [200000, "GIA_KTV", 255000, "DINH_TU"]); });
+ok("phieu chua khoa khong luu; phieu Ke toan da duyet tien (con Dang tao phieu) co luu", () => { assert.equal(khoaG("K3-0"), null); assert.equal(khoaG("K4-0").don_gia, 200000); assert.equal(khoaG("K2-0"), null); });
+gia88 = [item("G1", "G1", GIA({ giaNY: 330000, giaKTV: 220000 })), item("G2", "G2", GIA()), item("G3", "G3", GIA({ giaNY: 400000 }))];
+await m.runGia88Sync(env, db);
+const sau = { K1: await tienP("K1"), K2: await tienP("K2"), K3: await tienP("K3"), K4: await tienP("K4") };
+ok("gia88 tang gia: phieu da khoa / da chot giu nguyen (ke ca phieu cu chua luu), phieu chua khoa theo gia moi", () => { assert.equal(sau.K1, truoc.K1); assert.equal(sau.K2, truoc.K2); assert.equal(sau.K4, truoc.K4); assert.equal(sau.K3, 440000); assert.equal(khoaG("K2-0").don_gia, 200000); });
+sq.exec("UPDATE dat_don_hang SET gia_chot = 180000 WHERE id = 'K1-0'"); const coChot = await tienP("K1"); sq.exec("UPDATE dat_don_hang SET gia_chot = NULL WHERE id = 'K1-0'"); const boChot = await tienP("K1");
+ok("gia chot tay van thang; bo gia chot -> ve gia da luu", () => { assert.equal(coChot, 360000 + 255000); assert.equal(boChot, truoc.K1); });
+sq.exec("UPDATE dat_don_hang SET so_luong_de_xuat = 3 WHERE id = 'K1-0'"); const sl3 = await tienP("K1"); sq.exec("UPDATE dat_don_hang SET so_luong_de_xuat = 2 WHERE id = 'K1-0'");
+ok("sua SL dong da khoa: SL moi x gia da luu", () => assert.equal(sl3, 600000 + 255000));
+sq.exec("UPDATE dat_don_hang SET yeu_cau_hoa_don = 'Có' WHERE id = 'K1-1'");
+ok("doi yeu cau hoa don -> bo gia da luu cua dong do, dong khac giu", () => { assert.equal(khoaG("K1-1"), null); assert.equal(khoaG("K1-0").don_gia, 200000); });
+await m.khoaDonGiaPxk(db, "K1");
+ok("luu lai dong vua sua theo gia niem yet hien tai", () => assert.deepEqual([khoaG("K1-1").don_gia, khoaG("K1-1").ma], [400000, "KHONG_CK"]));
+sq.exec("UPDATE phieu_xuat_kho SET trang_thai_chuyen_tien = 'Cho KTV chuyen' WHERE id = 'K4'"); const mo = await tienP("K4");
+ok("Ke toan huy duyet -> bo gia da luu, tinh gia moi", () => { assert.equal(khoaG("K4-0"), null); assert.equal(mo, 440000); });
+sq.exec("DELETE FROM phieu_xuat_kho_dong WHERE dat_don_hang_id = 'K1-0'"); ok("don roi phieu -> bo gia da luu", () => assert.equal(khoaG("K1-0"), null));
+lkG("H1", { trang_thai_ma: "Cho xet duyet", co_tren_gia88: 0 }); lkG("H2", { gia_ban: 900000, gia_tri_cong_no: 700000 });
+await phieu("K5", "k5@t", [["H1", 2]], "Cho ke toan", "TN da duyet"); const t5 = await tienP("K5");
+r = await goi("mh@t", "/api/settings/linh-kien/H1/gia-tam", { gia_ban: 350000, gia_tri_cong_no: 250000 }); const t5b = await tienP("K5");
+ok("Mua hang nhap gia tam: phieu da khoa giu gia", () => { assert.equal(r.ma, 200, JSON.stringify(r.d)); assert.equal(t5, 400000); assert.equal(t5b, t5); });
+r = await goi("mh@t", "/api/settings/linh-kien/H1/gop", { ma_dich: "H2" }); const t5c = await tienP("K5");
+ok("gop sang ma khac gia: phieu da khoa giu gia, don mang ma moi", () => { assert.equal(r.ma, 200, JSON.stringify(r.d)); assert.equal(t5c, t5); assert.equal(q("SELECT ma_lk v FROM dat_don_hang WHERE id='K5-0'")[0].v, "H2"); });
+await phieu("K6", "k5@t", [["G2", 2]]); sq.exec("UPDATE phieu_xuat_kho SET trang_thai_chuyen_tien = 'KTV da chuyen', so_tien_can_chuyen = 400000, da_thanh_toan = 0, bang_chung_chuyen_tien_anh = '[\"a\"]' WHERE id = 'K6'");
+r = await goi("kt@t", "/api/phieu-xuat-kho/K6/chuyen-tien", { trang_thai: "TN da duyet", so_tien_thuc_nhan: 400000 }, "PATCH");
+ok("Ke toan bam duyet tien tren phieu -> luu don gia ngay", () => { assert.equal(r.ma, 200, JSON.stringify(r)); assert.equal(khoaG("K6-0")?.don_gia, 200000); });
 fs.rmSync(tmp, { recursive: true, force: true }); console.log(`\nDAT ${dem} kiem tra`); process.exit(0);

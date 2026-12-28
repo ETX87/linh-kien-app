@@ -364,3 +364,6 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 - **Đồng bộ tên linh kiện sang đơn (TDH-065, chưa lên bản thật)**: danh mục đổi tên (gia88 ban đêm, Mua hàng xác nhận / cập nhật / đổi / gộp mã, sửa danh mục, import) →
   cùng lượt đó tên trên **đơn chưa chốt** (chưa vào phiếu, hoặc phiếu Đang tạo phiếu / Chờ Kế toán) và ticket thiếu hàng bảo hành đang mở đổi theo. Đơn trong phiếu Đã chốt xong đơn xuất
   trở đi, đơn huỷ / từ chối, đơn từ app Sửa chữa giữ tên cũ (đổi / gộp mã thì mã vẫn chuyển ở mọi đơn). Ghi "Đổi tên (gia88)", "Đồng bộ tên đơn" ở Lịch sử mã.
+- **Đơn giá lưu lúc khoá tiền (TDH-065, chưa lên bản thật)**: phiếu khoá tiền (Kế toán đã duyệt tiền, hoặc đã qua bước Đang tạo phiếu) thì đơn giá sau chiết khấu của từng dòng Mua / TRỪ CÔNG NỢ
+  được lưu lại. Từ đó tiền dòng, tiền phiếu, file MISA (kể cả tải lại phiếu đã chốt) tính theo giá đã lưu, danh mục đổi giá không ảnh hưởng. Giá chốt tay vẫn thắng; sửa SL = SL mới × giá đã lưu.
+  Kế toán huỷ duyệt tiền, đơn rời phiếu, đổi mã / loại đề xuất / yêu cầu hoá đơn → bỏ giá đã lưu, tính lại. Phiếu chưa khoá luôn theo giá danh mục hiện tại.

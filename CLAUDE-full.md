@@ -2331,3 +2331,7 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - `linh_kien_log.hanh_dong` thêm `Doi ten gia88`, `Dong bo ten don` (`so_don` = số đơn đổi). Không đổi `updated_at` của đơn, `ngay_cap_nhat` của ticket.
 - Mã đã đổi / gộp: tên lấy theo mã chuẩn (`ma_chuan`), vì ticket THB không chuyển mã khi gộp.
 - Kiểm: `node scripts/kiem-tra-tdh065.mjs` (SQLite trong bộ nhớ dựng từ migrations, gia88 giả lập, chặn mạng).
+- **Phần 2 — đơn giá lúc khoá tiền**: migration `0149` cột `dat_don_hang.gia_khoa` (JSON `{don_gia, ma, gia_ny, luc}`, giá hệ thống CHƯA xét `gia_chot`) + 4 trigger xoá giá khi mở khoá phiếu, đơn vào / rời phiếu,
+  sửa thông tin quyết định giá. `lib/pxkRecalculate.ts`: `tinhToanPxk` dùng `gia_khoa` khi `khoa_ck = 1`; `pxkDaKhoaTienSql(a)` = điều kiện phiếu khoá; `khoaDonGiaPxk(db, id)` ghi dòng còn thiếu (gọi sau Kế toán duyệt tiền,
+  gửi kế toán, cuối `taiTinhPxk`); `khoaDonGiaTruocKhiDoiGia(db, mas)` = lưới an toàn, PHẢI gọi trước mọi đường đổi giá danh mục (`gia88Sync`, `/gia-tam`, `chuyenMaLk` khi gộp).
+  Đổi `ma_lk` của đơn bằng UPDATE trực tiếp phải kèm `gia_khoa = NULL`; `chuyenMaLk` thì giữ (món hàng không đổi).

@@ -1,5 +1,5 @@
 import { nowVN } from "./vnTime";
-import { taiTinhPxkMoCuaKtv } from "./pxkRecalculate";
+import { khoaDonGiaTruocKhiDoiGia, taiTinhPxkMoCuaKtv } from "./pxkRecalculate";
 import { lenhDongBoTen } from "./dongBoDonDanhMuc";
 
 // Luong "Linh kien moi cho xet duyet ma chuan" (2026-09-30, migration 0053). Nguoi co "Quan ly danh muc LK" tao LK
@@ -118,6 +118,7 @@ export async function chuyenMaLk(
 ): Promise<void> {
   const now = nowVN();
   const { maNguon: A, maDich: B } = a;
+  if (!a.taoMoi) await khoaDonGiaTruocKhiDoiGia(db, [A]); // gop: gia theo ma B - phieu da khoa giu gia ma A
   const stmts: D1PreparedStatement[] = [];
   if (a.taoMoi) {
     stmts.push(

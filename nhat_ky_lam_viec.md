@@ -1706,3 +1706,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Đổi so với trước: xác nhận / đổi / gộp mã trước đây sửa tên trên MỌI đơn, nay chỉ đơn chưa chốt (ý 3 BRD).
 - Kiểm thử: 13 phép thử đạt (15 trạng thái đơn, 6 đường đổi tên, chạy lại không đổi); typecheck 2 bên. Chạy thử điều kiện trên D1 thật (chỉ đọc, 20ms): 84 đơn, 14 ticket (thêm 1 ticket mang mã đã gộp).
 - Còn dở: phần 2 – 6. Đơn đang lệch sẵn chưa đổi, chờ chạy bù ở phần 6.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 2/6: lưu đơn giá lúc khoá tiền (chưa lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 2".
+- Who: Kế toán, KTV thấy tiền phiếu không tự đổi. When: từ lúc Kế toán duyệt tiền / phiếu gửi kế toán. Where: phiếu xuất, file MISA mẫu Bán hàng. What: tính theo đơn giá đã lưu.
+  Why: phiếu đã chốt mà đối tác đổi giá thì file MISA tải lại ra số khác tiền KTV đã chuyển. How: tự động; Kế toán huỷ duyệt thì tính lại giá mới.
+- Kiểm thử: 25 phép thử đạt (12 phép mới); typecheck; Worker khởi động được. Đối chiếu dữ liệu thật (đọc về máy, đã xoá): 4.049 phiếu đã khoá, lưu giá 4.854 dòng, 0 phiếu đổi tiền;
+  giả lập đổi giá toàn bộ danh mục: 0 phiếu đã khoá đổi tiền, 31 / 34 phiếu chưa khoá đổi theo giá mới.
+- Còn dở: phần 3 – 6. Phần 6 chạy bù lưu giá cho phiếu cũ; 66 phiếu cũ có tiền tính lại khác tiền đã lưu trên phiếu, xem lại trước khi chạy bù.

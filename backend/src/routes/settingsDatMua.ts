@@ -16,6 +16,7 @@ import { timLoaiChietKhauTheoTen, gonTenLoaiChietKhau } from "../lib/loaiChietKh
 import { TT_MA, docLk, logLk, demDonDungLk, chuyenMaLk, tinhLaiTienTheoLk } from "../lib/linhKienXetDuyet";
 import { bumpVersions } from "../lib/dataVersions";
 import { lenhDongBoTen } from "../lib/dongBoDonDanhMuc";
+import { khoaDonGiaTruocKhiDoiGia } from "../lib/pxkRecalculate";
 import { dsAnhLk, cotAnhLk, SO_ANH_LK_TOI_DA } from "../lib/anhLinhKien";
 import { createMiddleware } from "hono/factory";
 import { docLienQuanLk } from "../lib/linhKienLienQuan";
@@ -510,6 +511,7 @@ settingsDatMua.post("/linh-kien/:ma/gia-tam", muaHangRoles, async (c) => {
   const giaKtv = so(body.gia_tri_cong_no);
   if (Number.isNaN(giaBan) || Number.isNaN(giaKtv)) return c.json({ error: "GIA_KHONG_HOP_LE" }, 400);
   const fmt = (v: number | null) => (v == null ? "trống" : v.toLocaleString("vi-VN"));
+  await khoaDonGiaTruocKhiDoiGia(c.env.DB, [ma]); // phieu da khoa tien giu gia cu (TDH-065)
   await c.env.DB.batch([
     c.env.DB.prepare("UPDATE linh_kien SET gia_ban = ?, gia_tri_cong_no = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
       .bind(giaBan, giaKtv, user.email, user.email, nowVN(), ma),

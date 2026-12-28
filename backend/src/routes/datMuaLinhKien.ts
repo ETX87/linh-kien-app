@@ -5149,13 +5149,14 @@ datMuaLinhKien.patch("/don-hang/:id", async (c) => {
         `UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, loai_don = ?, loai_de_xuat = ?,
            so_luong_de_xuat = ?, ghi_chu = ?, yeu_cau_hoa_don = ?, tt_khach_hang = ?, tt_mail_duyet = ?,
            chinh_sach = ?, ma_yeu_cau_su_co = ?, ma_lada = ?, uu_tien = ?,
-           so_luong_thuc_xuat = ?, gia_chot = ?, ma_xuat_kho = ?, ma_misa = ?, kh_chuyen_khoan = ?, updated_at = ?
+           so_luong_thuc_xuat = ?, gia_chot = ?, ma_xuat_kho = ?, ma_misa = ?, kh_chuyen_khoan = ?, updated_at = ?,
+           gia_khoa = CASE WHEN ma_lk IS ? THEN gia_khoa END
          WHERE id = ?`,
       ).bind(
         next.ma_lk, next.ten_lk_snapshot, next.gia_de_xuat, next.loai_don, next.loai_de_xuat,
         next.so_luong_de_xuat, next.ghi_chu, next.yeu_cau_hoa_don, next.tt_khach_hang, next.tt_mail_duyet,
         next.chinh_sach, next.ma_yeu_cau_su_co, next.ma_lada, next.uu_tien,
-        next.so_luong_thuc_xuat, next.gia_chot, next.ma_xuat_kho, next.ma_misa, nextKh, nowSua, id,
+        next.so_luong_thuc_xuat, next.gia_chot, next.ma_xuat_kho, next.ma_misa, nextKh, nowSua, next.ma_lk, id,
       ),
     ];
     if (chanGia || next.gia_chot !== existing.gia_chot) statementsSua.push(lenhHetNgoaiLe(c.env.DB, id, nowSua));
@@ -6503,7 +6504,7 @@ export async function applyThieuLkLog(
         const lenh = [
           c.env.DB.prepare("INSERT INTO quy_cas_guard (x) SELECT 1 WHERE (SELECT ma_lk || '|' || trang_thai_hien_tai FROM dat_don_hang WHERE id = ?) IS NOT ?")
             .bind(tlk.dat_don_hang_id, `${donGoc.ma_lk}|Cho hang`),
-          c.env.DB.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, gia_chot = NULL, updated_at = ? WHERE id = ?")
+          c.env.DB.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, gia_chot = NULL, gia_khoa = NULL, updated_at = ? WHERE id = ?")
             .bind(maMoi, lk.ten_linh_kien, lk.gia_ban, now, tlk.dat_don_hang_id),
           // CAS ticket: chi ghi khi trang thai ticket van la trang thai vua doc (khong ai xu ly chen giua).
           c.env.DB.prepare(
@@ -6535,7 +6536,7 @@ export async function applyThieuLkLog(
         // CAS: don da doi ma / roi "Cho hang" giua luc doc va luc ghi -> CHECK x=0 vi pham -> rollback ca batch.
         c.env.DB.prepare("INSERT INTO quy_cas_guard (x) SELECT 1 WHERE (SELECT ma_lk || '|' || trang_thai_hien_tai FROM dat_don_hang WHERE id = ?) IS NOT ?")
           .bind(tlk.dat_don_hang_id, `${donGoc.ma_lk}|Cho hang`),
-        c.env.DB.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, gia_chot = NULL, updated_at = ? WHERE id = ?")
+        c.env.DB.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = ?, gia_de_xuat = ?, gia_chot = NULL, gia_khoa = NULL, updated_at = ? WHERE id = ?")
           .bind(maMoi, lk.ten_linh_kien, lk.gia_ban, now, tlk.dat_don_hang_id),
       );
       donGoc.ten_lk_snapshot = lk.ten_linh_kien;

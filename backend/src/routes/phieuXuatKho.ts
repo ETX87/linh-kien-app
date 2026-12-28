@@ -20,7 +20,7 @@ import { notifyWorkflowTask, emailsForRoleOrQC, pastActorsFor, emailGsListForPxk
 import { pushPxkToKhovan, buildWorkUrl } from "../lib/khovanPushClient";
 import { pushHoaDonPxkSangDvbh } from "../lib/hoaDonDvbh";
 import { timLoaiChietKhauTheoTen, gonTenLoaiChietKhau, choPhepDoiLoaiChietKhau } from "../lib/loaiChietKhau";
-import { taiTinhPxk, taiTinhPxkMoCuaKtv, tinhToanPxk, laTruCongNo, laTraHangSuaChua, type PxkCalculation } from "../lib/pxkRecalculate";
+import { khoaDonGiaPxk, taiTinhPxk, taiTinhPxkMoCuaKtv, tinhToanPxk, laTruCongNo, laTraHangSuaChua, type PxkCalculation } from "../lib/pxkRecalculate";
 import { TIEN_DON_DOI_TAC_SQL } from "../lib/congNoDoiTac";
 import { khoaQuy } from "../lib/quyKhoa";
 import { nhomLoaiDeXuat, nhomPhieu, nhomPhieuSql, phieuCungNhomSql, nhomHoaDonSql } from "../lib/nhomLoaiDeXuat";
@@ -1549,6 +1549,7 @@ phieuXuatKho.patch("/:id/chuyen-tien", async (c) => {
       return c.json({ error: "STATE_CHANGED" }, 409); // vua co nguoi duyet/tu choi/doi tien phieu nay
     }
     if (!ketQua) return c.json({ error: "NOT_FOUND" }, 404);
+    await khoaDonGiaPxk(c.env.DB, id); // Ke toan duyet du tien = khoa tien -> luu don gia tung dong (TDH-065)
     // Tu dong duyet 100% (chot 2026-10-14): phieu da du tien -> don "Cho thanh toan" (thieu hang) trong phieu kiem tra ton lai: du ->
     // tu duyet, van thieu -> roi phieu mang theo tien sang "Cho hang" (mo ticket cho Kho).
     if (ketQua.conThieu === 0) await xuLyDonChoThanhToan(c.env, c.env.DB, id, user.email, (p) => c.executionCtx.waitUntil(p));
@@ -1639,6 +1640,7 @@ phieuXuatKho.patch("/:id/chuyen-tien", async (c) => {
     // cần chuyển 0đ, Ke toan khong bam duyet duoc vi nut duyet chi nhan "KTV da chuyen") -> dong luon "Ke toan da duyet": tien tu quy
     // (Ke toan da xac nhan tu truoc), khong con gi de KTV chuyen.
     await canBangPxk(c.env.DB, id, user.email, { khiTraDu: laKeToanDay ? "ke-toan" : "giu" });
+    await khoaDonGiaPxk(c.env.DB, id);
     // Bao KTV nhan hang (nguoi chuyen tien) + TN "viec moi": chuyen lai/bo sung bang chung.
     c.executionCtx.waitUntil(
       (async () => {
@@ -2458,6 +2460,7 @@ phieuXuatKho.post("/:id/log", async (c) => {
     .bind(target, id, pxk.version)
     .run();
   if (!casResult.meta.changes) return c.json({ error: "STATE_CHANGED" }, 409);
+  if (hienTai === "Dang tao phieu" && target !== "Ke toan huy") await khoaDonGiaPxk(c.env.DB, id); // phieu bat dau khoa tien -> luu don gia (TDH-065)
   // Ke toan CHOT phieu (roi "Dang tao phieu"/"Cho ke toan" sang buoc da chot) -> day cac dong co yeu cau xuat hoa don sang DVBH
   // (danh sach "Đơn xuất hóa đơn", lib/hoaDonDvbh.ts). Best-effort, khong chan thao tac.
   if ((hienTai === "Dang tao phieu" || hienTai === "Cho ke toan") && !["Dang tao phieu", "Cho ke toan", "Ke toan huy"].includes(target)) {
