@@ -1687,6 +1687,77 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   đều là mã có sẵn, đối tác đổi tên trên bảng giá. Ngày 25/12 là 240 đơn; 158 đơn lệch tên đã được Kế toán chốt sau lúc đếm.
 - Chưa sửa code, chờ duyệt + mã MAY.
 
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Đồng bộ tên và giá linh kiện: chia phần triển khai (đang làm)
+
+- Yêu cầu (nguyên văn): "Làm TDH-065"; chủ hệ thống báo 28/12: "tất cả các dự án này đã được duyệt". Làm theo BRD bản 5 `thiet-ke/dong-bo-ten-lk.html`, nhánh `tdh-065`, lên bản thật ở phần 6.
+- Các phần, mỗi phần 1 commit:
+  1. Tên: danh mục đổi tên thì đơn chưa chốt + ticket THB đang mở đổi theo; đơn đã chốt / đã xuất giữ nguyên; ghi Lịch sử mã.
+  2. Lưu đơn giá lúc Kế toán duyệt tiền; phiếu đã khoá / đã chốt và file MISA tính theo giá đã lưu.
+  3. Giá đổi: phiếu chưa khoá tính lại ngay; KTV đã chuyển mà thiếu thì về Chờ KTV chuyển + báo KTV; ghi "Đổi giá" vào Lịch sử mã.
+  4. Cảnh báo Kế toán "Giá LK đã đổi" ở phiếu đã khoá, nút Đã xem.
+  5. Màn "Đơn lệch danh mục" + đồng bộ tay.
+  6. Thử toàn bộ, lên bản thật, chạy bù.
+- Số thật 28/12 (chỉ đọc): 84 đơn lệch tên trong phạm vi (70 chưa vào phiếu, 14 phiếu Đang tạo phiếu) + 13 ticket THB.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 1/6: đồng bộ tên (chưa lên bản thật)
+
+- Who: hệ thống tự làm; Kho, Kế toán, KTV thấy tên mới. When: ngay lúc danh mục đổi tên. Where: tên trên đơn, phiếu; Bảng giá › chi tiết mã › Xét duyệt mã (lịch sử).
+  What: đơn chưa chốt + ticket THB đang mở lấy tên mới; đơn đã chốt / đã xuất giữ tên cũ. Why: cùng một món mang 2 tên. How: không ai phải bấm.
+- Đổi so với trước: xác nhận / đổi / gộp mã trước đây sửa tên trên MỌI đơn, nay chỉ đơn chưa chốt (ý 3 BRD).
+- Kiểm thử: 13 phép thử đạt (15 trạng thái đơn, 6 đường đổi tên, chạy lại không đổi); typecheck 2 bên. Chạy thử điều kiện trên D1 thật (chỉ đọc, 20ms): 84 đơn, 14 ticket (thêm 1 ticket mang mã đã gộp).
+- Còn dở: phần 2 – 6. Đơn đang lệch sẵn chưa đổi, chờ chạy bù ở phần 6.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 2/6: lưu đơn giá lúc khoá tiền (chưa lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 2".
+- Who: Kế toán, KTV thấy tiền phiếu không tự đổi. When: từ lúc Kế toán duyệt tiền / phiếu gửi kế toán. Where: phiếu xuất, file MISA mẫu Bán hàng. What: tính theo đơn giá đã lưu.
+  Why: phiếu đã chốt mà đối tác đổi giá thì file MISA tải lại ra số khác tiền KTV đã chuyển. How: tự động; Kế toán huỷ duyệt thì tính lại giá mới.
+- Kiểm thử: 25 phép thử đạt (12 phép mới); typecheck; Worker khởi động được. Đối chiếu dữ liệu thật (đọc về máy, đã xoá): 4.049 phiếu đã khoá, lưu giá 4.854 dòng, 0 phiếu đổi tiền;
+  giả lập đổi giá toàn bộ danh mục: 0 phiếu đã khoá đổi tiền, 31 / 34 phiếu chưa khoá đổi theo giá mới.
+- Còn dở: phần 3 – 6. Phần 6 chạy bù lưu giá cho phiếu cũ; 66 phiếu cũ có tiền tính lại khác tiền đã lưu trên phiếu, xem lại trước khi chạy bù.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 3/6: giá đổi thì phiếu chưa khoá tính lại, KTV chuyển bổ sung (chưa lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 3".
+- Who: KTV, Kế toán, Mua hàng. When: ngay khi giá danh mục đổi (gia88 ban đêm, giá tạm, đổi / gộp mã). Where: phiếu xuất và chi tiết đơn › Chuyển tiền; chuông; Bảng giá › chi tiết mã › lịch sử.
+  What: phiếu chưa khoá tính lại tiền; KTV đã chuyển mà thiếu thì về "Chờ KTV chuyển bổ sung" kèm số thiếu; giá giảm thì phần thừa vào quỹ. Why: tránh phiếu mang giá cũ, KTV chuyển sai số.
+  How: KTV mở phiếu, xem ô vàng, chuyển đúng số thiếu, thêm ảnh, bấm "Đã chuyển".
+- Lỗi thấy khi xem màn hình và đã sửa: "Còn phải chuyển" hiện cả tổng phiếu dù KTV chỉ thiếu phần chênh; "Số tiền thực nhận" điền sẵn số mới khi giá giảm, Kế toán bấm luôn thì phần thừa không vào quỹ KTV.
+- Kiểm thử: 41 phép thử đạt (16 phép mới); typecheck 2 bên, build; xem chi tiết phiếu trên app chạy với dữ liệu giả (Kế toán màn máy tính, KTV khung rộng 500px).
+  Chưa xem bằng mắt: khung 375px, danh sách phiếu, dòng mới ở lịch sử mã. Để phần 6.
+- Còn dở: phần 4 – 6.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 4/6: cảnh báo Kế toán "Giá LK đã đổi" (chưa lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 4".
+- Who: Kế toán, Admin. When: giá danh mục đổi khi phiếu đã duyệt tiền mà chưa chốt xong. Where: Phiếu xuất › ⚠ Giá LK đã đổi, Trang chủ › Cần làm, nhãn trên phiếu, đầu chi tiết phiếu.
+  What: popup giá đã duyệt → giá mới từng đơn, nút "Đã xem"; tiền phiếu và file MISA không đổi. Why: Kế toán biết giá đã khác khi chốt. How: bấm nhãn, xem, bấm "Đã xem".
+- Khác BRD: "Theo giá mới" ghi cạnh số tiền ở cột "Tiền cần chuyển", không thêm cột riêng; "Đã xem" xem lại ở đầu chi tiết phiếu, không phải trong Lịch sử phiếu; đơn không đổi tiền thì không cảnh báo.
+- Kiểm thử: 55 phép thử đạt (14 phép mới); typecheck 2 bên, build; xem màn máy tính + khung 375px với dữ liệu giả, bấm "Đã xem" chạy đủ. Đã xem bù phần 3: danh sách phiếu, khung 375px, lịch sử mã.
+- Còn dở: phần 5 – 6.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 5/6: màn Đơn lệch danh mục + đồng bộ tay (chưa lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 5".
+- Who: Mua hàng, Admin bấm; Kế toán, Kho, người quản lý danh mục xem. When: kiểm tra định kỳ, có người báo lệch, chạy bù lần đầu. Where: Bảng giá › Đơn lệch danh mục.
+  What: danh sách mã còn đơn mang tên / giá cũ, xem trước rồi đồng bộ, tải Excel. Why: sửa đơn lệch từ trước và khi có sự cố. How: tick mã, bấm "Đồng bộ N đơn", xem popup, bấm "Đồng bộ".
+- Khác BRD: bỏ ô lọc "Đổi từ ngày", thay bằng cột "Danh mục cập nhật" lọc / sắp xếp được; thêm cột Ticket THB; phiếu đổi tiền thật chỉ tính ở popup, cột ngoài là số phiếu sẽ tính lại.
+- Kiểm thử: 63 phép thử đạt (8 phép mới); typecheck 2 bên, build; xem màn máy tính, khung 375px, giao diện mới, vai Kế toán, bấm đồng bộ xong danh sách rỗng (dữ liệu giả).
+- Số thật 28/12 (chỉ đọc, 0,25 giây): 33 mã, 86 đơn cần đồng bộ (84 lệch tên, 3 lệch giá, 1 đơn lệch cả hai), 0 phiếu phải tính lại.
+- Còn dở: phần 6 (thử toàn bộ, lên bản thật, chạy bù).
+
+## 28/12/2026 — v1.647: TDH-065 · 3TNV-2601378 — Phần 6/6: lên bản thật + chạy bù
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 6" (gộp vào main, deploy bản thật và chạy bù dữ liệu).
+- Tra 66 phiếu cũ tính lại khác tiền đã lưu: 41 phiếu lệch giả do bản tải thử thiếu hạn mức dự phòng, khách lẻ, nhật ký chốt. Còn 25 phiếu lệch thật (21/09 – 05/12), đều đã kết thúc;
+  phần lớn do luật chiết khấu đổi hoặc giá sửa tay sau khi phiếu chốt. Chạy bù bỏ qua 25 phiếu này, không sửa tiền.
+- Trước khi lên bản thật: 63 phép thử đạt, typecheck 2 bên, 3 migration chạy được trên D1 cục bộ, wrangler dry-run.
+- Lên bản thật 28/12/2026 10:18: v1.647 (commit 94e8f9d, Worker 4f2479ce, migration 0149 – 0151 đã áp dụng). Không thấy lỗi trong 40 giây theo dõi sau deploy (109 lượt gọi).
+- Chạy bù đơn giá: lưu 4.820 dòng của 2.126 phiếu đã khoá, 0 phiếu đổi tiền; bỏ qua 25 phiếu cũ nêu trên. Thử giả lập giá danh mục tăng 50% trên bản sao: không thêm phiếu nào lệch.
+- Chạy bù đồng bộ (ghi tên "Hệ thống" ở Lịch sử mã): 84 đơn đổi tên (69 chưa vào phiếu, 15 trong phiếu Đang tạo phiếu), 3 đơn đổi giá, 13 ticket thiếu hàng bảo hành. 0 phiếu đổi tiền, 0 KTV phải chuyển thêm,
+  0 cảnh báo Kế toán. Sau chạy bù màn Đơn lệch danh mục còn 0 mã.
+- Tồn: 25 phiếu cũ chưa lưu đơn giá, tải lại file MISA vẫn ra số tính theo luật hiện tại, khác tiền đã thu (như trước nay).
+
 ## 28/12/2026 — TDH-073 · 3TNV-2601392 — BRD bản 3: Kế toán, Kho đổi mã linh kiện trên đơn từ app đổi trả (chưa sửa code)
 
 - Yêu cầu (nguyên văn): "sao đơn linh kiện này kế toán không sửa được mã linh kiện (do bị sai hoặc đổi hàng): PCN-005121" → "Viết đề xuất cho Kế toán đổi mã và báo về app đổi trả, chưa sửa code".

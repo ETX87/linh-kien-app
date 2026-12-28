@@ -18,6 +18,16 @@ export interface PxkCalculation {
   // Co so chiet khau (v1.434) CHI cua dong tinh "song" (con tinh lai duoc) - ghi vao dat_don_hang.ck_co_so (taiTinhPxk /
   // ganLoaiChietKhauDonChuaPxk). Dong da khoa tien dung moc da luu, khong co trong map nay.
   coSoTheoDong: Map<string, CoSoChietKhau>;
+  // Don gia HE THONG tung dong Mua / TRỪ CÔNG NỢ (sau chiet khau, chua xet gia chot tay) - nguon luu gia_khoa (khoaDonGiaPxk).
+  giaTheoDong: Map<string, GiaKhoa>;
+}
+
+/** dat_don_hang.gia_khoa (migration 0149, TDH-065): don gia da luu luc phieu khoa tien. Phieu da khoa tinh theo gia nay, khong theo danh muc nua. */
+export interface GiaKhoa {
+  don_gia: number;
+  ma: MaChietKhau;
+  gia_ny: number;
+  luc?: string;
 }
 
 // Giai thich vi sao 1 dong duoc muc gia (v1.434, "cần giải thích rõ lý do tại sao linh kiện này lại được giảm theo chiết khấu đó").
@@ -52,6 +62,7 @@ interface CalculationRow {
   kh_chuyen_khoan: number | null;
   doi_tac_ma: string | null;
   ck_co_so: string | null;
+  gia_khoa: string | null; // JSON GiaKhoa - chi dung khi khoa_ck = 1
   khoa_ck: number | null; // 1 = dong nam trong phieu da khoa tien (Ke toan da duyet tien / phieu qua buoc tao phieu)
 }
 
@@ -194,13 +205,14 @@ export async function tinhToanPxk(db: D1Database, datDonHangIds: string[], ghiDe
   const maTheoDong = new Map<string, MaChietKhau | null>();
   const tienUocTinhTheoDong = new Map<string, number>();
   const coSoTheoDong = new Map<string, CoSoChietKhau>();
-  if (datDonHangIds.length === 0) return { total: 0, maTheoDong, tienUocTinhTheoDong, coSoTheoDong };
+  const giaTheoDong = new Map<string, GiaKhoa>();
+  if (datDonHangIds.length === 0) return { total: 0, maTheoDong, tienUocTinhTheoDong, coSoTheoDong, giaTheoDong };
 
   const placeholders = "SELECT value FROM json_each(?)";
   const { results } = await db.prepare(
     `SELECT ddh.id, ddh.ngay_tao, ddh.so_luong_de_xuat, ddh.so_luong_thuc_xuat, ddh.loai_de_xuat, ddh.loai_don,
             ddh.nguoi_nhan_hang, ddh.so_tien_cong_no, ddh.gia_de_xuat, ddh.gia_chot,
-            lk.gia_ban, lk.gia_tri_cong_no, lk.gia_du_phong, lk.don_vi, lk.nhom_lk, ddh.yeu_cau_hoa_don, COALESCE(ddh.kh_chuyen_khoan, 0) AS kh_chuyen_khoan, ddh.doi_tac_ma, ddh.ck_co_so,
+            lk.gia_ban, lk.gia_tri_cong_no, lk.gia_du_phong, lk.don_vi, lk.nhom_lk, ddh.yeu_cau_hoa_don, COALESCE(ddh.kh_chuyen_khoan, 0) AS kh_chuyen_khoan, ddh.doi_tac_ma, ddh.ck_co_so, ddh.gia_khoa,
             (SELECT CASE WHEN p.trang_thai_hien_tai = 'Dang tao phieu' AND NOT ${KE_TOAN_DA_CHOT_TIEN_SQL("p")} THEN 0 ELSE 1 END
              FROM phieu_xuat_kho_dong pd JOIN phieu_xuat_kho p ON p.id = pd.phieu_xuat_kho_id
              WHERE pd.dat_don_hang_id = ddh.id AND p.trang_thai_hien_tai <> 'Ke toan huy'
@@ -252,6 +264,14 @@ export async function tinhToanPxk(db: D1Database, datDonHangIds: string[], ghiDe
       total += setTien(row, (row.gia_chot ?? row.gia_de_xuat ?? row.gia_ban ?? 0) * soLuongTinhTien(row));
       continue;
     }
+    // Phieu da khoa tien + da luu don gia -> dung dung gia da luu (gia chot tay van thang), khong doc danh muc.
+    const daLuu = row.khoa_ck ? docGiaKhoa(row.gia_khoa) : null;
+    if (daLuu) {
+      total += setTien(row, (row.gia_chot ?? daLuu.don_gia) * soLuongTinhTien(row));
+      maTheoDong.set(row.id, maTheoLoaiDon(row, daLuu.ma));
+      giaTheoDong.set(row.id, daLuu);
+      continue;
+    }
     const email = row.nguoi_nhan_hang ?? "";
     if (!nhomTheoKtv.has(email)) nhomTheoKtv.set(email, []);
     nhomTheoKtv.get(email)!.push(row);
@@ -269,6 +289,7 @@ export async function tinhToanPxk(db: D1Database, datDonHangIds: string[], ghiDe
       for (const row of rows) {
         total += setTien(row, (row.gia_chot ?? giaBan(row)) * soLuongTinhTien(row));
         maTheoDong.set(row.id, maTheoLoaiDon(row, "KHONG_CK"));
+        giaTheoDong.set(row.id, { don_gia: giaBan(row), ma: "KHONG_CK", gia_ny: giaBan(row) });
         if (!row.khoa_ck) coSoTheoDong.set(row.id, { ma: maTheoLoaiDon(row, "KHONG_CK"), ly_do: "kh_le" });
       }
       continue;
@@ -351,11 +372,75 @@ export async function tinhToanPxk(db: D1Database, datDonHangIds: string[], ghiDe
       // Gia chot LUON thang (chot 2026-09-28); nhan loai chiet khau van theo cong thuc.
       total += setTien(row, (row.gia_chot ?? donGia) * soLuongTinhTien(row));
       maTheoDong.set(row.id, maTheoLoaiDon(row, ma));
+      giaTheoDong.set(row.id, { don_gia: donGia, ma, gia_ny: giaBan(row) });
       if (!row.khoa_ck) coSoTheoDong.set(row.id, row.gia_chot != null ? { ...coSo, ly_do: "gia_chot" } : coSo);
     }
   }
 
-  return { total, maTheoDong, tienUocTinhTheoDong, coSoTheoDong };
+  return { total, maTheoDong, tienUocTinhTheoDong, coSoTheoDong, giaTheoDong };
+}
+
+function docGiaKhoa(json: string | null | undefined): GiaKhoa | null {
+  if (!json) return null;
+  try {
+    const v = JSON.parse(json) as GiaKhoa;
+    return v && typeof v.don_gia === "number" && Number.isFinite(v.don_gia) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Phieu dang KHOA TIEN (cung dieu kien khoa_ck o tinhToanPxk): Ke toan da duyet tien, hoac phieu da qua buoc "Dang tao phieu". a = alias phieu_xuat_kho. */
+export function pxkDaKhoaTienSql(a: string): string {
+  return `(COALESCE(${a}.trang_thai_hien_tai, 'Dang tao phieu') <> 'Ke toan huy' AND (COALESCE(${a}.trang_thai_hien_tai, 'Dang tao phieu') <> 'Dang tao phieu' OR ${KE_TOAN_DA_CHOT_TIEN_SQL(a)}))`;
+}
+
+/**
+ * Luu don gia (gia_khoa) cho cac dong CHUA luu cua 1 phieu, chi khi phieu dang khoa tien. Goi ngay sau khi Ke toan duyet tien / gui ke toan va
+ * cuoi taiTinhPxk (dong moi them, dong vua sua). Goi lap an toan: dong da luu khong doi.
+ */
+export async function khoaDonGiaPxk(db: D1Database, pxkId: string): Promise<void> {
+  const { results } = await db
+    .prepare(
+      `SELECT pd.dat_don_hang_id AS id, d.gia_khoa FROM phieu_xuat_kho p JOIN phieu_xuat_kho_dong pd ON pd.phieu_xuat_kho_id = p.id
+       JOIN dat_don_hang d ON d.id = pd.dat_don_hang_id WHERE p.id = ? AND ${pxkDaKhoaTienSql("p")}`,
+    )
+    .bind(pxkId)
+    .all<{ id: string; gia_khoa: string | null }>();
+  const thieu = results.filter((r) => !docGiaKhoa(r.gia_khoa)).map((r) => r.id);
+  if (!thieu.length) return;
+  // Tinh ca phieu (gia du phong xet tat-ca-hoac-khong theo phieu), chi ghi dong thieu.
+  const { giaTheoDong } = await tinhToanPxk(db, results.map((r) => r.id));
+  const luc = nowVN();
+  const lenh = thieu.flatMap((id) => {
+    const g = giaTheoDong.get(id);
+    return g ? [db.prepare("UPDATE dat_don_hang SET gia_khoa = ? WHERE id = ? AND gia_khoa IS NULL").bind(JSON.stringify({ ...g, luc }), id)] : [];
+  });
+  if (lenh.length) await db.batch(lenh);
+}
+
+/**
+ * Luoi an toan: TRUOC KHI gia danh muc cua `mas` doi, luu don gia cho moi phieu da khoa con dong chua luu co cac ma nay (phieu khoa truoc khi co
+ * cot gia_khoa, hoac duong chuyen trang thai khong goi khoaDonGiaPxk). mas = null: moi ma (chay bu). Toi da `toiDa` phieu 1 lan (D1 gioi han truy
+ * van / request), moi nhat truoc. Tra so phieu da luu.
+ */
+export async function khoaDonGiaTruocKhiDoiGia(db: D1Database, mas: string[] | null, toiDa = 80): Promise<number> {
+  if (mas && !mas.length) return 0;
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT p.id, p.ngay_tao FROM dat_don_hang d
+       JOIN phieu_xuat_kho_dong pd ON pd.dat_don_hang_id = d.id JOIN phieu_xuat_kho p ON p.id = pd.phieu_xuat_kho_id
+       WHERE d.gia_khoa IS NULL AND d.nguon_ngoai IS NULL AND d.doi_tac_ma IS NULL ${mas ? "AND d.ma_lk IN (SELECT value FROM json_each(?))" : ""}
+         AND (d.loai_don = 'mua' OR (d.loai_don = 'cong_no' AND instr(COALESCE(d.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') > 0
+              AND instr(COALESCE(d.loai_de_xuat, ''), 'TRỪ CÔNG NỢ - SỬA CHỮA') = 0))
+         AND ${pxkDaKhoaTienSql("p")}
+       ORDER BY p.ngay_tao DESC, p.id LIMIT ?`,
+    )
+    .bind(...(mas ? [JSON.stringify(mas)] : []), toiDa)
+    .all<{ id: string }>();
+  for (const { id } of results) await khoaDonGiaPxk(db, id);
+  if (mas && results.length === toiDa) console.warn(`khoaDonGiaTruocKhiDoiGia: cham muc ${toiDa} phieu, co the con phieu cu chua luu don gia`);
+  return results.length;
 }
 
 function docCoSo(json: string | null): CoSoChietKhau | null {
@@ -480,7 +565,7 @@ export async function taiTinhPxkMoCuaKtv(db: D1Database, nguoiNhanHang: string |
 // Don CHUA vao PXK nao cung duoc gan loai chiet khau theo tong ngay ngay tu luc tao (chot 2026-09-28) - tu
 // doi moi khi tong ngay doi (goi trong taiTinhPxkMoCuaKtv). Chi nhom Mua + TRỪ CÔNG NỢ con hieu luc; loai
 // chinh thuc van duoc tinh lai khi don vao PXK (taiTinhPxk).
-async function ganLoaiChietKhauDonChuaPxk(db: D1Database, nguoiNhanHang: string): Promise<void> {
+export async function ganLoaiChietKhauDonChuaPxk(db: D1Database, nguoiNhanHang: string): Promise<void> {
   const { results } = await db
     .prepare(
       `SELECT ddh.id FROM dat_don_hang ddh
@@ -564,6 +649,9 @@ export async function taiTinhPxk(
   capNhatTongTien = true,
   nguoiXuLy?: string,
   nguoiCanBangQuy: string | undefined = nguoiXuLy, // ghi log "Trừ quỹ dư"/"Hoàn tiền về quỹ" (tao phieu moi: co, du khong log sua tong)
+  // Tinh lai vi gia danh muc doi (lib/doiGia.ts): lyDo ghi vao log; daChuyen = so KTV da bao chuyen - tong moi khong vuot so nay thi GIU "KTV đã chuyển"
+  // (Ke toan duyet theo so thuc nhan, phan thua vao quy), vuot thi ve "Cho KTV chuyen" bo sung.
+  doiGia?: { lyDo: string; daChuyen: number | null },
 ): Promise<PxkCalculation> {
   const pxk = await db.prepare(
     "SELECT loai_don, so_tien_can_chuyen, trang_thai_chuyen_tien, trang_thai_hien_tai, da_thanh_toan, doi_tac_ma FROM phieu_xuat_kho WHERE id = ?",
@@ -571,7 +659,7 @@ export async function taiTinhPxk(
     loai_don: string | null; so_tien_can_chuyen: number | null; trang_thai_chuyen_tien: string | null; trang_thai_hien_tai: string | null;
     da_thanh_toan: number | null; doi_tac_ma: string | null;
   }>();
-  if (!pxk) return { total: 0, maTheoDong: new Map(), tienUocTinhTheoDong: new Map(), coSoTheoDong: new Map() };
+  if (!pxk) return { total: 0, maTheoDong: new Map(), tienUocTinhTheoDong: new Map(), coSoTheoDong: new Map(), giaTheoDong: new Map() };
 
   const { results: dong } = await db.prepare(
     "SELECT dat_don_hang_id FROM phieu_xuat_kho_dong WHERE phieu_xuat_kho_id = ?",
@@ -613,7 +701,8 @@ export async function taiTinhPxk(
     // chuyen bo sung" roi ngay lap tuc canBangPxk lai dua len "KTV da chuyen" = 2 dong log gay hieu nham moi lan them 1 don).
     const duTien = soTienLuu != null && soTienLuu <= (pxk.da_thanh_toan ?? 0);
     const giuDaDuyet = pxk.trang_thai_chuyen_tien === "TN da duyet" && duTien;
-    const giuChoKeToan = pxk.trang_thai_chuyen_tien === "KTV da chuyen" && duTien;
+    const giamDoGia = !!doiGia && soTienLuu != null && doiGia.daChuyen != null && soTienLuu <= doiGia.daChuyen;
+    const giuChoKeToan = pxk.trang_thai_chuyen_tien === "KTV da chuyen" && (duTien || giamDoGia);
     const giuTrangThai = giuDaDuyet || giuChoKeToan;
     await db.prepare(
       `UPDATE phieu_xuat_kho
@@ -624,10 +713,13 @@ export async function taiTinhPxk(
     ).bind(soTienLuu, soTienLuu, giuTrangThai ? 1 : 0, giuTrangThai ? 1 : 0, pxkId).run();
     if (nguoiXuLy) {
       const datLaiChuyenTien = !giuTrangThai && pxk.trang_thai_chuyen_tien != null && pxk.trang_thai_chuyen_tien !== "Cho KTV chuyen";
+      const boSung = doiGia?.daChuyen != null && soTienLuu != null ? soTienLuu - doiGia.daChuyen : 0;
       const ghiChu = `Tự tính lại ${(pxk.so_tien_can_chuyen ?? 0).toLocaleString("vi-VN")}đ → ${totalCanChuyen.toLocaleString("vi-VN")}đ` +
         (datLaiChuyenTien ? ` — đặt lại chuyển tiền từ "${NHAN_CHUYEN_TIEN[pxk.trang_thai_chuyen_tien!] ?? pxk.trang_thai_chuyen_tien}" về "Chờ KTV chuyển" — giữ bằng chứng cũ, KTV chuyển bổ sung/tải thêm ảnh rồi xác nhận lại` : "") +
         (giuDaDuyet ? ` — tiền KTV đã chuyển không đổi, giữ "Kế toán đã duyệt" (không cần xác nhận lại)` : "") +
-        (giuChoKeToan ? ` — phiếu đã thanh toán ${(pxk.da_thanh_toan ?? 0).toLocaleString("vi-VN")}đ, đủ tiền, KTV không cần chuyển thêm` : "");
+        (doiGia ? ` — ${doiGia.lyDo}${boSung > 0 ? `. Đã báo KTV chuyển bổ sung ${boSung.toLocaleString("vi-VN")}đ` : ""}` : "") +
+        (giuChoKeToan && !duTien ? ` — KTV đã chuyển ${(doiGia?.daChuyen ?? 0).toLocaleString("vi-VN")}đ, không phải chuyển thêm; phần thừa vào quỹ khi Kế toán duyệt` : "") +
+        (giuChoKeToan && duTien ? ` — phiếu đã thanh toán ${(pxk.da_thanh_toan ?? 0).toLocaleString("vi-VN")}đ, đủ tiền, KTV không cần chuyển thêm` : "");
       await db.prepare(
         "INSERT INTO phieu_xuat_kho_log (phieu_xuat_kho_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)",
       ).bind(pxkId, "Da sua tong tien can chuyen", nguoiXuLy, nowVN(), ghiChu).run();
@@ -650,6 +742,9 @@ export async function taiTinhPxk(
       ]);
     }
   }
+
+  // Phieu van dang khoa tien (them / sua dong o "Cho ke toan" ma du tien) -> luu don gia cho dong moi / dong vua sua. Phieu chua khoa: khong ghi gi.
+  await khoaDonGiaPxk(db, pxkId);
 
   return { ...calculation, total: totalCanChuyen };
 }

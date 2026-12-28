@@ -15,6 +15,7 @@ import { fmtDateTime, fmtVND } from "../../types";
 import { KvRow } from "../../components/ui/KvRow";
 import { Money } from "../../components/ui/Money";
 import { ghiNhoAnhCucBo } from "../../lib/docTienAnh";
+import { tienBoSung, tienDaBaoChuyen } from "./GiaDoiPhieu";
 import { TienDocTuAnh, docDsAnh, docTienDocMap, useDocTienAnh } from "./DocTienAnh";
 import { t } from "../../i18n";
 import { baoLoiTaiAnh, canhBaoHanMucAnh, type HanMucAnh } from "../../lib/hanMucAnh";
@@ -26,6 +27,8 @@ import { baoLoiTaiAnh, canhBaoHanMucAnh, type HanMucAnh } from "../../lib/hanMuc
 export const MAX_ANH_BANG_CHUNG = 5;
 
 export interface BangChungPxk {
+  gia_doi?: string | null; // o canh bao gia doi (GiaDoiPhieu.tsx) da noi ro so phai chuyen bo sung
+  trang_thai_chuyen_tien?: string | null;
   bang_chung_chuyen_tien_url?: string | null;
   bang_chung_chuyen_tien_anh?: string | null;
   bang_chung_chuyen_tien_ghi_chu?: string | null;
@@ -62,7 +65,7 @@ export function LyDoTuChoiChuyenTien({ pxk }: { pxk: BangChungPxk }) {
  * Quy du KTV (2026-09-29, migration 0047): tien cua phieu sau khi tru quy/da tra. `so_tien_can_chuyen` = TONG gia tri
  * phieu; con phai chuyen = tong - da_thanh_toan. Dung chung chi tiet PXK + khoi PXK trong chi tiet don.
  */
-export function TienPhieuVaQuy({ tong, daThanhToan, daDuyet, quyDu, quyKh }: { tong: number; daThanhToan: number; daDuyet: boolean; quyDu?: number | null; quyKh?: boolean }) {
+export function TienPhieuVaQuy({ tong, daThanhToan, daDuyet, quyDu, quyKh, boSung = 0 }: { tong: number; daThanhToan: number; daDuyet: boolean; quyDu?: number | null; quyKh?: boolean; boSung?: number }) {
   const con = Math.max(0, tong - daThanhToan);
   return (
     <>
@@ -75,7 +78,9 @@ export function TienPhieuVaQuy({ tong, daThanhToan, daDuyet, quyDu, quyKh }: { t
       )}
       {!daDuyet && (
         <KvRow label={t("Còn phải chuyển")}>
-          <span className="font-semibold text-[var(--color-success-strong)]"><Money>{fmtVND(con)}</Money></span>
+          <span className="font-semibold text-[var(--color-success-strong)]"><Money>{fmtVND(boSung > 0 ? boSung : con)}</Money></span>
+          {/* Gia tang sau khi KTV da chuyen: chi con thieu phan bo sung, tranh KTV chuyen lai ca phieu. */}
+          {boSung > 0 && <span className="text-[11px] text-[var(--color-text-secondary)]"> {t("(đã chuyển")} <Money>{fmtVND(con - boSung)}</Money>{t(", chờ Kế toán duyệt)")}</span>}
         </KvRow>
       )}
       {quyDu != null && (
@@ -123,7 +128,7 @@ export function DuyetChuyenTienForm({ pxkId, conPhaiChuyen, pxk, onDone, addToas
   onDone: () => void;
   addToast: (msg: string) => void;
 }) {
-  const [soTien, setSoTien] = useState(String(conPhaiChuyen));
+  const [soTien, setSoTien] = useState(String(Math.max(conPhaiChuyen, (pxk && tienDaBaoChuyen(pxk)) ?? 0)));
   const [xacNhan, setXacNhan] = useState(false);
   const so = Number(soTien);
   // Phieu da duoc tra DU bang quy du (2026-09-30): Ke toan chi xac nhan, thuc nhan 0d hop le (khop backend).
@@ -538,7 +543,7 @@ export function BangChungChuyenTienForm({
         </div>
       </Modal>
       <LyDoTuChoiChuyenTien pxk={pxk} />
-      {xacNhanLai && !pxk.ly_do_tu_choi_chuyen_tien && (
+      {xacNhanLai && !pxk.ly_do_tu_choi_chuyen_tien && tienBoSung(pxk) === 0 && (
         <div className="rounded-lg border border-[var(--amber-500)]/30 bg-[var(--amber-100)]/60 px-2.5 py-1.5 text-[11.5px] font-medium text-[var(--amber-700)]">
           {t("Phiếu còn thiếu tiền sau lần xác nhận trước (tổng tiền đổi hoặc Kế toán nhận chưa đủ) — chuyển bổ sung đúng số “Còn phải chuyển”, thêm ảnh rồi bấm “Đã chuyển”.")}
         </div>

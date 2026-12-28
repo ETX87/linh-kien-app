@@ -20,7 +20,9 @@ import { notifyWorkflowTask, emailsForRoleOrQC, pastActorsFor, emailGsListForPxk
 import { pushPxkToKhovan, buildWorkUrl } from "../lib/khovanPushClient";
 import { pushHoaDonPxkSangDvbh } from "../lib/hoaDonDvbh";
 import { timLoaiChietKhauTheoTen, gonTenLoaiChietKhau, choPhepDoiLoaiChietKhau } from "../lib/loaiChietKhau";
-import { taiTinhPxk, taiTinhPxkMoCuaKtv, tinhToanPxk, laTruCongNo, laTraHangSuaChua, type PxkCalculation } from "../lib/pxkRecalculate";
+import { khoaDonGiaPxk, taiTinhPxk, taiTinhPxkMoCuaKtv, tinhToanPxk, laTruCongNo, laTraHangSuaChua, type PxkCalculation } from "../lib/pxkRecalculate";
+import { tienDaBaoChuyen } from "../lib/doiGia";
+import { canhBaoGiaCuaPhieu, chenhGiaMoiSql, coCanhBaoGiaSql, daXemCanhBaoGia, soCanhBaoGiaSql } from "../lib/canhBaoGia";
 import { TIEN_DON_DOI_TAC_SQL } from "../lib/congNoDoiTac";
 import { khoaQuy } from "../lib/quyKhoa";
 import { nhomLoaiDeXuat, nhomPhieu, nhomPhieuSql, phieuCungNhomSql, nhomHoaDonSql } from "../lib/nhomLoaiDeXuat";
@@ -387,6 +389,9 @@ async function pxkListWhere(c: Context<{ Bindings: Env }>, boQuaCot?: string): P
   } else if (trangThai === "CHO_KT_TIEN") {
     // v1.450 (o "Cần làm" cua Ke toan tren Trang chu): KTV da bao chuyen, cho Ke toan xac nhan tien - CUNG dieu kien voi choKeToanTien (notifications.ts).
     whereSql += " AND pxk.trang_thai_hien_tai IN ('Dang tao phieu', 'Cho ke toan') AND pxk.trang_thai_chuyen_tien = 'KTV da chuyen'";
+  } else if (trangThai === "CANH_BAO_GIA") {
+    // Phieu da khoa tien ma gia danh muc doi, Ke toan chua bam "Đã xem" (TDH-065) - chi Ke toan / Admin.
+    whereSql += canKeToan(c) ? ` AND ${coCanhBaoGiaSql("pxk")}` : " AND 0";
   } else if (trangThai === "DA_IN") {
     whereSql += ` AND ${DA_IN_COND}`;
   } else if (trangThai === "CHOT_CHUA_IN") {
@@ -470,7 +475,7 @@ phieuXuatKho.get("/", async (c) => {
        pxk.mien_xuat, ${mienXuatHieuLucSql("pxk")} as mien_xuat_hieu_luc,
        pxk.so_tien_can_chuyen, pxk.trang_thai_chuyen_tien, pxk.da_in_phieu, pxk.da_thanh_toan,
        pxk.bang_chung_chuyen_tien_anh, pxk.bang_chung_chuyen_tien_url,
-       pxk.bang_chung_tien_doc, pxk.bang_chung_chuyen_tien_ghi_chu, pxk.ly_do_tu_choi_chuyen_tien, pxk.ngay_ktv_chuyen,
+       pxk.bang_chung_tien_doc, pxk.bang_chung_chuyen_tien_ghi_chu, pxk.gia_doi, pxk.ly_do_tu_choi_chuyen_tien, pxk.ngay_ktv_chuyen,
        ${ANH_DA_GHI_NHAN_SQL("pxk")} as anh_da_ghi_nhan,
        (SELECT COALESCE(SUM(k.so_tien_thuc_nhan), 0) FROM khoan_chuyen_tien k
           WHERE k.phieu_xuat_kho_id = pxk.id AND k.trang_thai = 'Da duyet') as tien_thuc_chuyen,
@@ -501,7 +506,8 @@ phieuXuatKho.get("/", async (c) => {
        EXISTS(
          SELECT 1 FROM phieu_xuat_kho_dong pxkd JOIN yeu_cau_huy_don y ON y.dat_don_hang_id = pxkd.dat_don_hang_id
          WHERE pxkd.phieu_xuat_kho_id = pxk.id AND y.trang_thai = 'Cho dong y'
-       ) as co_yeu_cau_huy
+       ) as co_yeu_cau_huy${canKeToan(c) ? `,
+       ${soCanhBaoGiaSql("pxk")} as canh_bao_gia, ${chenhGiaMoiSql("pxk")} as chenh_gia_moi` : ""}
      FROM phieu_xuat_kho pxk WHERE ${whereSql} ORDER BY ${sapXep ? `${sapXep}, ` : ""}pxk.ngay_tao DESC
      ${pageParam ? "LIMIT ? OFFSET ?" : ""}`,
   )
@@ -587,14 +593,15 @@ phieuXuatKho.get("/status-counts", async (c) => {
     `SELECT pxk.trang_thai_hien_tai as trang_thai, CASE WHEN ${choTienCond} THEN 1 ELSE 0 END as cho_tien, COUNT(*) as n,
        SUM(CASE WHEN ${openCond} THEN 1 ELSE 0 END) as mo,
        SUM(CASE WHEN ${DA_IN_COND} THEN 1 ELSE 0 END) as da_in,
-       SUM(CASE WHEN ${CHOT_CHUA_IN_COND} THEN 1 ELSE 0 END) as chot_chua_in
+       SUM(CASE WHEN ${CHOT_CHUA_IN_COND} THEN 1 ELSE 0 END) as chot_chua_in,
+       ${canKeToan(c) ? `SUM(CASE WHEN ${coCanhBaoGiaSql("pxk")} THEN 1 ELSE 0 END)` : "0"} as canh_bao_gia
      FROM phieu_xuat_kho pxk WHERE ${whereSql} GROUP BY pxk.trang_thai_hien_tai, 2`,
   )
     .bind(...TRANG_THAI_DONG, ...binds)
-    .all<{ trang_thai: string; cho_tien: number; n: number; mo: number; da_in: number; chot_chua_in: number }>();
-  const tong = (k: "n" | "mo" | "da_in" | "chot_chua_in") => results.reduce((x, r) => x + (r[k] ?? 0), 0);
+    .all<{ trang_thai: string; cho_tien: number; n: number; mo: number; da_in: number; chot_chua_in: number; canh_bao_gia: number }>();
+  const tong = (k: "n" | "mo" | "da_in" | "chot_chua_in" | "canh_bao_gia") => results.reduce((x, r) => x + (r[k] ?? 0), 0);
   const counts: Record<string, number> = {
-    "": tong("n"), __OPEN__: tong("mo"), DA_IN: tong("da_in"), CHOT_CHUA_IN: tong("chot_chua_in"),
+    "": tong("n"), __OPEN__: tong("mo"), DA_IN: tong("da_in"), CHOT_CHUA_IN: tong("chot_chua_in"), CANH_BAO_GIA: tong("canh_bao_gia"),
     CHO_TIEN: results.filter((r) => r.cho_tien).reduce((x, r) => x + r.n, 0),
   };
   for (const r of results) if (!r.cho_tien) counts[r.trang_thai ?? ""] = (counts[r.trang_thai ?? ""] ?? 0) + r.n;
@@ -997,6 +1004,20 @@ phieuXuatKho.post("/", async (c) => {
   return c.json({ id }, 201);
 });
 
+// Canh bao "Giá LK đã đổi" cua phieu da khoa tien (TDH-065 phan 4) - Ke toan / Admin. Chi xem + danh dau da xem, khong doi tien phieu.
+phieuXuatKho.get("/:id/canh-bao-gia", async (c) => {
+  if (!canKeToan(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  return c.json({ rows: await canhBaoGiaCuaPhieu(c.env.DB, c.req.param("id")) });
+});
+phieuXuatKho.post("/:id/canh-bao-gia/da-xem", async (c) => {
+  if (!canKeToan(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const body = await c.req.json<{ ds?: { id: number; doi_luc: string }[] }>().catch(() => null);
+  if (!Array.isArray(body?.ds) || body.ds.length === 0 || body.ds.length > 500) return c.json({ error: "INVALID_BODY" }, 400);
+  const so = await daXemCanhBaoGia(c.env.DB, c.req.param("id"), body.ds, c.get("user").email);
+  if (so > 0) c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json({ da_xem: so });
+});
+
 // GET /api/phieu-xuat-kho/:id - chi tiet + dong don hang + log. Ap dung scopePxkNguoiNhanHang giong
 // GET / (RA SOAT BAO MAT 2026-08-18) - tra 404 (khong phai 403) khi ngoai pham vi, tranh lo cho
 // nguoi ngoai pham vi biet 1 ID PXK co that su ton tai hay khong.
@@ -1095,6 +1116,7 @@ phieuXuatKho.get("/:id", async (c) => {
 
   return c.json({ phieuXuatKho: { ...pxk, duoc_doi_khu_vuc: await duocDoiKhuVucPxk(c, id), duoc_chuyen_don: await duocChuyenDonPxk(c, id), tien_bi_bot: await tienBiBotPxk(c.env.DB, id),
     duoc_tach_cho_hang: (await tachChoHangDuoc(c, id)).ok, phieu_cho_hang_lien_quan: await phieuChoHangLienQuan(c.env.DB, id),
+    canh_bao_gia_ds: canKeToan(c) ? await canhBaoGiaCuaPhieu(c.env.DB, id) : [],
     mo_lai: await moLaiChoNguoiXem(c, pxk as { trang_thai_hien_tai?: string }, id) }, donHang: donHangWithFlag, tongTienUocTinh: tinhTien.total, logs, misaTemplateDeXuat, quyDu, khoanChuyen });
 });
 
@@ -1460,8 +1482,8 @@ phieuXuatKho.patch("/:id/chuyen-tien", async (c) => {
     ly_do_tu_choi?: string; so_tien_thuc_nhan?: number; bang_chung_tien_doc?: Record<string, unknown>; rut_lai?: boolean;
   }>();
   const pxk = await c.env.DB.prepare(
-    "SELECT trang_thai_hien_tai, trang_thai_chuyen_tien, nguoi_nhan_hang, bang_chung_tien_doc FROM phieu_xuat_kho WHERE id = ?",
-  ).bind(id).first<{ trang_thai_hien_tai: string | null; trang_thai_chuyen_tien: string | null; nguoi_nhan_hang: string | null; bang_chung_tien_doc: string | null }>();
+    "SELECT trang_thai_hien_tai, trang_thai_chuyen_tien, nguoi_nhan_hang, bang_chung_tien_doc, gia_doi FROM phieu_xuat_kho WHERE id = ?",
+  ).bind(id).first<{ trang_thai_hien_tai: string | null; trang_thai_chuyen_tien: string | null; nguoi_nhan_hang: string | null; bang_chung_tien_doc: string | null; gia_doi: string | null }>();
   if (!pxk) return c.json({ error: "NOT_FOUND" }, 404);
   const now = nowVN();
   // FIX (phan hoi QA 2026-08-31, muc #6): 2 nhanh duoi day truoc chi UPDATE, khong ghi
@@ -1495,7 +1517,7 @@ phieuXuatKho.patch("/:id/chuyen-tien", async (c) => {
     await c.env.DB.batch([
       c.env.DB.prepare(
         // Xoa ly do Ke toan tu choi (migration 0046) - KTV da xu ly lai, lich su con trong log.
-        "UPDATE phieu_xuat_kho SET trang_thai_chuyen_tien = 'KTV da chuyen', bang_chung_chuyen_tien_url = ?, bang_chung_chuyen_tien_anh = ?, bang_chung_chuyen_tien_ghi_chu = ?, bang_chung_tien_doc = ?, ngay_ktv_chuyen = ?, ly_do_tu_choi_chuyen_tien = NULL, tu_choi_chuyen_tien_luc = NULL WHERE id = ?",
+        "UPDATE phieu_xuat_kho SET trang_thai_chuyen_tien = 'KTV da chuyen', gia_doi = CASE WHEN gia_doi IS NOT NULL THEN json_set(gia_doi, '$.xong', 1) END, bang_chung_chuyen_tien_url = ?, bang_chung_chuyen_tien_anh = ?, bang_chung_chuyen_tien_ghi_chu = ?, bang_chung_tien_doc = ?, ngay_ktv_chuyen = ?, ly_do_tu_choi_chuyen_tien = NULL, tu_choi_chuyen_tien_luc = NULL WHERE id = ?",
       ).bind(anh[0] ?? null, anh.length > 0 ? JSON.stringify(anh) : null, body.bang_chung_chuyen_tien_ghi_chu?.trim() || null, tienDoc, now, id),
       // SUA 2026-09-13 (xem giai thich o PATCH /:id/ma-xuat-kho phia tren): trang_thai log-only rieng
       // thay vi tai su dung logTrangThai (trang_thai chinh hien tai cua phieu).
@@ -1536,7 +1558,7 @@ phieuXuatKho.patch("/:id/chuyen-tien", async (c) => {
     // chuyen" so con thieu (chot nguoi dung). Client cu khong gui -> coi nhu nhan dung so con phai chuyen.
     const user = c.get("user");
     let thucNhan = body.so_tien_thuc_nhan;
-    if (thucNhan == null) thucNhan = (await tienPhieuVaQuy(c.env.DB, id)).conPhaiChuyen;
+    if (thucNhan == null) thucNhan = Math.max((await tienPhieuVaQuy(c.env.DB, id)).conPhaiChuyen, tienDaBaoChuyen(pxk.gia_doi));
     // Thuc nhan 0d CHI hop le khi phieu da duoc tra du (bang quy du) - Ke toan chi xac nhan, khong co tien moi.
     const conPhaiChuyen = (await tienPhieuVaQuy(c.env.DB, id)).conPhaiChuyen;
     if (!Number.isInteger(thucNhan) || thucNhan < 0 || (thucNhan === 0 && conPhaiChuyen > 0) || thucNhan > 10_000_000_000) {
@@ -1549,6 +1571,7 @@ phieuXuatKho.patch("/:id/chuyen-tien", async (c) => {
       return c.json({ error: "STATE_CHANGED" }, 409); // vua co nguoi duyet/tu choi/doi tien phieu nay
     }
     if (!ketQua) return c.json({ error: "NOT_FOUND" }, 404);
+    await khoaDonGiaPxk(c.env.DB, id); // Ke toan duyet du tien = khoa tien -> luu don gia tung dong (TDH-065)
     // Tu dong duyet 100% (chot 2026-10-14): phieu da du tien -> don "Cho thanh toan" (thieu hang) trong phieu kiem tra ton lai: du ->
     // tu duyet, van thieu -> roi phieu mang theo tien sang "Cho hang" (mo ticket cho Kho).
     if (ketQua.conThieu === 0) await xuLyDonChoThanhToan(c.env, c.env.DB, id, user.email, (p) => c.executionCtx.waitUntil(p));
@@ -1624,7 +1647,7 @@ phieuXuatKho.patch("/:id/chuyen-tien", async (c) => {
         // So quan ly chuyen tien (migration 0047) ghi ca lan tu choi.
         ...(laKeToanDay && pxkDay?.nguoi_nhan_hang ? [lenhGhiKhoanTuChoi(c.env.DB, { ...pxkDay, nguoi_nhan_hang: pxkDay.nguoi_nhan_hang }, lyDo, user.email, now)] : []),
         c.env.DB.prepare(
-          "UPDATE phieu_xuat_kho SET trang_thai_chuyen_tien = 'Cho KTV chuyen', ngay_ktv_chuyen = NULL, ly_do_tu_choi_chuyen_tien = ?, tu_choi_chuyen_tien_luc = ?, tu_choi_da_doc_luc = NULL WHERE id = ?",
+          "UPDATE phieu_xuat_kho SET trang_thai_chuyen_tien = 'Cho KTV chuyen', gia_doi = NULL, ngay_ktv_chuyen = NULL, ly_do_tu_choi_chuyen_tien = ?, tu_choi_chuyen_tien_luc = ?, tu_choi_da_doc_luc = NULL WHERE id = ?",
         ).bind(lyDo, now, id),
         c.env.DB.prepare("INSERT INTO phieu_xuat_kho_log (phieu_xuat_kho_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)").bind(
           id, laKeToanDay ? "Ke toan tu choi bang chung chuyen tien" : "Da yeu cau KTV chuyen tien", user.email, now,
@@ -1639,6 +1662,7 @@ phieuXuatKho.patch("/:id/chuyen-tien", async (c) => {
     // cần chuyển 0đ, Ke toan khong bam duyet duoc vi nut duyet chi nhan "KTV da chuyen") -> dong luon "Ke toan da duyet": tien tu quy
     // (Ke toan da xac nhan tu truoc), khong con gi de KTV chuyen.
     await canBangPxk(c.env.DB, id, user.email, { khiTraDu: laKeToanDay ? "ke-toan" : "giu" });
+    await khoaDonGiaPxk(c.env.DB, id);
     // Bao KTV nhan hang (nguoi chuyen tien) + TN "viec moi": chuyen lai/bo sung bang chung.
     c.executionCtx.waitUntil(
       (async () => {
@@ -2458,6 +2482,7 @@ phieuXuatKho.post("/:id/log", async (c) => {
     .bind(target, id, pxk.version)
     .run();
   if (!casResult.meta.changes) return c.json({ error: "STATE_CHANGED" }, 409);
+  if (hienTai === "Dang tao phieu" && target !== "Ke toan huy") await khoaDonGiaPxk(c.env.DB, id); // phieu bat dau khoa tien -> luu don gia (TDH-065)
   // Ke toan CHOT phieu (roi "Dang tao phieu"/"Cho ke toan" sang buoc da chot) -> day cac dong co yeu cau xuat hoa don sang DVBH
   // (danh sach "Đơn xuất hóa đơn", lib/hoaDonDvbh.ts). Best-effort, khong chan thao tac.
   if ((hienTai === "Dang tao phieu" || hienTai === "Cho ke toan") && !["Dang tao phieu", "Cho ke toan", "Ke toan huy"].includes(target)) {

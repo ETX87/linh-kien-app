@@ -361,3 +361,19 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
   vực lúc đặt. Khác miền lúc đặt = "đã chuyển". API "đơn gần nhất theo ca" trả kèm mọi mã đơn + ticket cùng mã LK của ca để DVBH ghép PO.
 - **Truy vết ca cho hệ DVBH (TDH-070, chưa lên bản thật)**: DVBH gửi mã ca + các mã đã biết, app trả mọi đơn của ca (kể cả đã huỷ, trừ đơn trả hàng) kèm ticket và phiếu xuất. Mã phiếu xuất chỉ được
   coi là bằng chứng của ca khi phiếu có đúng 1 đơn (phiếu thường gom đơn của nhiều ca). Chỉ đọc.
+- **Đồng bộ tên linh kiện sang đơn (TDH-065, v1.647)**: danh mục đổi tên (gia88 ban đêm, Mua hàng xác nhận / cập nhật / đổi / gộp mã, sửa danh mục, import) →
+  cùng lượt đó tên trên **đơn chưa chốt** (chưa vào phiếu, hoặc phiếu Đang tạo phiếu / Chờ Kế toán) và ticket thiếu hàng bảo hành đang mở đổi theo. Đơn trong phiếu Đã chốt xong đơn xuất
+  trở đi, đơn huỷ / từ chối, đơn từ app Sửa chữa giữ tên cũ (đổi / gộp mã thì mã vẫn chuyển ở mọi đơn). Ghi "Đổi tên (gia88)", "Đồng bộ tên đơn" ở Lịch sử mã.
+- **Đơn giá lưu lúc khoá tiền (TDH-065, v1.647)**: phiếu khoá tiền (Kế toán đã duyệt tiền, hoặc đã qua bước Đang tạo phiếu) thì đơn giá sau chiết khấu của từng dòng Mua / TRỪ CÔNG NỢ
+  được lưu lại. Từ đó tiền dòng, tiền phiếu, file MISA (kể cả tải lại phiếu đã chốt) tính theo giá đã lưu, danh mục đổi giá không ảnh hưởng. Giá chốt tay vẫn thắng; sửa SL = SL mới × giá đã lưu.
+  Kế toán huỷ duyệt tiền, đơn rời phiếu, đổi mã / loại đề xuất / yêu cầu hoá đơn → bỏ giá đã lưu, tính lại. Phiếu chưa khoá luôn theo giá danh mục hiện tại.
+- **Giá danh mục đổi → phiếu chưa khoá tính lại ngay (TDH-065, v1.647)**: nguồn đổi giá: gia88 ban đêm, giá tạm, đổi / gộp mã. Đơn chưa khoá tiền lấy giá mới (giá chốt tay giữ nguyên), phiếu Đang tạo phiếu
+  tính lại tiền, kể cả phiếu chỉ đổi mức chiết khấu vì đơn khác cùng ngày đổi giá. KTV chưa chuyển: chỉ ghi trên phiếu + log. KTV đã chuyển mà tổng tăng: phiếu về "Chờ KTV chuyển bổ sung", báo KTV đúng số thiếu.
+  KTV đã chuyển mà tổng giảm: giữ "KTV đã chuyển", báo KTV; "Số tiền thực nhận" điền sẵn số KTV đã chuyển để phần thừa vào quỹ khi Kế toán duyệt. Phiếu đã khoá tiền không đổi.
+  Lịch sử mã ghi "Đổi giá" (cũ → mới) và "Đồng bộ giá đơn" (số đơn, số phiếu tính lại, số phiếu giữ giá cũ).
+- **Cảnh báo Kế toán "Giá LK đã đổi" (TDH-065, v1.647)**: phiếu đã khoá tiền nhưng chưa chốt xong đơn xuất giữ giá đã duyệt; danh mục đổi làm đơn giá của đơn khác đi (cùng loại chiết khấu) thì sinh cảnh báo.
+  Kế toán / Admin thấy ở menu Phiếu xuất › ⚠ Giá LK đã đổi (có số đếm), Cần làm ở Trang chủ, nhãn trên dòng phiếu, ô đầu chi tiết phiếu. Popup nêu giá đã duyệt, ngày và người tạo đơn, giá mới, ngày đổi, SL, chênh.
+  Chỉ xem và bấm "Đã xem", không có cách áp giá mới. Tự đóng khi phiếu chốt / trừ kho / huỷ, Kế toán huỷ duyệt tiền, đơn rời phiếu, có giá chốt tay, hoặc giá quay về giá đã duyệt. Đã xem rồi mà giá đổi tiếp thì cảnh báo lại.
+- **Màn Bảng giá › Đơn lệch danh mục (TDH-065, v1.647)**: mỗi dòng 1 mã còn đơn / ticket mang tên hoặc giá cũ trong phạm vi đồng bộ (bình thường danh sách rỗng vì danh mục đổi là đơn đổi theo ngay).
+  Mua hàng / Admin tick mã, xem trước phiếu nào đổi tiền, KTV nào phải chuyển bổ sung, phiếu khoá nào chỉ cảnh báo, rồi bấm đồng bộ. Kế toán, Kho, người quản lý danh mục chỉ xem; KTV không thấy.
+  Quy tắc giống đường tự động: đơn đã chốt / đã xuất giữ nguyên, phiếu khoá tiền chỉ cảnh báo Kế toán (mức giá Kế toán đã xem rồi thì không báo lại). Chạy lại lần 2 không đổi gì.

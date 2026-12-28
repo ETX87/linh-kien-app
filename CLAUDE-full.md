@@ -2322,3 +2322,28 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - `POST /api/partner/v1/truy-vet-ca` (`routes/partnerApi.ts`), hợp đồng ở `docs/HUONG_DAN_API_DOI_TAC_LINH_KIEN_APP.md` bản 2.10. Bên gọi: DVBH `backend/src/lib/qcTonDuLieu.ts`.
 - 2 câu tìm đơn (theo ca + Lada; theo mã) vì D1 giới hạn 5 vế UNION. Nhánh `ma_misa` quét `phieu_xuat_kho` (chưa có index), chỉ chạy khi có mã `PXK...`; `CROSS JOIN` giữ thứ tự nối, đừng đổi về `JOIN`.
 - Mã phiếu xuất gom nhiều ca → chỉ nhận khi phiếu có đúng 1 đơn.
+
+## Đồng bộ tên và giá linh kiện sang đơn chưa xử lý xong (TDH-065 · 3TNV-2601378, 28/12/2026, v1.647)
+
+- BRD `thiet-ke/dong-bo-ten-lk.html` bản 5. Nhánh `tdh-065`, 6 phần (xem nhật ký 28/12).
+- **Phần 1 — tên**: `backend/src/lib/dongBoDonDanhMuc.ts`. `donChuaChotSql(alias)` = phạm vi DUY NHẤT của việc đồng bộ; `lenhDongBoTen(db, mas, nguoi)` trả 3 lệnh, đặt CUỐI batch vừa đổi danh mục.
+  Đường ghi tên danh mục mới phải gọi hàm này. Người gọi: `gia88Sync.ts`, `chuyenMaLk()`, `/xac-nhan`, `/cap-nhat-cho-duyet`, `/linh-kien/bulk-import`, `/lk-settings/danh-muc`.
+- `linh_kien_log.hanh_dong` thêm `Doi ten gia88`, `Dong bo ten don` (`so_don` = số đơn đổi). Không đổi `updated_at` của đơn, `ngay_cap_nhat` của ticket.
+- Mã đã đổi / gộp: tên lấy theo mã chuẩn (`ma_chuan`), vì ticket THB không chuyển mã khi gộp.
+- Kiểm: `node scripts/kiem-tra-tdh065.mjs` (SQLite trong bộ nhớ dựng từ migrations, gia88 giả lập, chặn mạng).
+- **Phần 2 — đơn giá lúc khoá tiền**: migration `0149` cột `dat_don_hang.gia_khoa` (JSON `{don_gia, ma, gia_ny, luc}`, giá hệ thống CHƯA xét `gia_chot`) + 4 trigger xoá giá khi mở khoá phiếu, đơn vào / rời phiếu,
+  sửa thông tin quyết định giá. `lib/pxkRecalculate.ts`: `tinhToanPxk` dùng `gia_khoa` khi `khoa_ck = 1`; `pxkDaKhoaTienSql(a)` = điều kiện phiếu khoá; `khoaDonGiaPxk(db, id)` ghi dòng còn thiếu (gọi sau Kế toán duyệt tiền,
+  gửi kế toán, cuối `taiTinhPxk`); `khoaDonGiaTruocKhiDoiGia(db, mas)` = lưới an toàn, PHẢI gọi trước mọi đường đổi giá danh mục (`gia88Sync`, `/gia-tam`, `chuyenMaLk` khi gộp).
+  Đổi `ma_lk` của đơn bằng UPDATE trực tiếp phải kèm `gia_khoa = NULL`; `chuyenMaLk` thì giữ (món hàng không đổi).
+- **Phần 3 — giá đổi, phiếu chưa khoá tính lại**: `lib/doiGia.ts`. Mọi đường đổi giá danh mục gọi `lenhDoiGia(db, ds, nguoi)` CUỐI batch (ghi log, cập nhật `gia_de_xuat` đơn chưa khoá, xếp KTV vào hàng đợi `gia_doi_cho_tinh`)
+  rồi `xuLyGiaDoi(env, db)` sau batch (tối đa 20 KTV / lượt vì D1 giới hạn truy vấn; còn lại cron mỗi giờ làm tiếp, trừ 17h UTC là giờ gia88). Migration `0150`: `linh_kien_log.gia_cu / gia_moi` (JSON `{ny, ktv, dp}`),
+  `phieu_xuat_kho.gia_doi` (JSON `GiaDoiPhieu`), bảng `gia_doi_cho_tinh`. Kế toán từ chối bằng chứng → `gia_doi = NULL`; KTV xác nhận chuyển lại → `xong = 1`.
+  FE `datMuaLinhKien/GiaDoiPhieu.tsx`: `GiaDoiCanhBao` (ô trên phiếu), `ChuyenTienBadge` (nhãn "Chờ KTV chuyển bổ sung" — chỉ là nhãn, giá trị DB vẫn `Cho KTV chuyen`), `tienBoSung`, `tienDaBaoChuyen` (bản sao ở backend).
+- **Phần 4 — cảnh báo Kế toán**: `lib/canhBaoGia.ts`, migration `0151` bảng `canh_bao_gia_lk` (1 dòng `mo` / phiếu × đơn, unique index một phần) + 2 trigger tự đóng (phiếu qua bước chốt / huỷ; `gia_khoa` bị xoá hoặc có `gia_chot`).
+  `lenhCanhBaoGia` nằm trong batch của `lenhDoiGia`; hệ số chiết khấu trong SQL là BẢN SAO của `tinhToanPxk` (0.7 / 0.85 / giá KTV / dự phòng) — đổi hệ số phải sửa cả hai. Lọc `trang_thai=CANH_BAO_GIA`, `status-counts.CANH_BAO_GIA`,
+  `notifications.canhBaoGiaKeToan` (không cộng vào total). `GET /phieu-xuat-kho/:id/canh-bao-gia`, `POST …/da-xem {ds:[{id, doi_luc}]}` (gửi `doi_luc` để giá đổi tiếp lúc đang mở popup không bị đánh dấu nhầm). FE `CanhBaoGiaLk.tsx`.
+  Không ghi `phieu_xuat_kho_log` (CHECK trạng thái, phải dựng lại bảng): người / giờ đã xem nằm ở bảng cảnh báo, xem lại từ chi tiết phiếu.
+- **Phần 5 — đơn lệch danh mục**: `lib/lechDanhMuc.ts` (`dsLechDanhMuc`, `xemTruocDongBo`, `dongBoLech`), dùng lại `donChuaChotSql` / `donChuaKhoaSql` / `lenhDongBoTen` / `lenhDoiGia` / `lechChuaCanhBaoSql`, không có quy tắc riêng. API `/api/settings/don-lech-danh-muc`
+  (GET, POST `/xem-truoc`, POST `/dong-bo`). Xem trước gọi `tinhToanPxk` tính thử tối đa 60 phiếu, không ghi. Giá cũ lấy từ `gia_de_xuat` (cao nhất nếu các đơn khác nhau). Đồng bộ tính ngay 20 KTV, còn lại cron giờ sau. FE `danhMucLinhKien/DonLechTab.tsx`.
+- **Chạy bù 28/12/2026**: đơn giá lưu cho mọi phiếu khoá, TRỪ 25 phiếu cũ (21/09 – 05/12, đã kết thúc) có tiền tính lại khác tiền đã thu. Muốn đối chiếu bằng bản sao ở máy phải tải đủ `han_muc_du_tru`, `khach_le`, cột hạn mức của `ktv_lien_he`,
+  log "Da chot xong don xuat"; thiếu là ra lệch giả ở phiếu MUA DỰ TRỮ / khách lẻ.

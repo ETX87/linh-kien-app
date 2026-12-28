@@ -49,7 +49,7 @@ export async function kiemTraGiaNhapTay(
   ).bind(donId).all<{ id: string }>();
   const ids = [...new Set([donId, ...cungPhieu.map((r) => r.id)])];
   const tinh = await tinhToanPxk(db, ids, new Map([[donId, {
-    gia_chot: null, loai_de_xuat: moi.loai_de_xuat, so_luong_de_xuat: moi.so_luong, so_luong_thuc_xuat: moi.so_luong,
+    gia_khoa: null, gia_chot: null, loai_de_xuat: moi.loai_de_xuat, so_luong_de_xuat: moi.so_luong, so_luong_thuc_xuat: moi.so_luong,
     gia_ban: lk.gia_ban, gia_tri_cong_no: lk.gia_tri_cong_no, gia_du_phong: lk.gia_du_phong, don_vi: lk.don_vi, nhom_lk: lk.nhom_lk,
     ...(moi.yeu_cau_hoa_don !== undefined ? { yeu_cau_hoa_don: moi.yeu_cau_hoa_don } : {}),
     ...(moi.kh_chuyen_khoan !== undefined ? { kh_chuyen_khoan: moi.kh_chuyen_khoan } : {}),

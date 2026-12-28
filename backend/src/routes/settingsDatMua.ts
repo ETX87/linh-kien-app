@@ -13,8 +13,12 @@ import { nowVN } from "../lib/vnTime";
 import { resyncKhuVucDerivedFieldsForAll } from "../lib/khuVucSync";
 import { generateApiKey, hashApiKey } from "../lib/partnerApiAuth";
 import { timLoaiChietKhauTheoTen, gonTenLoaiChietKhau } from "../lib/loaiChietKhau";
-import { TT_MA, docLk, logLk, demDonDungLk, chuyenMaLk, tinhLaiTienTheoLk } from "../lib/linhKienXetDuyet";
+import { TT_MA, docLk, logLk, demDonDungLk, chuyenMaLk, docGia } from "../lib/linhKienXetDuyet";
 import { bumpVersions } from "../lib/dataVersions";
+import { lenhDongBoTen } from "../lib/dongBoDonDanhMuc";
+import { khoaDonGiaTruocKhiDoiGia } from "../lib/pxkRecalculate";
+import { lenhDoiGia, xuLyGiaDoi } from "../lib/doiGia";
+import { dongBoLech, dsLechDanhMuc, xemTruocDongBo } from "../lib/lechDanhMuc";
 import { dsAnhLk, cotAnhLk, SO_ANH_LK_TOI_DA } from "../lib/anhLinhKien";
 import { createMiddleware } from "hono/factory";
 import { docLienQuanLk } from "../lib/linhKienLienQuan";
@@ -396,8 +400,8 @@ settingsDatMua.post("/linh-kien/:ma/xac-nhan", xetDuyetMaRoles, async (c) => {
     await c.env.DB.batch([
       c.env.DB.prepare("UPDATE linh_kien SET ten_linh_kien = ?, don_vi = ?, trang_thai_ma = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
         .bind(tenMoi, phanLoai, TT_MA.DA_XAC_NHAN, user.email, user.email, now, ma),
-      ...(tenMoi !== lk.ten_linh_kien ? [c.env.DB.prepare("UPDATE dat_don_hang SET ten_lk_snapshot = ? WHERE ma_lk = ?").bind(tenMoi, ma)] : []),
       logLk(c.env.DB, { ma, hanhDong: "Xac nhan", tenCu: lk.ten_linh_kien, tenMoi: tenMoi !== lk.ten_linh_kien ? tenMoi : null, soDon, nguoi: user.email }),
+      ...(tenMoi !== lk.ten_linh_kien ? lenhDongBoTen(c.env.DB, [ma], user.email) : []),
     ]);
   } else {
     const trung = await docLk(c.env.DB, maMoi);
@@ -432,8 +436,8 @@ settingsDatMua.post("/linh-kien/:ma/cap-nhat-cho-duyet", xetDuyetMaRoles, async 
     await c.env.DB.batch([
       c.env.DB.prepare("UPDATE linh_kien SET ten_linh_kien = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ? AND trang_thai_ma = ?")
         .bind(tenMoi, user.email, user.email, now, ma, TT_MA.CHO),
-      c.env.DB.prepare("UPDATE dat_don_hang SET ten_lk_snapshot = ? WHERE ma_lk = ?").bind(tenMoi, ma),
       logLk(c.env.DB, { ma, hanhDong: "Cap nhat", tenCu: lk.ten_linh_kien, tenMoi, soDon, nguoi: user.email }),
+      ...lenhDongBoTen(c.env.DB, [ma], user.email),
     ]);
   } else {
     const trung = await docLk(c.env.DB, maMoi);
@@ -463,7 +467,7 @@ settingsDatMua.post("/linh-kien/:ma/gop", xetDuyetMaRoles, async (c) => {
   await chuyenMaLk(c.env.DB, { maNguon: ma, maDich, tenNguon: lk.ten_linh_kien, taoMoi: null, hanhDong: "Gop ma", ghiChu: body.ghi_chu?.trim() || null, soDon, nguoi: user.email });
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
   if (soDon) {
-    await tinhLaiTienTheoLk(c.env.DB, maDich, user.email);
+    await xuLyGiaDoi(c.env, c.env.DB);
     c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   }
   return c.json({ ok: true, ma_linh_kien: maDich, so_don: soDon });
@@ -509,18 +513,45 @@ settingsDatMua.post("/linh-kien/:ma/gia-tam", muaHangRoles, async (c) => {
   const giaKtv = so(body.gia_tri_cong_no);
   if (Number.isNaN(giaBan) || Number.isNaN(giaKtv)) return c.json({ error: "GIA_KHONG_HOP_LE" }, 400);
   const fmt = (v: number | null) => (v == null ? "trống" : v.toLocaleString("vi-VN"));
+  const giaCu = (await docGia(c.env.DB, ma))!;
+  const giaMoi = { ...giaCu, ny: giaBan, ktv: giaKtv };
+  await khoaDonGiaTruocKhiDoiGia(c.env.DB, [ma]); // phieu da khoa tien giu gia cu (TDH-065)
   await c.env.DB.batch([
     c.env.DB.prepare("UPDATE linh_kien SET gia_ban = ?, gia_tri_cong_no = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
       .bind(giaBan, giaKtv, user.email, user.email, nowVN(), ma),
     logLk(c.env.DB, {
-      ma, hanhDong: "Gia tam", nguoi: user.email,
+      ma, hanhDong: "Gia tam", nguoi: user.email, giaCu, giaMoi,
       ghiChu: `Giá NY ${fmt(lk.gia_ban)} → ${fmt(giaBan)}; Giá KTV ${fmt(lk.gia_tri_cong_no)} → ${fmt(giaKtv)}`,
     }),
+    ...lenhDoiGia(c.env.DB, [{ ma, cu: giaCu, moi: giaMoi }], user.email, false),
   ]);
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
-  await tinhLaiTienTheoLk(c.env.DB, ma, user.email);
+  await xuLyGiaDoi(c.env, c.env.DB);
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true });
+});
+
+// ---------- Don lech danh muc + dong bo tay (TDH-065 phan 5, BRD thiet-ke/dong-bo-ten-lk.html buoc 4) ----------
+// Xem: Mua hang / Admin / Ke toan / Kho (+ nguoi quan ly danh muc). Bam dong bo: chi Mua hang / Admin.
+const xemLechRoles = createMiddleware<{ Bindings: Env }>(async (c, next) => {
+  const u = c.get("user");
+  if (!laMuaHangHoacAdmin(u) && !u.la_ke_toan && !u.la_kho && !u.quan_ly_danh_muc_lk) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  await next();
+});
+const docMas = (body: { mas?: unknown } | null): string[] | null =>
+  Array.isArray(body?.mas) && body.mas.length > 0 && body.mas.length <= 1000 && body.mas.every((m) => typeof m === "string") ? [...new Set(body.mas as string[])] : null;
+settingsDatMua.get("/don-lech-danh-muc", xemLechRoles, async (c) => c.json({ rows: await dsLechDanhMuc(c.env.DB, null) }));
+settingsDatMua.post("/don-lech-danh-muc/xem-truoc", xemLechRoles, async (c) => {
+  const mas = docMas(await c.req.json().catch(() => null));
+  if (!mas) return c.json({ error: "INVALID_BODY" }, 400);
+  return c.json(await xemTruocDongBo(c.env.DB, mas));
+});
+settingsDatMua.post("/don-lech-danh-muc/dong-bo", muaHangRoles, async (c) => {
+  const mas = docMas(await c.req.json().catch(() => null));
+  if (!mas) return c.json({ error: "INVALID_BODY" }, 400);
+  const kq = await dongBoLech(c.env, c.env.DB, mas, c.get("user").email);
+  c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json(kq);
 });
 
 // ?them=1 (2026-10-13, toi da 10 anh - migration 0077): THEM anh vao cuoi danh sach anh_ds. Khong co ?them (tab cu) = thay anh
@@ -826,6 +857,13 @@ settingsDatMua.post("/linh-kien/bulk-import", linhKienWriteRoles, async (c) => {
       .filter((m) => !existingMap.has(m.ma) && daGhi.has(m.ma))
       .map((m) => logLk(c.env.DB, { ma: m.ma, hanhDong: "Tao moi", ghiChu: "Nhập danh mục hàng loạt", nguoi: user.email }));
     if (logMoi.length) await c.env.DB.batch(logMoi).catch(() => undefined);
+    // Import doi ten ma da co -> don chua chot doi ten theo (TDH-065). Chi ma doi ten that trong lo nay.
+    const tenTheoFile = new Map(chunk.map((r) => [r.ma_linh_kien?.trim() ?? "", r.ten_linh_kien?.trim() || null]));
+    const maDoiTen = rowMetas.filter((m) => daGhi.has(m.ma) && existingMap.has(m.ma) && !!tenTheoFile.get(m.ma) && tenTheoFile.get(m.ma) !== existingMap.get(m.ma)!.ten_linh_kien).map((m) => m.ma);
+    if (maDoiTen.length) {
+      await c.env.DB.batch(lenhDongBoTen(c.env.DB, maDoiTen, user.email));
+      c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+    }
   }
 
   if (body.isLast) await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");

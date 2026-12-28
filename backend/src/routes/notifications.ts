@@ -1,4 +1,5 @@
 import { phamViGsx } from "../lib/gsXacNhanMay";
+import { coCanhBaoGiaSql } from "../lib/canhBaoGia";
 import { traHangTuHuySql } from "../lib/hanLyDoCham";
 import { demHoanTienCanXuLy } from "../lib/phieuHoanTien";
 import { demNopTienCanXuLy } from "../lib/nopTienQuy";
@@ -43,6 +44,8 @@ export interface DatMuaLkBreakdown {
   choKhoPxk: number;
   choKhoTraHang: number;
   choKeToanPxk: number;
+  // Phieu da khoa tien ma gia LK doi, Ke toan chua bam "Đã xem" (TDH-065). KHONG cong vao total (phieu do thuong da dem o choKeToanPxk).
+  canhBaoGiaKeToan: number;
   choKeToanTraHang: number;
   choQcTraHang: number;
   choTramDuyet: number;
@@ -88,6 +91,7 @@ const EMPTY_DAT_MUA_LK_BREAKDOWN: DatMuaLkBreakdown = {
   choKhoPxk: 0,
   choKhoTraHang: 0,
   choKeToanPxk: 0,
+  canhBaoGiaKeToan: 0,
   choKeToanTraHang: 0,
   choQcTraHang: 0,
   choTramDuyet: 0,
@@ -228,6 +232,8 @@ export async function computeDatMuaLkBreakdown(db: D1Database, user: AppUser): P
            (SELECT COUNT(*) FROM phieu_xuat_kho pxk
               WHERE pxk.trang_thai_hien_tai IN ('Dang tao phieu', 'Cho ke toan') AND pxk.trang_thai_chuyen_tien = 'KTV da chuyen'
               ${pxkClause ? `AND EXISTS (SELECT 1 FROM phieu_xuat_kho_dong pxkd JOIN dat_don_hang ddh2 ON ddh2.id = pxkd.dat_don_hang_id WHERE pxkd.phieu_xuat_kho_id = pxk.id${pxkClause.sql})` : ""}${pxkKvClause?.sql ?? ""}) as cho_ke_toan_tien,
+           (SELECT COUNT(*) FROM phieu_xuat_kho pxk WHERE ${coCanhBaoGiaSql("pxk")}
+              ${pxkClause ? `AND EXISTS (SELECT 1 FROM phieu_xuat_kho_dong pxkd JOIN dat_don_hang ddh2 ON ddh2.id = pxkd.dat_don_hang_id WHERE pxkd.phieu_xuat_kho_id = pxk.id${pxkClause.sql})` : ""}${pxkKvClause?.sql ?? ""}) as canh_bao_gia,
            -- SUA (migration 0002_tra_hang_pxk.sql): "Cho ke toan xac nhan nhap kho" khong con dat toi
            -- duoc - viec KT lien quan tra hang o giai doan PXK gio da nam SAN trong cho_ke_toan_pxk o
            -- tren (query do khong loc loai_don nen tu dong gom ca PXK tra_hang).
@@ -240,11 +246,14 @@ export async function computeDatMuaLkBreakdown(db: D1Database, user: AppUser): P
         ...(pxkKvClause?.binds ?? []),
         ...(pxkClause?.binds ?? []),
         ...(pxkKvClause?.binds ?? []),
+        ...(pxkClause?.binds ?? []),
+        ...(pxkKvClause?.binds ?? []),
         ...(traHangClause?.binds ?? []),
         ...(traHangKvClause?.binds ?? []),
       )
-      .first<{ cho_ke_toan_pxk: number; cho_ke_toan_tien: number; cho_ke_toan_tra_hang: number }>();
+      .first<{ cho_ke_toan_pxk: number; cho_ke_toan_tien: number; canh_bao_gia: number; cho_ke_toan_tra_hang: number }>();
     out.choKeToanPxk = row?.cho_ke_toan_pxk ?? 0;
+    out.canhBaoGiaKeToan = row?.canh_bao_gia ?? 0;
     out.choKeToanTien = row?.cho_ke_toan_tien ?? 0;
     out.choKeToanTraHang = row?.cho_ke_toan_tra_hang ?? 0;
   }

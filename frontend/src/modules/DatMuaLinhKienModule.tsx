@@ -60,6 +60,7 @@ const STAGE_MENU_TARGETS: { key: string; tab: string; filter: string; loaiDon?: 
   { key: "cho-ktv-chuyen-tien", tab: "phieu-xuat-kho", filter: "CHO_TIEN", loaiDon: "" },
   { key: "phieu-cho-ma-hd", tab: "phieu-xuat-kho", filter: "Dang tao phieu", loaiDon: "" },
   { key: "phieu-cho-ma-misa", tab: "phieu-xuat-kho", filter: "Cho ke toan", loaiDon: "" },
+  { key: "canh-bao-gia", tab: "phieu-xuat-kho", filter: "CANH_BAO_GIA", loaiDon: "" },
   { key: "da-chot-xong", tab: "phieu-xuat-kho", filter: "CHOT_CHUA_IN", loaiDon: "" },
   { key: "phieu-da-in", tab: "phieu-xuat-kho", filter: "DA_IN", loaiDon: "" },
   // Pipeline "Kho"/the "Kho chốt đơn xuất" nhay toi loc day du (da in + chua in) - van sang muc "Đã chốt xong".
@@ -692,6 +693,17 @@ export function DatMuaLinhKienModule({
                       label: t("Chờ mã MISA"),
                       count: pxkStatusCounts["Cho ke toan"],
                       onClick: () => stageJump("phieu-cho-ma-misa", { tab: "phieu-xuat-kho", filter: "Cho ke toan", loaiDon: "" }),
+                    },
+                  ]
+                : []),
+              // Phieu da khoa tien ma gia linh kien doi (TDH-065) - chi Ke toan / Admin.
+              ...(canKeToan
+                ? [
+                    {
+                      key: "canh-bao-gia",
+                      label: t("⚠ Giá LK đã đổi"),
+                      count: pxkStatusCounts.CANH_BAO_GIA,
+                      onClick: () => stageJump("canh-bao-gia", { tab: "phieu-xuat-kho", filter: "CANH_BAO_GIA", loaiDon: "" }),
                     },
                   ]
                 : []),

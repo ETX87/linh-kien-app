@@ -15,6 +15,7 @@ export interface DatMuaLkBadge {
   choKhoPxk?: number;
   choKhoTraHang?: number;
   choKeToanPxk?: number;
+  canhBaoGiaKeToan?: number;
   choKeToanTien?: number;
   choKeToanTraHang?: number;
   choQcTraHang?: number;
@@ -69,6 +70,7 @@ export function danhSachViecCanLam(n: NotifCounts | undefined, email: string | u
     { key: "tn_tao_pxk", label: dichSau("Phiếu chờ gửi kế toán"), count: d.choTnTaoPxk ?? 0, jump: pxk("Dang tao phieu") },
     { key: "kt_tien", label: dichSau("Xác nhận tiền KTV đã chuyển"), count: d.choKeToanTien ?? 0, jump: pxk("CHO_KT_TIEN") },
     { key: "kt_pxk", label: dichSau("Chờ mã MISA"), count: d.choKeToanPxk ?? 0, jump: pxk("Cho ke toan") },
+    { key: "kt_gia_doi", label: dichSau("Giá LK đã đổi"), count: d.canhBaoGiaKeToan ?? 0, jump: pxk("CANH_BAO_GIA") },
     { key: "kho_pxk", label: dichSau("Kho chốt đơn xuất"), count: d.choKhoPxk ?? 0, jump: pxk("Da chot xong don xuat") },
     { key: "thieu_lk", label: dichSau("Thiếu hàng cần xử lý"), count: thieuLk, jump: { tab: "thieu-lk", filter: "__VIEC__" } },
     { key: "nhan_thieu", label: dichSau("KTV báo nhận thiếu"), count: nhanThieu, jump: { tab: "thieu-lk", filter: "__VIEC__" } },

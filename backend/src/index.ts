@@ -36,6 +36,7 @@ import { xetLaiDonChoGsDuyet } from "./lib/tuDongDuyet";
 import { huyMoiPhieuTrongCu } from "./lib/pxkTuHuy";
 import { xoaThongBaoCu } from "./lib/donThongBao";
 import { runGia88SyncWithState } from "./lib/gia88Sync";
+import { xuLyGiaDoi } from "./lib/doiGia";
 import { runEtxNhanSuSyncWithState } from "./lib/etxNhanSuSync";
 import { chanGhiTuSiteKhac, gioiHanTanSuat, headerBaoMatApi } from "./lib/baoVe";
 import { layCuaSoThongTin } from "./lib/cuaSoThongTin";
@@ -141,6 +142,8 @@ export default {
     ctx.waitUntil(dongBoNgayEo(env).then((kq) => console.log("[dongBoNgayEo]", JSON.stringify({ ticket: kq.ticket, khop: kq.khop, sua: kq.sua.length, eo_ve_du: kq.ve_du.length, da_dat: kq.da_dat.length, tra_lai: kq.tra_lai.length }))).catch((err) => console.error("[dongBoNgayEo]", err)));
     // Phieu "Dang tao phieu" trong (khong con don) qua 30 phut -> tu huy (v1.538, lib/pxkTuHuy.ts huyMoiPhieuTrongCu) - moi gio.
     ctx.waitUntil(huyMoiPhieuTrongCu(env.DB).then(() => undefined).catch((err) => console.error("[huyMoiPhieuTrongCu]", err)));
+    // TDH-065: phan con lai cua hang doi tinh lai tien khi gia danh muc doi (gio 0h da chay ngay sau dong bo gia88).
+    if (new Date(event.scheduledTime).getUTCHours() !== 17) ctx.waitUntil(xuLyGiaDoi(env, env.DB).then((kq) => { if (kq.phieu || kq.con) console.log("[xuLyGiaDoi]", JSON.stringify(kq)); }).catch((err) => console.error("[xuLyGiaDoi]", err)));
     // Them 2026-09-12: PULL bang gia tu doi tac gia88 1 lan/dem luc 0h GIO VN = 17h UTC (xem
     // lib/gia88Sync.ts) - tai dung DUNG cron hang gio co san thay vi them 1 entry cron rieng, chi gate
     // theo gio de tranh chay 24 lan/ngay khong can thiet (doi tac chi khuyen nghi "moi ngay/moi ca").

@@ -1,6 +1,8 @@
 // Cac interface/type dung chung cho module "Dat mua linh kien" (tach ra tu DatMuaLinhKienModule.tsx
 // khi chia nho file - UI redesign Phase 3, phan hoi Codex 2026-08-19).
 
+import type { CanhBaoGia } from "./CanhBaoGiaLk";
+
 // Khop response cua POST /dat-mua-lk/don-hang/import/preview|commit (them 2026-08-15, tieu chi UX
 // #4) - xem processDatDonHangImportRows o backend/src/routes/datMuaLinhKien.ts.
 export interface DatDonHangImportSummary {
@@ -376,6 +378,11 @@ export interface PhieuXuatKhoRow {
   // Quy du KTV (migration 0047): da tra cho phieu (tien chuyen + quy da tru) va tong tien Ke toan xac nhan thuc nhan.
   da_thanh_toan?: number;
   tien_thuc_chuyen?: number;
+  // Canh bao "Giá LK đã đổi" (TDH-065, chi Ke toan / Admin): so dong dang mo + chenh neu tinh gia moi (danh sach); chi tiet = canh_bao_gia_ds.
+  canh_bao_gia?: number | null;
+  chenh_gia_moi?: number | null;
+  canh_bao_gia_ds?: CanhBaoGia[];
+  gia_doi?: string | null; // gia danh muc doi khi phieu chua khoa (GiaDoiPhieu.tsx, migration 0150)
   // Co PHU rieng cua Kho (migration 0032, phan hoi 2026-09-24: "chờ kho gửi hàng cho ktv, thêm 1 trạng
   // thái phụ là đã in phiếu/ chưa in phiếu") - theo doi thuan tuy, khong anh huong trang_thai_hien_tai.
   da_in_phieu: number;

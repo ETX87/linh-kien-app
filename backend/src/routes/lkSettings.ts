@@ -10,6 +10,8 @@ import { nowVN } from "../lib/vnTime";
 import { chuanMaCombo } from "../lib/lkCombo";
 import { quyVeMaChuan } from "../lib/linhKienXetDuyet";
 import { computeTonKhoChot } from "../lib/tonKhoCongTy";
+import { lenhDongBoTen } from "../lib/dongBoDonDanhMuc";
+import { bumpVersions } from "../lib/dataVersions";
 
 // Catalog "Dat mua linh kien": danh muc LK, nhom thay the, BOM tra cuu - xem migration
 // 0054_lk_danh_muc.sql + 0055_lk_bom.sql. Doc mo cho moi user da duyet (dropdown tao don), ghi
@@ -70,6 +72,9 @@ lkSettings.post("/danh-muc", quanLyDanhMuc, async (c) => {
   )
     .bind(body.ma_linh_kien.trim(), body.ten_linh_kien.trim(), body.don_vi?.trim() || null, body.ghi_chu?.trim() || null, body.anh_demo?.trim() || null, body.dac_thu ? 1 : 0, body.chi_sua_chua ? 1 : 0, user.email, nowVN())
     .first();
+  // Ma da co ma sua ten o day -> don chua chot doi ten theo (TDH-065); khong doi ten thi khong sua, khong ghi gi.
+  const kq = await c.env.DB.batch(lenhDongBoTen(c.env.DB, [body.ma_linh_kien.trim()], user.email));
+  if (kq.some((r) => (r.meta.changes ?? 0) > 0)) c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
 
   return c.json(row, 201);
 });
