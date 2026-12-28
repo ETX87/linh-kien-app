@@ -13,10 +13,11 @@ import { nowVN } from "../lib/vnTime";
 import { resyncKhuVucDerivedFieldsForAll } from "../lib/khuVucSync";
 import { generateApiKey, hashApiKey } from "../lib/partnerApiAuth";
 import { timLoaiChietKhauTheoTen, gonTenLoaiChietKhau } from "../lib/loaiChietKhau";
-import { TT_MA, docLk, logLk, demDonDungLk, chuyenMaLk, tinhLaiTienTheoLk } from "../lib/linhKienXetDuyet";
+import { TT_MA, docLk, logLk, demDonDungLk, chuyenMaLk, docGia } from "../lib/linhKienXetDuyet";
 import { bumpVersions } from "../lib/dataVersions";
 import { lenhDongBoTen } from "../lib/dongBoDonDanhMuc";
 import { khoaDonGiaTruocKhiDoiGia } from "../lib/pxkRecalculate";
+import { lenhDoiGia, xuLyGiaDoi } from "../lib/doiGia";
 import { dsAnhLk, cotAnhLk, SO_ANH_LK_TOI_DA } from "../lib/anhLinhKien";
 import { createMiddleware } from "hono/factory";
 import { docLienQuanLk } from "../lib/linhKienLienQuan";
@@ -465,7 +466,7 @@ settingsDatMua.post("/linh-kien/:ma/gop", xetDuyetMaRoles, async (c) => {
   await chuyenMaLk(c.env.DB, { maNguon: ma, maDich, tenNguon: lk.ten_linh_kien, taoMoi: null, hanhDong: "Gop ma", ghiChu: body.ghi_chu?.trim() || null, soDon, nguoi: user.email });
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
   if (soDon) {
-    await tinhLaiTienTheoLk(c.env.DB, maDich, user.email);
+    await xuLyGiaDoi(c.env, c.env.DB);
     c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   }
   return c.json({ ok: true, ma_linh_kien: maDich, so_don: soDon });
@@ -511,17 +512,20 @@ settingsDatMua.post("/linh-kien/:ma/gia-tam", muaHangRoles, async (c) => {
   const giaKtv = so(body.gia_tri_cong_no);
   if (Number.isNaN(giaBan) || Number.isNaN(giaKtv)) return c.json({ error: "GIA_KHONG_HOP_LE" }, 400);
   const fmt = (v: number | null) => (v == null ? "trống" : v.toLocaleString("vi-VN"));
+  const giaCu = (await docGia(c.env.DB, ma))!;
+  const giaMoi = { ...giaCu, ny: giaBan, ktv: giaKtv };
   await khoaDonGiaTruocKhiDoiGia(c.env.DB, [ma]); // phieu da khoa tien giu gia cu (TDH-065)
   await c.env.DB.batch([
     c.env.DB.prepare("UPDATE linh_kien SET gia_ban = ?, gia_tri_cong_no = ?, nguoi_cap_nhat = ?, nguoi_sua_cuoi = ?, ngay_cap_nhat = ? WHERE ma_linh_kien = ?")
       .bind(giaBan, giaKtv, user.email, user.email, nowVN(), ma),
     logLk(c.env.DB, {
-      ma, hanhDong: "Gia tam", nguoi: user.email,
+      ma, hanhDong: "Gia tam", nguoi: user.email, giaCu, giaMoi,
       ghiChu: `Giá NY ${fmt(lk.gia_ban)} → ${fmt(giaBan)}; Giá KTV ${fmt(lk.gia_tri_cong_no)} → ${fmt(giaKtv)}`,
     }),
+    ...lenhDoiGia(c.env.DB, [{ ma, cu: giaCu, moi: giaMoi }], user.email, false),
   ]);
   await refreshHash(c.env.DB, "linh_kien", "linh_kien", "ma_linh_kien");
-  await tinhLaiTienTheoLk(c.env.DB, ma, user.email);
+  await xuLyGiaDoi(c.env, c.env.DB);
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true });
 });

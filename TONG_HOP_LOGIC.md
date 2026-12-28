@@ -367,3 +367,7 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 - **Đơn giá lưu lúc khoá tiền (TDH-065, chưa lên bản thật)**: phiếu khoá tiền (Kế toán đã duyệt tiền, hoặc đã qua bước Đang tạo phiếu) thì đơn giá sau chiết khấu của từng dòng Mua / TRỪ CÔNG NỢ
   được lưu lại. Từ đó tiền dòng, tiền phiếu, file MISA (kể cả tải lại phiếu đã chốt) tính theo giá đã lưu, danh mục đổi giá không ảnh hưởng. Giá chốt tay vẫn thắng; sửa SL = SL mới × giá đã lưu.
   Kế toán huỷ duyệt tiền, đơn rời phiếu, đổi mã / loại đề xuất / yêu cầu hoá đơn → bỏ giá đã lưu, tính lại. Phiếu chưa khoá luôn theo giá danh mục hiện tại.
+- **Giá danh mục đổi → phiếu chưa khoá tính lại ngay (TDH-065, chưa lên bản thật)**: nguồn đổi giá: gia88 ban đêm, giá tạm, đổi / gộp mã. Đơn chưa khoá tiền lấy giá mới (giá chốt tay giữ nguyên), phiếu Đang tạo phiếu
+  tính lại tiền, kể cả phiếu chỉ đổi mức chiết khấu vì đơn khác cùng ngày đổi giá. KTV chưa chuyển: chỉ ghi trên phiếu + log. KTV đã chuyển mà tổng tăng: phiếu về "Chờ KTV chuyển bổ sung", báo KTV đúng số thiếu.
+  KTV đã chuyển mà tổng giảm: giữ "KTV đã chuyển", báo KTV; "Số tiền thực nhận" điền sẵn số KTV đã chuyển để phần thừa vào quỹ khi Kế toán duyệt. Phiếu đã khoá tiền không đổi.
+  Lịch sử mã ghi "Đổi giá" (cũ → mới) và "Đồng bộ giá đơn" (số đơn, số phiếu tính lại, số phiếu giữ giá cũ).

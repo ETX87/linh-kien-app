@@ -3456,5 +3456,18 @@ const tuDien: Record<string, string> = {
   "vượt hạn mức": "over the limit by",
   "Chưa lưu — giá của đơn giữ như cũ": "Not saved — the order price is unchanged",
   "Giá dự phòng nhập tay cần ghi lý do mới lưu được": "A hand-entered reserve price needs a reason to be saved",
+  "Chờ KTV chuyển bổ sung": "Awaiting technician top-up",
+  "Cần chuyển bổ sung": "Top-up transfer needed",
+  "giá linh kiện đã đổi sau khi KTV chuyển tiền": "part price changed after the technician transferred",
+  "Giá linh kiện đã đổi — KTV đã chuyển bổ sung": "Part price changed — technician has transferred the difference",
+  "Giá linh kiện đã giảm — không phải chuyển thêm, phần thừa vào quỹ khi Kế toán duyệt:": "Part price dropped — no further transfer needed, the surplus goes to the fund once Accounting approves:",
+  "Giá linh kiện đã đổi — tiền phiếu tính lại:": "Part price changed — slip total recalculated:",
+  "Giá linh kiện của đơn khác đổi làm thay đổi mức chiết khấu của phiếu này.": "A price change on another order changed this slip's discount level.",
+  "giá niêm yết": "list price",
+  "Giá đổi lúc": "Price changed at",
+  "cần": "required",
+  "Tiền phiếu tính theo giá sau chiết khấu:": "Slip total uses the discounted price:",
+  "(đã chuyển": "(transferred",
+  ", chờ Kế toán duyệt)": ", awaiting Accounting approval)",
 };
 export default tuDien;

@@ -1715,3 +1715,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: 25 phép thử đạt (12 phép mới); typecheck; Worker khởi động được. Đối chiếu dữ liệu thật (đọc về máy, đã xoá): 4.049 phiếu đã khoá, lưu giá 4.854 dòng, 0 phiếu đổi tiền;
   giả lập đổi giá toàn bộ danh mục: 0 phiếu đã khoá đổi tiền, 31 / 34 phiếu chưa khoá đổi theo giá mới.
 - Còn dở: phần 3 – 6. Phần 6 chạy bù lưu giá cho phiếu cũ; 66 phiếu cũ có tiền tính lại khác tiền đã lưu trên phiếu, xem lại trước khi chạy bù.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 3/6: giá đổi thì phiếu chưa khoá tính lại, KTV chuyển bổ sung (chưa lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 3".
+- Who: KTV, Kế toán, Mua hàng. When: ngay khi giá danh mục đổi (gia88 ban đêm, giá tạm, đổi / gộp mã). Where: phiếu xuất và chi tiết đơn › Chuyển tiền; chuông; Bảng giá › chi tiết mã › lịch sử.
+  What: phiếu chưa khoá tính lại tiền; KTV đã chuyển mà thiếu thì về "Chờ KTV chuyển bổ sung" kèm số thiếu; giá giảm thì phần thừa vào quỹ. Why: tránh phiếu mang giá cũ, KTV chuyển sai số.
+  How: KTV mở phiếu, xem ô vàng, chuyển đúng số thiếu, thêm ảnh, bấm "Đã chuyển".
+- Lỗi thấy khi xem màn hình và đã sửa: "Còn phải chuyển" hiện cả tổng phiếu dù KTV chỉ thiếu phần chênh; "Số tiền thực nhận" điền sẵn số mới khi giá giảm, Kế toán bấm luôn thì phần thừa không vào quỹ KTV.
+- Kiểm thử: 41 phép thử đạt (16 phép mới); typecheck 2 bên, build; xem chi tiết phiếu trên app chạy với dữ liệu giả (Kế toán màn máy tính, KTV khung rộng 500px).
+  Chưa xem bằng mắt: khung 375px, danh sách phiếu, dòng mới ở lịch sử mã. Để phần 6.
+- Còn dở: phần 4 – 6.

@@ -54,6 +54,20 @@ function moTaLoi(err: unknown): string {
 
 const INPUT = "focus-ring w-full bg-white border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-sm";
 
+/** "Niêm yết 381.000 → 395.000 · KTV …" tu 2 bo gia JSON {ny, ktv, dp}; chi neu gia co doi. */
+function moTaDoiGia(l: LinhKienLogRow): string {
+  try {
+    const cu = JSON.parse(l.gia_cu ?? "{}") as Record<string, number | null>;
+    const moi = JSON.parse(l.gia_moi ?? "{}") as Record<string, number | null>;
+    const so = (n?: number | null) => (n == null ? "trống" : n.toLocaleString("vi-VN"));
+    return [["ny", "niêm yết"], ["ktv", "KTV"], ["dp", "dự phòng"]]
+      .filter(([k]) => (cu[k!] ?? null) !== (moi[k!] ?? null))
+      .map(([k, ten]) => `${ten} ${so(cu[k!])} → ${so(moi[k!])}`).join(" · ");
+  } catch {
+    return "";
+  }
+}
+
 function moTaLog(l: LinhKienLogRow): string {
   switch (l.hanh_dong) {
     case "Tao moi":
@@ -80,6 +94,10 @@ function moTaLog(l: LinhKienLogRow): string {
       return `Đổi tên (gia88): ${l.ten_cu ?? ""} → ${l.ten_moi ?? ""}`;
     case "Dong bo ten don":
       return `Đồng bộ tên đơn: ${l.ghi_chu ?? ""} đổi sang tên ${l.ten_moi ?? ""}`;
+    case "Doi gia gia88":
+      return `Đổi giá: ${moTaDoiGia(l)}`;
+    case "Dong bo gia don":
+      return `Đồng bộ giá đơn: ${l.ghi_chu ?? ""}`;
     default:
       return l.hanh_dong;
   }

@@ -3774,7 +3774,7 @@ datMuaLinhKien.get("/don-hang/:id", async (c) => {
   const pxk = await c.env.DB.prepare(
     `SELECT pxk.id, pxk.trang_thai_hien_tai as trang_thai, pxk.so_tien_can_chuyen, pxk.trang_thai_chuyen_tien,
             pxk.bang_chung_chuyen_tien_url, pxk.bang_chung_chuyen_tien_anh, pxk.bang_chung_chuyen_tien_ghi_chu, pxk.nguoi_nhan_hang, pxk.ma_xuat_kho,
-            pxk.ly_do_tu_choi_chuyen_tien, pxk.tu_choi_chuyen_tien_luc, pxk.da_thanh_toan, pxk.bang_chung_tien_doc,
+            pxk.gia_doi, pxk.ly_do_tu_choi_chuyen_tien, pxk.tu_choi_chuyen_tien_luc, pxk.da_thanh_toan, pxk.bang_chung_tien_doc,
             pxk.ma_xuat_kho_xac_nhan, pxk.ma_misa, pxk.ma_van_don, pxk.ngay_tao, pxk.nguoi_tao, pxk.loai_don,
             (SELECT COUNT(*) FROM phieu_xuat_kho_dong d2 WHERE d2.phieu_xuat_kho_id = pxk.id) as so_dong,
             -- Thong tin thung hang Kho gui KTV (v1.589): ghi chu Kho nhap luc chuyen "Dang gui KTV" (lan gan nhat) - truoc chi nam o log phieu.

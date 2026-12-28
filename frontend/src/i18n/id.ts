@@ -3456,5 +3456,18 @@ const tuDien: Record<string, string> = {
   "vượt hạn mức": "melebihi batas",
   "Chưa lưu — giá của đơn giữ như cũ": "Tidak disimpan — harga pesanan tidak berubah",
   "Giá dự phòng nhập tay cần ghi lý do mới lưu được": "Harga cadangan manual memerlukan alasan untuk disimpan",
+  "Chờ KTV chuyển bổ sung": "Menunggu teknisi transfer tambahan",
+  "Cần chuyển bổ sung": "Perlu transfer tambahan",
+  "giá linh kiện đã đổi sau khi KTV chuyển tiền": "harga suku cadang berubah setelah teknisi transfer",
+  "Giá linh kiện đã đổi — KTV đã chuyển bổ sung": "Harga suku cadang berubah — teknisi sudah transfer tambahan",
+  "Giá linh kiện đã giảm — không phải chuyển thêm, phần thừa vào quỹ khi Kế toán duyệt:": "Harga suku cadang turun — tidak perlu transfer lagi, kelebihan masuk dana setelah disetujui Akuntansi:",
+  "Giá linh kiện đã đổi — tiền phiếu tính lại:": "Harga suku cadang berubah — total slip dihitung ulang:",
+  "Giá linh kiện của đơn khác đổi làm thay đổi mức chiết khấu của phiếu này.": "Perubahan harga pada pesanan lain mengubah tingkat diskon slip ini.",
+  "giá niêm yết": "harga resmi",
+  "Giá đổi lúc": "Harga berubah pada",
+  "cần": "diperlukan",
+  "Tiền phiếu tính theo giá sau chiết khấu:": "Total slip memakai harga setelah diskon:",
+  "(đã chuyển": "(sudah ditransfer",
+  ", chờ Kế toán duyệt)": ", menunggu persetujuan Akuntansi)",
 };
 export default tuDien;

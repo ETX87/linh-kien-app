@@ -42,7 +42,7 @@ import {
   DON_HANG_TRANG_THAI_TONE_ALL, DON_HANG_ROW_STYLE, TRANG_THAI_DOT_TONE, DON_CUA_TOI_TRANG_THAI_OPTIONS,
   DON_CUA_TOI_TRANG_THAI_OPTIONS_ALL, DON_HANG_DANG_MO, BULK_LOG_ERROR_MESSAGES, TRA_HANG_BULK_ERROR_MESSAGES, YEU_CAU_HOA_DON_OPTIONS,
   CHINH_SACH_OPTIONS, YEU_CAU_HOA_DON_SHORT_LABELS, TRA_HANG_TRANG_THAI_OPTIONS, TAT_CA_LOAI_TRANG_THAI_OPTIONS,
-  CHUYEN_TIEN_TONE, CHUYEN_TIEN_OPTIONS, PXK_TRANG_THAI_TONE, PXK_TRANG_THAI_OPTIONS,
+  PXK_TRANG_THAI_TONE, PXK_TRANG_THAI_OPTIONS,
   THIEU_LK_TRANG_THAI_TONE, THIEU_LK_TRANG_THAI_OPTIONS,
   TRANG_THAI_PXK_DON_OPTIONS, TRANG_THAI_PXK_DON_TONE, THANH_TOAN_DON_OPTIONS, THANH_TOAN_DON_TONE,
 } from "./constants";
@@ -71,6 +71,7 @@ import { GanKhachLe } from "./KhachLeSdt";
 import { NguoiTao, NguoiNhan } from "../../components/ui/TenNguoi";
 import { useLocCot, LocCotButton, LocCotBar, type LocCotCfg } from "../../components/ui/LocCot";
 import { NguoiNhanSide, NutMoSideNguoiNhan, useHienSideNguoiNhan } from "./NguoiNhanSide";
+import { ChuyenTienBadge, GiaDoiCanhBao, tienBoSung } from "./GiaDoiPhieu";
 import { TienPhieuVaQuy, TienBiBotCanhBao, BangChungAnhList, BangChungChuyenTienForm, docAnhBangChung, RutLaiBangChungButton } from "./BangChungChuyenTien";
 import { TraHangDetailModal } from "./TraHangTab";
 import { luuGia, KhoiGiaNgoaiLe } from "./giaNgoaiLe";
@@ -97,6 +98,7 @@ interface PxkInfo {
   ly_do_tu_choi_chuyen_tien?: string | null; // Ke toan tu choi bang chung (migration 0046)
   tu_choi_chuyen_tien_luc?: string | null;
   da_thanh_toan?: number; // quy du KTV (migration 0047)
+  gia_doi?: string | null; // gia danh muc doi khi phieu chua khoa (GiaDoiPhieu.tsx)
   quy_du?: number | null;
   bang_chung_chuyen_tien_ghi_chu: string | null;
   nguoi_nhan_hang: string | null;
@@ -1784,10 +1786,12 @@ export function DonHangDetailModal({
                     daThanhToan={pxk.da_thanh_toan ?? 0}
                     daDuyet={pxk.trang_thai_chuyen_tien === "TN da duyet"}
                     quyDu={pxk.quy_du ?? 0}
+                    boSung={tienBoSung(pxk)}
                   />
                   <TienBiBotCanhBao ds={pxk.tien_bi_bot} ten={(e) => (e ? formatNguoiDisplay(e, ktvDisplayMap) : "")} />
+                  <GiaDoiCanhBao p={pxk} />
                   <KvRow label={t("Trạng thái chuyển tiền")}>
-                    <StatusBadge value={pxk.trang_thai_chuyen_tien ?? ""} tones={CHUYEN_TIEN_TONE} options={CHUYEN_TIEN_OPTIONS} />
+                    <ChuyenTienBadge p={pxk} />
                   </KvRow>
                   {/* Nhieu anh (2026-09-29, BangChungChuyenTien.tsx) - form ben duoi tu hien anh khi dang nop. */}
                   {!(currentEmail === pxk.nguoi_nhan_hang && pxk.trang_thai_chuyen_tien === "Cho KTV chuyen") && docAnhBangChung(pxk).length > 0 && (

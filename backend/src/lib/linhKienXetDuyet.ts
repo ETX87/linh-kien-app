@@ -1,6 +1,7 @@
 import { nowVN } from "./vnTime";
-import { khoaDonGiaTruocKhiDoiGia, taiTinhPxkMoCuaKtv } from "./pxkRecalculate";
+import { khoaDonGiaTruocKhiDoiGia } from "./pxkRecalculate";
 import { lenhDongBoTen } from "./dongBoDonDanhMuc";
+import { lenhDoiGia, type BoGia } from "./doiGia";
 
 // Luong "Linh kien moi cho xet duyet ma chuan" (2026-09-30, migration 0053). Nguoi co "Quan ly danh muc LK" tao LK
 // moi (ma tu dat, co the dung/sai ma that) -> "Cho xet duyet"; nhan vien Mua hang (users.la_mua_hang) / Admin:
@@ -46,13 +47,13 @@ export async function docLk(db: D1Database, ma: string): Promise<LinhKienXetDuye
 
 export function logLk(
   db: D1Database,
-  a: { ma: string; hanhDong: string; maCu?: string | null; maMoi?: string | null; tenCu?: string | null; tenMoi?: string | null; ghiChu?: string | null; soDon?: number | null; nguoi: string | null },
+  a: { ma: string; hanhDong: string; maCu?: string | null; maMoi?: string | null; tenCu?: string | null; tenMoi?: string | null; ghiChu?: string | null; soDon?: number | null; nguoi: string | null; giaCu?: BoGia; giaMoi?: BoGia },
 ): D1PreparedStatement {
   return db
     .prepare(
-      "INSERT INTO linh_kien_log (ma_linh_kien, hanh_dong, ma_cu, ma_moi, ten_cu, ten_moi, ghi_chu, so_don, nguoi_thuc_hien, thoi_gian) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO linh_kien_log (ma_linh_kien, hanh_dong, ma_cu, ma_moi, ten_cu, ten_moi, ghi_chu, so_don, nguoi_thuc_hien, thoi_gian, gia_cu, gia_moi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
-    .bind(a.ma, a.hanhDong, a.maCu ?? null, a.maMoi ?? null, a.tenCu ?? null, a.tenMoi ?? null, a.ghiChu ?? null, a.soDon ?? null, a.nguoi, nowVN());
+    .bind(a.ma, a.hanhDong, a.maCu ?? null, a.maMoi ?? null, a.tenCu ?? null, a.tenMoi ?? null, a.ghiChu ?? null, a.soDon ?? null, a.nguoi, nowVN(), a.giaCu ? JSON.stringify(a.giaCu) : null, a.giaMoi ? JSON.stringify(a.giaMoi) : null);
 }
 
 /**
@@ -90,19 +91,6 @@ export async function demDonDungLk(db: D1Database, ma: string): Promise<{ tong: 
     .bind(ma)
     .first<{ tong: number; con_hieu_luc: number }>();
   return { tong: r?.tong ?? 0, con_hieu_luc: r?.con_hieu_luc ?? 0 };
-}
-
-/**
- * Tinh lai tien PXK dang tao + nhan chiet khau cua MOI KTV co don con hieu luc dung ma nay - gia don tinh theo gia
- * HIEN TAI trong danh muc (pxkRecalculate.ts) nen gop sang ma khac gia / doi gia tam la doi tien. Dung lai
- * taiTinhPxkMoCuaKtv() (khong viet cong thuc gia moi).
- */
-export async function tinhLaiTienTheoLk(db: D1Database, ma: string, nguoi: string): Promise<void> {
-  const { results } = await db
-    .prepare(`SELECT DISTINCT nguoi_nhan_hang FROM dat_don_hang WHERE ma_lk = ? AND ${DON_CON_HIEU_LUC_SQL} AND nguoi_nhan_hang IS NOT NULL`)
-    .bind(ma)
-    .all<{ nguoi_nhan_hang: string }>();
-  for (const r of results) await taiTinhPxkMoCuaKtv(db, r.nguoi_nhan_hang, nguoi);
 }
 
 /**
@@ -151,5 +139,14 @@ export async function chuyenMaLk(
   if (a.taoMoi) stmts.push(logLk(db, { ma: B, hanhDong: a.taoMoi.giuChoDuyet ? "Cap nhat" : "Xac nhan", maCu: A, maMoi: B, tenCu: a.tenNguon, tenMoi: a.taoMoi.ten, soDon: a.soDon, nguoi: a.nguoi }));
   else stmts.push(logLk(db, { ma: B, hanhDong: "Gop ma", maCu: A, maMoi: B, tenCu: a.tenNguon, ghiChu: a.ghiChu, soDon: a.soDon, nguoi: a.nguoi }));
   stmts.push(...lenhDongBoTen(db, [A, B], a.nguoi)); // A da co ma_chuan = B -> ticket THB con ghi ma A cung lay ten B
+  // Gop vao ma khac gia: don chua khoa tinh lai theo gia ma B (noi goi chay xuLyGiaDoi sau batch). Doi ma A -> B moi: gia chep nguyen, khong doi.
+  if (!a.taoMoi) {
+    const [cu, moi] = await Promise.all([docGia(db, A), docGia(db, B)]);
+    if (cu && moi) stmts.push(...lenhDoiGia(db, [{ ma: B, cu, moi }], a.nguoi, false));
+  }
   await db.batch(stmts);
+}
+
+export async function docGia(db: D1Database, ma: string): Promise<BoGia | null> {
+  return db.prepare("SELECT gia_ban AS ny, gia_tri_cong_no AS ktv, gia_du_phong AS dp FROM linh_kien WHERE ma_linh_kien = ?").bind(ma).first<BoGia>();
 }

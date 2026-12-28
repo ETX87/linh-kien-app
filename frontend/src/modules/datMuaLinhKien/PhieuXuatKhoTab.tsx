@@ -34,7 +34,7 @@ import { KhoXuatBadge, ChuyenKhoXuatCard, MIEN_XUAT_SUA_DUOC, KhuVucPxkBadge, Ch
 import { DonHangDetailModal } from "./DonCuaToiTab";
 import { XemAnhNhanh, BangChungAnhPxk, anhXemCuaPxk, type AnhXem } from "./XemAnhNhanh";
 import { LoaiChietKhauPicker, LoaiChietKhauText, LoaiChietKhauChip, HoaDonGiaNiemYet, TienDaTraDon, useLoaiChietKhauList, duocDoiLoaiChietKhau, tenLoaiChietKhau } from "./LoaiChietKhau";
-import { PXK_TRANG_THAI_TONE, CHUYEN_TIEN_TONE, PXK_TRANG_THAI_OPTIONS, CHUYEN_TIEN_OPTIONS, TRANG_THAI_DOT_TONE, PXK_LOG_ONLY_OPTIONS, PXK_LOG_ONLY_TONE, MIEN_XUAT_LABEL, type MienXuat } from "./constants";
+import { PXK_TRANG_THAI_TONE, PXK_TRANG_THAI_OPTIONS, CHUYEN_TIEN_OPTIONS, TRANG_THAI_DOT_TONE, PXK_LOG_ONLY_OPTIONS, PXK_LOG_ONLY_TONE, MIEN_XUAT_LABEL, type MienXuat } from "./constants";
 import {
   describeApiError, formatNguoiDisplay, useKtvDisplayMap, ktvOptionLabel, invalidatePipelineCounts,
   trangThaiLabel, LOAI_DON_TONE, laTruCongNo,
@@ -51,6 +51,7 @@ import { NguoiNhanSide, NutMoSideNguoiNhan, useHienSideNguoiNhan } from "./Nguoi
 import { LenDay, LenTren, useGdMoi } from "../../gd/oDich";
 import { MenuTai } from "./MenuTai";
 import { NutKtDuyetNhanh, ThanhDuyetNhanhPxk, type PxkDuyetNhanh } from "./DuyetNhanhPxk";
+import { ChuyenTienBadge, GiaDoiCanhBao, tienBoSung } from "./GiaDoiPhieu";
 import { BangChungAnhList, BangChungChuyenTienForm, docAnhBangChung, DuyetChuyenTienForm, LichSuKhoanChuyen, RutLaiBangChungButton, TienPhieuVaQuy, TienBiBotCanhBao, TuChoiChuyenTienButton, type KhoanChuyenTien } from "./BangChungChuyenTien";
 import { doiNguoiThanhTen, formatPersonDisplay, usePersonDirectory } from "../../lib/personDisplay";
 import { luuGia, KhoiGiaNgoaiLe } from "./giaNgoaiLe";
@@ -852,7 +853,7 @@ export function PhieuXuatKhoTab({
     },
     {
       key: "chuyen_tien", header: t("Chuyển tiền"), filter: loc("chuyen_tien"),
-      render: (r) => (r.so_tien_can_chuyen != null ? <StatusBadge phu value={r.trang_thai_chuyen_tien ?? ""} tones={CHUYEN_TIEN_TONE} options={CHUYEN_TIEN_OPTIONS} /> : <span className="text-[var(--ink-400)] text-xs">{t("Không cần")}</span>),
+      render: (r) => (r.so_tien_can_chuyen != null ? <ChuyenTienBadge phu p={r} /> : <span className="text-[var(--ink-400)] text-xs">{t("Không cần")}</span>),
     },
     // Anh bang chung chuyen tien xem nhanh ngay tren danh sach (2026-09-29, giong cot "Ảnh" man Quỹ & chuyển tiền) - bam anh
     // mo lightbox, khong xo dong.
@@ -923,7 +924,7 @@ export function PhieuXuatKhoTab({
           <div className="flex items-center gap-1.5 pt-0.5">
             {viec && <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--amber-700)]">→ {viec}</span>}
             {!viec && <span className="flex-1" />}
-            {chuyenTienCho && <StatusBadge value={r.trang_thai_chuyen_tien ?? ""} tones={CHUYEN_TIEN_TONE} options={CHUYEN_TIEN_OPTIONS} />}
+            {chuyenTienCho && <ChuyenTienBadge p={r} />}
             {coInPhieu && (r.da_in_phieu ? <span title={t("Đã in phiếu")} className="shrink-0 text-xs text-[var(--color-success-strong)]">{t("🖨 Đã in")}</span> : <Badge tone="warning">{t("Chưa in")}</Badge>)}
           </div>
         )}
@@ -2247,10 +2248,12 @@ export function PxkDetailModal({
             daDuyet={pxk.trang_thai_chuyen_tien === "TN da duyet"}
             quyDu={data?.quyDu}
             quyKh={!!pxk.quy_kh}
+            boSung={tienBoSung(pxk)}
           />
           <KhoiGiaNgoaiLe ds={(data?.donHang ?? []).flatMap((x) => (x.gia_ngoai_le ? [{ ma_lk: x.ma_lk, g: x.gia_ngoai_le }] : []))} tenNguoi={(e) => formatPersonDisplay(e, personDir)} />
           <TienBiBotCanhBao ds={pxk.tien_bi_bot} ten={(e) => (e ? formatNguoiDisplay(e, ktvDisplayMap) : "")} onMoDon={setDonDetailId} />
-          <KvRow label={t("Trạng thái")}><StatusBadge value={pxk.trang_thai_chuyen_tien ?? ""} tones={CHUYEN_TIEN_TONE} options={CHUYEN_TIEN_OPTIONS} /></KvRow>
+          <GiaDoiCanhBao p={pxk} />
+          <KvRow label={t("Trạng thái")}><ChuyenTienBadge p={pxk} /></KvRow>
           {/* Nhieu anh (2026-09-29, BangChungChuyenTien.tsx) - dang "Cho KTV chuyen" thi form ben duoi tu hien anh. */}
           {pxk.trang_thai_chuyen_tien !== "Cho KTV chuyen" && docAnhBangChung(pxk).length > 0 && (
             <KvRow label={t("Bằng chứng")}><BangChungAnhPxk pxk={pxk} doiSoat={canKeToan || canTacNghiep || isAdmin} ten={(e) => (e ? formatNguoiDisplay(e, ktvDisplayMap) : "")} /></KvRow>

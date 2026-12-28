@@ -2335,3 +2335,7 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   sửa thông tin quyết định giá. `lib/pxkRecalculate.ts`: `tinhToanPxk` dùng `gia_khoa` khi `khoa_ck = 1`; `pxkDaKhoaTienSql(a)` = điều kiện phiếu khoá; `khoaDonGiaPxk(db, id)` ghi dòng còn thiếu (gọi sau Kế toán duyệt tiền,
   gửi kế toán, cuối `taiTinhPxk`); `khoaDonGiaTruocKhiDoiGia(db, mas)` = lưới an toàn, PHẢI gọi trước mọi đường đổi giá danh mục (`gia88Sync`, `/gia-tam`, `chuyenMaLk` khi gộp).
   Đổi `ma_lk` của đơn bằng UPDATE trực tiếp phải kèm `gia_khoa = NULL`; `chuyenMaLk` thì giữ (món hàng không đổi).
+- **Phần 3 — giá đổi, phiếu chưa khoá tính lại**: `lib/doiGia.ts`. Mọi đường đổi giá danh mục gọi `lenhDoiGia(db, ds, nguoi)` CUỐI batch (ghi log, cập nhật `gia_de_xuat` đơn chưa khoá, xếp KTV vào hàng đợi `gia_doi_cho_tinh`)
+  rồi `xuLyGiaDoi(env, db)` sau batch (tối đa 20 KTV / lượt vì D1 giới hạn truy vấn; còn lại cron mỗi giờ làm tiếp, trừ 17h UTC là giờ gia88). Migration `0150`: `linh_kien_log.gia_cu / gia_moi` (JSON `{ny, ktv, dp}`),
+  `phieu_xuat_kho.gia_doi` (JSON `GiaDoiPhieu`), bảng `gia_doi_cho_tinh`. Kế toán từ chối bằng chứng → `gia_doi = NULL`; KTV xác nhận chuyển lại → `xong = 1`.
+  FE `datMuaLinhKien/GiaDoiPhieu.tsx`: `GiaDoiCanhBao` (ô trên phiếu), `ChuyenTienBadge` (nhãn "Chờ KTV chuyển bổ sung" — chỉ là nhãn, giá trị DB vẫn `Cho KTV chuyen`), `tienBoSung`, `tienDaBaoChuyen` (bản sao ở backend).

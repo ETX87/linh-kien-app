@@ -565,7 +565,7 @@ export async function taiTinhPxkMoCuaKtv(db: D1Database, nguoiNhanHang: string |
 // Don CHUA vao PXK nao cung duoc gan loai chiet khau theo tong ngay ngay tu luc tao (chot 2026-09-28) - tu
 // doi moi khi tong ngay doi (goi trong taiTinhPxkMoCuaKtv). Chi nhom Mua + TRỪ CÔNG NỢ con hieu luc; loai
 // chinh thuc van duoc tinh lai khi don vao PXK (taiTinhPxk).
-async function ganLoaiChietKhauDonChuaPxk(db: D1Database, nguoiNhanHang: string): Promise<void> {
+export async function ganLoaiChietKhauDonChuaPxk(db: D1Database, nguoiNhanHang: string): Promise<void> {
   const { results } = await db
     .prepare(
       `SELECT ddh.id FROM dat_don_hang ddh
@@ -649,6 +649,9 @@ export async function taiTinhPxk(
   capNhatTongTien = true,
   nguoiXuLy?: string,
   nguoiCanBangQuy: string | undefined = nguoiXuLy, // ghi log "Trừ quỹ dư"/"Hoàn tiền về quỹ" (tao phieu moi: co, du khong log sua tong)
+  // Tinh lai vi gia danh muc doi (lib/doiGia.ts): lyDo ghi vao log; daChuyen = so KTV da bao chuyen - tong moi khong vuot so nay thi GIU "KTV đã chuyển"
+  // (Ke toan duyet theo so thuc nhan, phan thua vao quy), vuot thi ve "Cho KTV chuyen" bo sung.
+  doiGia?: { lyDo: string; daChuyen: number | null },
 ): Promise<PxkCalculation> {
   const pxk = await db.prepare(
     "SELECT loai_don, so_tien_can_chuyen, trang_thai_chuyen_tien, trang_thai_hien_tai, da_thanh_toan, doi_tac_ma FROM phieu_xuat_kho WHERE id = ?",
@@ -698,7 +701,8 @@ export async function taiTinhPxk(
     // chuyen bo sung" roi ngay lap tuc canBangPxk lai dua len "KTV da chuyen" = 2 dong log gay hieu nham moi lan them 1 don).
     const duTien = soTienLuu != null && soTienLuu <= (pxk.da_thanh_toan ?? 0);
     const giuDaDuyet = pxk.trang_thai_chuyen_tien === "TN da duyet" && duTien;
-    const giuChoKeToan = pxk.trang_thai_chuyen_tien === "KTV da chuyen" && duTien;
+    const giamDoGia = !!doiGia && soTienLuu != null && doiGia.daChuyen != null && soTienLuu <= doiGia.daChuyen;
+    const giuChoKeToan = pxk.trang_thai_chuyen_tien === "KTV da chuyen" && (duTien || giamDoGia);
     const giuTrangThai = giuDaDuyet || giuChoKeToan;
     await db.prepare(
       `UPDATE phieu_xuat_kho
@@ -709,10 +713,13 @@ export async function taiTinhPxk(
     ).bind(soTienLuu, soTienLuu, giuTrangThai ? 1 : 0, giuTrangThai ? 1 : 0, pxkId).run();
     if (nguoiXuLy) {
       const datLaiChuyenTien = !giuTrangThai && pxk.trang_thai_chuyen_tien != null && pxk.trang_thai_chuyen_tien !== "Cho KTV chuyen";
+      const boSung = doiGia?.daChuyen != null && soTienLuu != null ? soTienLuu - doiGia.daChuyen : 0;
       const ghiChu = `Tự tính lại ${(pxk.so_tien_can_chuyen ?? 0).toLocaleString("vi-VN")}đ → ${totalCanChuyen.toLocaleString("vi-VN")}đ` +
         (datLaiChuyenTien ? ` — đặt lại chuyển tiền từ "${NHAN_CHUYEN_TIEN[pxk.trang_thai_chuyen_tien!] ?? pxk.trang_thai_chuyen_tien}" về "Chờ KTV chuyển" — giữ bằng chứng cũ, KTV chuyển bổ sung/tải thêm ảnh rồi xác nhận lại` : "") +
         (giuDaDuyet ? ` — tiền KTV đã chuyển không đổi, giữ "Kế toán đã duyệt" (không cần xác nhận lại)` : "") +
-        (giuChoKeToan ? ` — phiếu đã thanh toán ${(pxk.da_thanh_toan ?? 0).toLocaleString("vi-VN")}đ, đủ tiền, KTV không cần chuyển thêm` : "");
+        (doiGia ? ` — ${doiGia.lyDo}${boSung > 0 ? `. Đã báo KTV chuyển bổ sung ${boSung.toLocaleString("vi-VN")}đ` : ""}` : "") +
+        (giuChoKeToan && !duTien ? ` — KTV đã chuyển ${(doiGia?.daChuyen ?? 0).toLocaleString("vi-VN")}đ, không phải chuyển thêm; phần thừa vào quỹ khi Kế toán duyệt` : "") +
+        (giuChoKeToan && duTien ? ` — phiếu đã thanh toán ${(pxk.da_thanh_toan ?? 0).toLocaleString("vi-VN")}đ, đủ tiền, KTV không cần chuyển thêm` : "");
       await db.prepare(
         "INSERT INTO phieu_xuat_kho_log (phieu_xuat_kho_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)",
       ).bind(pxkId, "Da sua tong tien can chuyen", nguoiXuLy, nowVN(), ghiChu).run();

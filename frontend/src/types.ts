@@ -59,11 +59,13 @@ export type TrangThaiMaLk = "Cho xet duyet" | "Da xac nhan" | "Tu dong duyet" | 
 export interface LinhKienLogRow {
   id: number;
   ma_linh_kien: string;
-  hanh_dong: "Tao moi" | "Xac nhan" | "Cap nhat" | "Doi ma" | "Gop ma" | "Tu choi" | "Gia tam" | "Tu dong duyet" | "Doi ten gia88" | "Dong bo ten don";
+  hanh_dong: "Tao moi" | "Xac nhan" | "Cap nhat" | "Doi ma" | "Gop ma" | "Tu choi" | "Gia tam" | "Tu dong duyet" | "Doi ten gia88" | "Dong bo ten don" | "Doi gia gia88" | "Dong bo gia don";
   ma_cu: string | null;
   ma_moi: string | null;
   ten_cu: string | null;
   ten_moi: string | null;
+  gia_cu?: string | null; // JSON {ny, ktv, dp} (migration 0150)
+  gia_moi?: string | null;
   ghi_chu: string | null;
   so_don: number | null;
   nguoi_thuc_hien: string | null;

@@ -6,6 +6,7 @@ import { TT_MA, logLk } from "./linhKienXetDuyet";
 import { bumpVersions } from "./dataVersions";
 import { lenhDongBoTen } from "./dongBoDonDanhMuc";
 import { khoaDonGiaTruocKhiDoiGia } from "./pxkRecalculate";
+import { doiGiaThat, lenhDoiGia, xuLyGiaDoi, type MaDoiGia } from "./doiGia";
 
 // Dong bo (PULL, 1 chieu tu doi tac ve) danh muc linh_kien tu API gia88 - chay 1 lan/dem qua cron
 // (xem index.ts scheduled(), gate theo gio UTC=17 tuc 0h VN) hoac bam tay qua routes/gia88Sync.ts.
@@ -70,7 +71,7 @@ export async function runGia88Sync(env: Env, db: D1Database): Promise<Gia88SyncR
   let changedCount = 0;
   let insertedCount = 0;
   let tuDongDuyet = 0;
-  const maDoiGia: string[] = []; // ma co gia NY / KTV / du phong doi trong luot nay
+  const maDoiGia: MaDoiGia[] = []; // ma co gia NY / KTV / du phong doi trong luot nay
   const maDoiTen: string[] = []; // ma co ten doi trong luot nay -> don chua chot doi ten theo (TDH-065)
 
   for (const item of items) {
@@ -92,7 +93,8 @@ export async function runGia88Sync(env: Env, db: D1Database): Promise<Gia88SyncR
       continue;
     }
 
-    if (existing.gia_ban !== item.giaNY || existing.gia_tri_cong_no !== item.giaKTV || existing.gia_du_phong !== item.giaDuPhong) maDoiGia.push(ma);
+    const doiGia: MaDoiGia = { ma, cu: { ny: existing.gia_ban, ktv: existing.gia_tri_cong_no, dp: existing.gia_du_phong }, moi: { ny: item.giaNY, ktv: item.giaKTV, dp: item.giaDuPhong } };
+    if (doiGiaThat(doiGia)) maDoiGia.push(doiGia);
 
     // LK tao trong app dang "Cho xet duyet" ma gia88 co DUNG ma nay (chot 2026-09-30) -> lay ten + moi gia theo gia88,
     // chuyen "Tu dong duyet" (ngay_cap_nhat moi -> day sang DVBH/Sua chua + cache o chon tao don nhan ten moi). Ten tren
@@ -160,15 +162,15 @@ export async function runGia88Sync(env: Env, db: D1Database): Promise<Gia88SyncR
     );
   }
 
-  statements.push(...lenhDongBoTen(db, maDoiTen, null)); // cuoi batch: danh muc da mang ten moi
+  statements.push(...lenhDongBoTen(db, maDoiTen, null), ...lenhDoiGia(db, maDoiGia, null)); // cuoi batch: danh muc da mang ten, gia moi
 
   if (statements.length > 0) {
-    await khoaDonGiaTruocKhiDoiGia(db, maDoiGia); // phieu da khoa tien: luu gia CU truoc khi danh muc doi
+    await khoaDonGiaTruocKhiDoiGia(db, maDoiGia.map((d) => d.ma)); // phieu da khoa tien: luu gia CU truoc khi danh muc doi
     await db.batch(statements);
     const { results } = await db.prepare("SELECT * FROM linh_kien ORDER BY ma_linh_kien").all();
     await computeAndStoreHash(db, "linh_kien", results);
   }
-  if (tuDongDuyet > 0 || maDoiTen.length > 0) await bumpVersions(db, ["dat_mua_lk"]);
+  if (tuDongDuyet > 0 || maDoiTen.length > 0 || maDoiGia.length > 0) await bumpVersions(db, ["dat_mua_lk"]);
 
   return { changedCount, insertedCount, total: items.length };
 }
@@ -184,6 +186,8 @@ export async function runGia88SyncWithState(env: Env, db: D1Database): Promise<v
       .prepare("UPDATE gia88_sync_state SET last_run_at = ?, last_status = 'ok', changed_count = ?, last_error = NULL WHERE id = 1")
       .bind(nowVN(), result.changedCount + result.insertedCount)
       .run();
+    // Bang gia da ghi xong. Tinh lai phieu chua khoa + bao KTV; loi o day khong lam hong dong bo gia, cron moi gio lam tiep phan con lai.
+    await xuLyGiaDoi(env, db).then((kq) => console.log("[xuLyGiaDoi]", JSON.stringify(kq))).catch((err) => console.error("[xuLyGiaDoi]", err));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await db
