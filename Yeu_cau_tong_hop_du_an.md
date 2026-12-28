@@ -354,3 +354,8 @@ từng mảng) — 2 phần đầu là nơi có khả năng cao nhất cần "đ
 
 - KTV vượt hạn mức dự phòng: Kế toán / Tác nghiệp nhập giá thấp hơn giá hệ thống cho đơn MUA DỰ TRỮ phải ghi lý do; đơn MUA HÀNG nhập giá bằng / thấp hơn giá dự phòng cũng vậy.
 - Người nhập tự ghi lý do là lưu được; KTV không thấy lý do. BRD: `thiet-ke/chan-gia-du-phong.html`.
+
+## Kế toán, Kho đổi mã linh kiện trên đơn từ app đổi trả (TDH-073 · 3TNV-2601392, 28/12/2026, v1.648)
+
+- Kế toán, Tác nghiệp, Kho, Admin đổi mã linh kiện của đơn tạo từ app Bảo hành đổi trả khi phiếu "Đang tạo phiếu"; bắt buộc lý do; thiếu tồn thì cảnh báo, vẫn lưu được. Đơn thường: Kho không đổi được.
+- BRD: `thiet-ke/ke-toan-doi-ma-don-doi-tra.html`.

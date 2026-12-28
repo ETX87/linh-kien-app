@@ -287,6 +287,8 @@ export interface DonHangRow {
   duoc_doi_khu_vuc?: boolean;
   // Nguoi xem doi duoc loai de xuat cua don (chi tiet don, v1.424 - backend lib/doiLoaiDeXuat.ts: quyen + don chua xu ly tien / Kho chua tiep nhan).
   duoc_doi_loai_de_xuat?: boolean;
+  // TDH-073: Ke toan / Kho doi duoc ma LK cua don tao tu app Bao hanh doi tra (phieu "Đang tạo phiếu" - backend lib/doiMaDonDoiTra.ts).
+  duoc_doi_ma_lk?: boolean;
   // Trang thai phieu xuat kho + chuyen tien THEO DON (2026-09-29) - MA do backend suy tu PXK chua don (lib/trangThaiDonPxk.ts),
   // nhan o TRANG_THAI_PXK_DON_OPTIONS / THANH_TOAN_DON_OPTIONS (constants.ts). Chi co o GET /don-hang (danh sach).
   trang_thai_pxk?: string | null;

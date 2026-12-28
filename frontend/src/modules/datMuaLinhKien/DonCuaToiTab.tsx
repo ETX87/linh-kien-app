@@ -66,6 +66,7 @@ import { LoaiGoiYKhoi, LoaiGoiYBadge } from "./CongNoSuaChua";
 import { KhieuNaiBox } from "./KhieuNai";
 import { HuyDonKhoi, YeuCauHuyChip } from "./YeuCauHuy";
 import { DoiLoaiDeXuatButton } from "./DoiLoaiDeXuat";
+import { DoiMaLkButton } from "./DoiMaLk";
 import { TongNgayKtvInfo } from "./TongNgayKtv";
 import { GanKhachLe } from "./KhachLeSdt";
 import { NguoiTao, NguoiNhan } from "../../components/ui/TenNguoi";
@@ -1657,6 +1658,9 @@ export function DonHangDetailModal({
                   >
                     {d.ma_lk}
                   </button>
+                  {d.duoc_doi_ma_lk && !isEditMode && (
+                    <span className="ml-1.5"><DoiMaLkButton don={d} options={danhMuc} addToast={addToast} onDone={invalidate} /></span>
+                  )}
                 </KvRow>
                 {/* MUA HÀNG CÔNG NỢ ĐỐI TÁC (v1.403) */}
                 {d.doi_tac_ma && (
@@ -1681,7 +1685,7 @@ export function DonHangDetailModal({
                   <KvRow label={t("Tạo từ")}>
                     <span>{t("App Bảo hành đổi trả")}</span>
                     {d.nguon_tao_id && <span className="font-mono"> · {d.nguon_tao_id}</span>}
-                    <span className="text-[11px] text-[var(--color-text-secondary)]"> · {t("sửa linh kiện / số lượng trên app Bảo hành đổi trả")}</span>
+                    <span className="text-[11px] text-[var(--color-text-secondary)]"> · {d.duoc_doi_ma_lk ? t("sửa số lượng / ghi chú trên app Bảo hành đổi trả") : t("sửa linh kiện / số lượng trên app Bảo hành đổi trả")}</span>
                   </KvRow>
                 )}
                 {/* The thong tin don Lada (2026-10-20, "ID lada đang không hiện UI thông tin case") - cung the tra cuu

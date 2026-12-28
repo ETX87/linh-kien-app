@@ -51,6 +51,7 @@ import { quyVeMaChuan } from "../lib/linhKienXetDuyet";
 import { tachComboDong } from "../lib/lkCombo";
 import { tuDongXacNhanHangVe, donHangVeMotPhan } from "../lib/tuDongHangVe";
 import { doiLoaiDeXuatDon, duocDoiLoaiDeXuat, lyDoKhongDoiDuoc, DOI_LDE_DUOC_SQL } from "../lib/doiLoaiDeXuat";
+import { doiMaDonDoiTra, duocDoiMaDon, xemTonMaMoi } from "../lib/doiMaDonDoiTra";
 import { layKetQuaMuaHang } from "../lib/muaHangClient";
 import { lenEoMuaHang, docCauHinhEo, chuanCauHinh, KHOA_CAU_HINH_EO } from "../lib/lenEoMuaHang";
 
@@ -3827,7 +3828,7 @@ datMuaLinhKien.get("/don-hang/:id", async (c) => {
   }
   return c.json({
     donHang: { ...ddh, gia_ngoai_le: laVanPhong(user) ? (await ngoaiLeCuaCacDon(c.env.DB, [id])).get(id) ?? null : null, cases, logs: logsHienThi, giaiTrinh, qua_han_ly_do_cham: quaHan, tien_uoc_tinh: tienUocTinh, tra_bang_quy: traBangQuy, cong_no_nhan: congNoNhan, duoc_doi_khu_vuc: await duocDoiKhuVucDon(c.env.DB, user, id),
-      duoc_doi_loai_de_xuat: await duocDoiLoaiDeXuatChiTiet(c.env.DB, user, id) },
+      duoc_doi_loai_de_xuat: await duocDoiLoaiDeXuatChiTiet(c.env.DB, user, id), duoc_doi_ma_lk: await duocDoiMaDon(c.env.DB, user, id) },
     pxk: pxk ?? null, thieuLk: thieuLk ?? null,
   });
 });
@@ -5311,6 +5312,20 @@ datMuaLinhKien.post("/don-hang/:id/kiem-tra-gia", async (c) => {
   if (!d) return c.json({ error: "NOT_FOUND" }, 404);
   const gia = body.gia_chot == null ? null : Number(body.gia_chot);
   return c.json({ chi_tiet: gia === d.gia_chot ? null : await kiemTraGiaNhapTay(c.env.DB, id, { gia_chot: gia, ma_lk: d.ma_lk, loai_de_xuat: d.loai_de_xuat, so_luong: d.sl }) });
+});
+
+// TDH-073: Ke toan / Kho doi MA LK tren don tao tu app Bao hanh doi tra khi phieu "Dang tao phieu" - quyen + dieu kien + ghi: lib/doiMaDonDoiTra.ts.
+datMuaLinhKien.get("/don-hang/:id/doi-ma-lk", async (c) => {
+  const kq = await xemTonMaMoi(c.env.DB, c.get("user"), c.req.param("id"), c.req.query("ma_lk") ?? "");
+  if ("error" in kq) return c.json({ error: kq.error }, kq.status);
+  return c.json(kq);
+});
+datMuaLinhKien.post("/don-hang/:id/doi-ma-lk", async (c) => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>);
+  const kq = await doiMaDonDoiTra(c.env, c.get("user"), c.req.param("id"), body);
+  if ("error" in kq) return c.json({ error: kq.error, ton: kq.ton, can: kq.can }, kq.status);
+  c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json(kq);
 });
 
 // Co `duoc_doi_loai_de_xuat` o chi tiet don: dung quyen + don con doi duoc (DOI_LDE_DUOC_SQL).

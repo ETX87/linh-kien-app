@@ -148,6 +148,12 @@ export const GENERIC_ERROR_MESSAGES: Record<string, string> = {
   MA_DON_BH_KHONG_HOP_LE: "Mã đơn bảo hành quá dài (tối đa 40 ký tự)",
   DOI_LOAI_CONG_NO_SUA_CHUA: "Không đổi được loại đề xuất giữa đơn công nợ sửa chữa và loại khác — hủy đơn rồi đặt lại",
   DON_TAO_TU_APP_DOI_TRA: "Đơn tạo từ app Bảo hành đổi trả — sửa linh kiện / số lượng / ghi chú trên app đó",
+  // Doi ma LK don tu app doi tra (TDH-073).
+  KHONG_PHAI_DON_DOI_TRA: "Chỉ đổi mã ở đây với đơn cấp linh kiện tạo từ app Bảo hành đổi trả",
+  DOI_MA_CHI_KHI_DANG_TAO_PHIEU: "Chỉ đổi được mã khi phiếu đang tạo — phiếu chờ Kế toán thì Kế toán trả về trước",
+  MA_LK_KHONG_DOI: "Mã mới trùng mã đang đặt",
+  THIEU_LY_DO_DOI_MA: "Chưa ghi lý do đổi mã",
+  MA_MOI_THIEU_TON: "Mã mới không đủ hàng — xem cảnh báo rồi bấm “Vẫn lưu mã mới”",
   DON_DOI_TAC_KHAC_PHIEU: "Đơn công nợ đối tác chỉ vào phiếu riêng của đúng đối tác đó (không lẫn đơn thường)",
   NHIEU_DOI_TAC_TRONG_1_PXK: "1 phiếu chỉ gom đơn của cùng 1 đối tác (hoặc toàn đơn thường)",
   NHIEU_LOAI_DE_XUAT_TRONG_1_PXK: "1 phiếu chỉ gom đơn cùng loại đề xuất (riêng MUA HÀNG và MUA HÀNG CÓ ID được chung phiếu) — chọn lại các đơn cùng loại",

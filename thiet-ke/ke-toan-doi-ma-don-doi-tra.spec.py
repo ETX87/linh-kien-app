@@ -50,7 +50,7 @@ MK2 = pop("Chi tiết đơn bảo hành · Cấp linh kiện (app Bảo hành đ
 BRD = {
     "ten": "Kế toán, Kho đổi mã linh kiện trên đơn từ app đổi trả",
     "ban": 3, "ngay": "28/12/2026", "lan": "đầy đủ", "ma_may": "TDH-073 · 3TNV-2601392",
-    "thay": "Thay bản 2", "trang_thai": "Đã chốt nội dung · chờ duyệt trên Mây",
+    "thay": "Thay bản 2", "trang_thai": "Đã chốt 28/12/2026 · chủ hệ thống cho làm trước · v1.648",
     "phu": "App Đặt linh kiện 3T › Phiếu xuất kho và chi tiết đơn; app Bảo hành đổi trả nhận mã mới. Số liệu lấy trưa 28/12/2026; tên và mã đơn trong hình là minh hoạ.",
     "hien_trang": [
         "Kế toán đã đổi được mã linh kiện trên đơn thường khi phiếu còn <b>Đang tạo phiếu</b>. Từ 01/12/2026 Kế toán đã đổi mã trên <b>77 đơn</b>.",

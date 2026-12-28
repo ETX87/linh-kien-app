@@ -1770,3 +1770,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Bản 3 (28/12/2026): chủ hệ thống thêm (nguyên văn): "cho phép cả kho". Kho (6 tài khoản) đổi mã như Kế toán, bắt buộc lý do, Kế toán vẫn chốt cuối. Còn 1 câu: Kho đổi trên đơn thường không (đề xuất: không). Bản 2 giữ ở `-v2`.
 - Chốt bản 3 (28/12/2026), nguyên văn: "Chỉ đơn đổi trả. Chốt BRD theo bản 3; đơn thường vẫn do Kế toán đổi". Hết câu cần chốt. Chờ mã TDH để commit, mã MAY đã duyệt để sửa code.
 - Mã việc: TDH-073 · 3TNV-2601392 (hạn 05/01/2027). Chờ mã MAY đã duyệt mới sửa code.
+
+## 28/12/2026 — v1.648: TDH-073 · 3TNV-2601392 — Kế toán, Kho đổi mã linh kiện trên đơn từ app đổi trả
+
+- Chủ hệ thống cho làm trước khi có mã MAY (nguyên văn): "việc này ko ảnh hưởng đến các luồng khóa, nên có thể tự triển khai trước". Làm theo BRD bản 3 (`thiet-ke/ke-toan-doi-ma-don-doi-tra.html`).
+- Đã làm: `backend/src/lib/doiMaDonDoiTra.ts`, `GET` + `POST /dat-mua-lk/don-hang/:id/doi-ma-lk`, cờ `duoc_doi_ma_lk` ở chi tiết đơn, nút "Đổi mã LK" (`DoiMaLk.tsx`), bản dịch EN / ID. Không migration.
+- Who: Kế toán, Tác nghiệp, Kho, Admin đổi; NV sửa chữa / Admin BH thấy mã mới bên app đổi trả. When: phiếu "Đang tạo phiếu" (kể cả Kế toán vừa trả về). Where: chi tiết đơn › Mã tham chiếu › Mã LK.
+  What: đổi đúng mã linh kiện, giữ số DDH và phiếu. Why: PCN-005121 kẹt 8 đơn vì cả hai app đều khoá. How: bấm nút → chọn mã → ghi lý do → Lưu; mã mới thiếu tồn thì cảnh báo, bấm "Vẫn lưu mã mới".
+- Kiểm thử ở máy (D1 tạm, dữ liệu giả): 32 ca qua API theo vai Kế toán / Kho / KTV / GS, gồm 2 người bấm cùng lúc, thiếu tồn, phiếu chờ Kế toán / đã chốt, đơn thường, đơn trừ công nợ, đơn mua hàng có giá chốt,
+  và app đổi trả kéo về thấy mã mới. Bấm thử giao diện bằng vai Kho. Typecheck, build qua.
