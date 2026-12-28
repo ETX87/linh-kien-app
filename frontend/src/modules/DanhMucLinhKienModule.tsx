@@ -25,6 +25,7 @@ import { useAuth } from "../auth/AuthContext";
 import { formatLkLabel } from "./datMuaLinhKien/helpers";
 import { BomHangTab } from "./danhMucLinhKien/BomHangTab";
 import { ThayTheTab } from "./danhMucLinhKien/ThayTheTab";
+import { DonLechTab } from "./danhMucLinhKien/DonLechTab";
 import { ComboTab } from "./danhMucLinhKien/ComboTab";
 import { Money } from "../components/ui/Money";
 import { timLk, sapTheoDiem } from "../lib/timLinhKien";
@@ -594,6 +595,7 @@ const TABS = [
   { key: "thay-the", label: "Linh kiện thay thế" },
   { key: "combo", label: "Combo" },
   { key: "tu-khoa", label: "Từ khóa tìm kiếm" },
+  { key: "don-lech", label: "Đơn lệch danh mục" },
 ];
 
 // Tach ra khoi SettingsModule.tsx (truoc la 1 tab trong trang Settings Admin-only) thanh module
@@ -617,14 +619,17 @@ export function DanhMucLinhKienModule({ timBanDau }: { timBanDau?: { q: string; 
   // Sua tu khoa / dong nghia = cung nhom sua combo (backend lkSettings quanLyCombo).
   const canSuaTuKhoa = !!u && (!!u.quan_ly_danh_muc_lk || !!u.la_mua_hang || u.vai_tro === "Admin");
   // KTV/Ve tinh thuan (khong co quyen sua/xet duyet/tac nghiep/ke toan) - xem DanhMucTab.ktvXem.
+  // Đơn lệch danh mục (TDH-065): khop xemLechRoles o backend settingsDatMua.ts; bam dong bo chi Mua hang / Admin.
+  const xemDonLech = canSuaTuKhoa || !!u?.la_ke_toan || !!u?.la_kho;
   const ktvThuan = !!u && (!!u.la_ktv_dvbh || !!u.la_ve_tinh) && !canSuaTuKhoa && !u.la_tac_nghiep && !u.la_ke_toan;
   return (
     <div className="anim-in">
-      <Tabs active={tab} onChange={setTab} tabs={ktvThuan ? TABS.filter((t) => t.key !== "tu-khoa") : TABS} />
+      <Tabs active={tab} onChange={setTab} tabs={TABS.filter((t) => (t.key !== "tu-khoa" || !ktvThuan) && (t.key !== "don-lech" || xemDonLech))} />
       {tab === "danh-muc" && <DanhMucTab timBanDau={timBanDau ?? null} />}
       {tab === "bom-hang" && <BomHangTab />}
       {tab === "thay-the" && <ThayTheTab />}
       {tab === "combo" && <ComboTab />}
+      {tab === "don-lech" && xemDonLech && <DonLechTab />}
       {tab === "tu-khoa" && <DongNghiaTab canSua={canSuaTuKhoa} />}
     </div>
   );

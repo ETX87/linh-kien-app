@@ -18,6 +18,7 @@ import { bumpVersions } from "../lib/dataVersions";
 import { lenhDongBoTen } from "../lib/dongBoDonDanhMuc";
 import { khoaDonGiaTruocKhiDoiGia } from "../lib/pxkRecalculate";
 import { lenhDoiGia, xuLyGiaDoi } from "../lib/doiGia";
+import { dongBoLech, dsLechDanhMuc, xemTruocDongBo } from "../lib/lechDanhMuc";
 import { dsAnhLk, cotAnhLk, SO_ANH_LK_TOI_DA } from "../lib/anhLinhKien";
 import { createMiddleware } from "hono/factory";
 import { docLienQuanLk } from "../lib/linhKienLienQuan";
@@ -528,6 +529,29 @@ settingsDatMua.post("/linh-kien/:ma/gia-tam", muaHangRoles, async (c) => {
   await xuLyGiaDoi(c.env, c.env.DB);
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
   return c.json({ ok: true });
+});
+
+// ---------- Don lech danh muc + dong bo tay (TDH-065 phan 5, BRD thiet-ke/dong-bo-ten-lk.html buoc 4) ----------
+// Xem: Mua hang / Admin / Ke toan / Kho (+ nguoi quan ly danh muc). Bam dong bo: chi Mua hang / Admin.
+const xemLechRoles = createMiddleware<{ Bindings: Env }>(async (c, next) => {
+  const u = c.get("user");
+  if (!laMuaHangHoacAdmin(u) && !u.la_ke_toan && !u.la_kho && !u.quan_ly_danh_muc_lk) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  await next();
+});
+const docMas = (body: { mas?: unknown } | null): string[] | null =>
+  Array.isArray(body?.mas) && body.mas.length > 0 && body.mas.length <= 1000 && body.mas.every((m) => typeof m === "string") ? [...new Set(body.mas as string[])] : null;
+settingsDatMua.get("/don-lech-danh-muc", xemLechRoles, async (c) => c.json({ rows: await dsLechDanhMuc(c.env.DB, null) }));
+settingsDatMua.post("/don-lech-danh-muc/xem-truoc", xemLechRoles, async (c) => {
+  const mas = docMas(await c.req.json().catch(() => null));
+  if (!mas) return c.json({ error: "INVALID_BODY" }, 400);
+  return c.json(await xemTruocDongBo(c.env.DB, mas));
+});
+settingsDatMua.post("/don-lech-danh-muc/dong-bo", muaHangRoles, async (c) => {
+  const mas = docMas(await c.req.json().catch(() => null));
+  if (!mas) return c.json({ error: "INVALID_BODY" }, 400);
+  const kq = await dongBoLech(c.env, c.env.DB, mas, c.get("user").email);
+  c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json(kq);
 });
 
 // ?them=1 (2026-10-13, toi da 10 anh - migration 0077): THEM anh vao cuoi danh sach anh_ds. Khong co ?them (tab cu) = thay anh

@@ -1735,3 +1735,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Khác BRD: "Theo giá mới" ghi cạnh số tiền ở cột "Tiền cần chuyển", không thêm cột riêng; "Đã xem" xem lại ở đầu chi tiết phiếu, không phải trong Lịch sử phiếu; đơn không đổi tiền thì không cảnh báo.
 - Kiểm thử: 55 phép thử đạt (14 phép mới); typecheck 2 bên, build; xem màn máy tính + khung 375px với dữ liệu giả, bấm "Đã xem" chạy đủ. Đã xem bù phần 3: danh sách phiếu, khung 375px, lịch sử mã.
 - Còn dở: phần 5 – 6.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 5/6: màn Đơn lệch danh mục + đồng bộ tay (chưa lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 5".
+- Who: Mua hàng, Admin bấm; Kế toán, Kho, người quản lý danh mục xem. When: kiểm tra định kỳ, có người báo lệch, chạy bù lần đầu. Where: Bảng giá › Đơn lệch danh mục.
+  What: danh sách mã còn đơn mang tên / giá cũ, xem trước rồi đồng bộ, tải Excel. Why: sửa đơn lệch từ trước và khi có sự cố. How: tick mã, bấm "Đồng bộ N đơn", xem popup, bấm "Đồng bộ".
+- Khác BRD: bỏ ô lọc "Đổi từ ngày", thay bằng cột "Danh mục cập nhật" lọc / sắp xếp được; thêm cột Ticket THB; phiếu đổi tiền thật chỉ tính ở popup, cột ngoài là số phiếu sẽ tính lại.
+- Kiểm thử: 63 phép thử đạt (8 phép mới); typecheck 2 bên, build; xem màn máy tính, khung 375px, giao diện mới, vai Kế toán, bấm đồng bộ xong danh sách rỗng (dữ liệu giả).
+- Số thật 28/12 (chỉ đọc, 0,25 giây): 33 mã, 86 đơn cần đồng bộ (84 lệch tên, 3 lệch giá, 1 đơn lệch cả hai), 0 phiếu phải tính lại.
+- Còn dở: phần 6 (thử toàn bộ, lên bản thật, chạy bù).

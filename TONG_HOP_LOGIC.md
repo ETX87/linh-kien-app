@@ -374,3 +374,6 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
 - **Cảnh báo Kế toán "Giá LK đã đổi" (TDH-065, chưa lên bản thật)**: phiếu đã khoá tiền nhưng chưa chốt xong đơn xuất giữ giá đã duyệt; danh mục đổi làm đơn giá của đơn khác đi (cùng loại chiết khấu) thì sinh cảnh báo.
   Kế toán / Admin thấy ở menu Phiếu xuất › ⚠ Giá LK đã đổi (có số đếm), Cần làm ở Trang chủ, nhãn trên dòng phiếu, ô đầu chi tiết phiếu. Popup nêu giá đã duyệt, ngày và người tạo đơn, giá mới, ngày đổi, SL, chênh.
   Chỉ xem và bấm "Đã xem", không có cách áp giá mới. Tự đóng khi phiếu chốt / trừ kho / huỷ, Kế toán huỷ duyệt tiền, đơn rời phiếu, có giá chốt tay, hoặc giá quay về giá đã duyệt. Đã xem rồi mà giá đổi tiếp thì cảnh báo lại.
+- **Màn Bảng giá › Đơn lệch danh mục (TDH-065, chưa lên bản thật)**: mỗi dòng 1 mã còn đơn / ticket mang tên hoặc giá cũ trong phạm vi đồng bộ (bình thường danh sách rỗng vì danh mục đổi là đơn đổi theo ngay).
+  Mua hàng / Admin tick mã, xem trước phiếu nào đổi tiền, KTV nào phải chuyển bổ sung, phiếu khoá nào chỉ cảnh báo, rồi bấm đồng bộ. Kế toán, Kho, người quản lý danh mục chỉ xem; KTV không thấy.
+  Quy tắc giống đường tự động: đơn đã chốt / đã xuất giữ nguyên, phiếu khoá tiền chỉ cảnh báo Kế toán (mức giá Kế toán đã xem rồi thì không báo lại). Chạy lại lần 2 không đổi gì.

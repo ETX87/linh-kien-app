@@ -177,7 +177,7 @@ r = await goi("ad@t", "/api/phieu-xuat-kho/N7/chuyen-tien", { trang_thai: "KTV d
 ok("KTV xac nhan chuyen bo sung: o canh bao danh dau xong", () => { assert.equal(r.ma, 200, JSON.stringify(r)); assert.equal(gd("N7").xong, 1); assert.equal(P("N7").trang_thai_chuyen_tien, "KTV da chuyen"); });
 await dem0({ P3: { ny: 340000, ktv: 220000 } });
 ok("gia tang tiep sau khi da bo sung: tinh tu so moi da chuyen (430k -> 440k thieu 10k)", () => assert.deepEqual([gd("N7").da_chuyen, gd("N7").bo_sung], [430000, 10000]));
-fs.rmSync(tmp, { recursive: true, force: true }); console.log("6. Canh bao Ke toan: phieu da khoa ma gia doi (phan 4)");
+console.log("6. Canh bao Ke toan: phieu da khoa ma gia doi (phan 4)");
 for (const e of ["c1@t", "c2@t", "c3@t", "c4@t", "c5@t"]) chen("users", { email: e, ten: e, la_ktv_dvbh: 1, trang_thai_duyet: "Da duyet" });
 for (const ma of ["Q1", "Q2"]) lkG(ma);
 const cb = (id, tt) => q(`SELECT * FROM canh_bao_gia_lk WHERE phieu_xuat_kho_id = ? ${tt ? `AND trang_thai = '${tt}'` : ""} ORDER BY id`, id);
@@ -215,4 +215,29 @@ await giaQ({ Q1: { ktv: 205000 } }); sq.exec("UPDATE phieu_xuat_kho SET trang_th
 ok("chot xong phieu: canh bao tu dong", () => assert.equal(cb("C1", "mo").length, 0));
 sq.exec("UPDATE phieu_xuat_kho SET trang_thai_chuyen_tien = 'Cho KTV chuyen' WHERE id = 'C2'");
 ok("Ke toan huy duyet tien: canh bao tu dong (phieu tinh lai gia moi)", () => assert.equal(cb("C2", "mo").length, 0));
-console.log(`\nDAT ${dem} kiem tra`); process.exit(0);
+console.log("7. Don lech danh muc + dong bo tay (phan 5)");
+// Lech san: danh muc doi thang trong DB (nhu truoc khi co tinh nang / su co), khong qua duong tu dong.
+await goi("ad@t", "/api/settings/don-lech-danh-muc/dong-bo", { mas: [...new Set(q("SELECT ma_linh_kien m FROM linh_kien").map((x) => x.m))] }); // don sach du lieu cua cac phan tren
+const lech = async (e = "mh@t") => (await lay(e, "/api/settings/don-lech-danh-muc")).d.rows;
+const sach = await lech(); ok("dong bo het -> danh sach rong", () => assert.deepEqual(sach, []));
+for (const e of ["d1@t", "d2@t", "d3@t", "d4@t"]) chen("users", { email: e, ten: e, la_ktv_dvbh: 1, trang_thai_duyet: "Da duyet" });
+chen("users", { email: "kho@t", ten: "Kho", la_kho: 1, trang_thai_duyet: "Da duyet" });
+lkG("R1"); lkG("R2"); lk("R3", "R3 cu"); bo("R3", "R3 cu"); sq.exec("UPDATE dat_don_hang SET gia_de_xuat = 100000 WHERE ma_lk = 'R3'");
+await phieu("D1", "d1@t", [["R1", 2]]); await phieu("D2", "d2@t", [["R1", 2]]); daChuyen("D2"); await phieu("D3", "d3@t", [["R1", 2]], "Cho ke toan", "TN da duyet"); await m.khoaDonGiaPxk(db, "D3");
+await phieu("D4", "d4@t", [["R1", 2]], "Da chot xong don xuat", "TN da duyet"); await m.khoaDonGiaPxk(db, "D4");
+sq.exec("UPDATE linh_kien SET gia_ban = 330000, gia_tri_cong_no = 214000 WHERE ma_linh_kien = 'R1'; UPDATE linh_kien SET ten_linh_kien = 'R3 moi' WHERE ma_linh_kien = 'R3'");
+const ds5 = await lech();
+ok("danh sach: dung 2 ma, dung so don / phieu / giu nguyen", () => { assert.deepEqual(ds5.map((x) => x.ma).sort(), ["R1", "R3"]); const a = ds5.find((x) => x.ma === "R1"), b = ds5.find((x) => x.ma === "R3");
+  assert.deepEqual([a.don_ten, a.don_gia, a.don_doi, a.phieu_tinh_lai, a.phieu_khoa, a.giu, a.gia_cu_max, a.gia.ny], [0, 2, 2, 2, 1, 2, 300000, 330000]); assert.deepEqual([b.don_ten, b.ticket, b.don_gia, b.giu, b.ten_cu, b.ten_moi], [DOI.length, 1, 0, GIU.length, "R3 cu", "R3 moi"]); });
+const quyen = [(await lay("kt@t", "/api/settings/don-lech-danh-muc")).ma, (await lay("kho@t", "/api/settings/don-lech-danh-muc")).ma, (await lay("d1@t", "/api/settings/don-lech-danh-muc")).ma, (await goi("kt@t", "/api/settings/don-lech-danh-muc/dong-bo", { mas: ["R1"] })).ma, (await goi("kho@t", "/api/settings/don-lech-danh-muc/dong-bo", { mas: ["R1"] })).ma];
+ok("quyen: Ke toan, Kho xem; KTV khong; Ke toan, Kho khong bam duoc", () => assert.deepEqual(quyen, [200, 200, 403, 403, 403]));
+const xt = (await goi("mh@t", "/api/settings/don-lech-danh-muc/xem-truoc", { mas: ["R1", "R3"] })).d;
+ok("xem truoc: 2 phieu 400k -> 428k, D2 bo sung 28.000, D3 chi canh bao; khong ghi gi", () => { assert.deepEqual(xt.phieu_doi_tien.map((p) => [p.id, p.tien_cu, p.tien_moi, p.bo_sung]).sort(), [["D1", 400000, 428000, 0], ["D2", 400000, 428000, 28000]]); assert.deepEqual(xt.canh_bao.map((p) => [p.id, p.so_don, p.chenh]), [["D3", 1, 28000]]); assert.equal(P("D1").so_tien_can_chuyen, 400000); assert.equal(cb("D3").length, 0); });
+let k5 = (await goi("mh@t", "/api/settings/don-lech-danh-muc/dong-bo", { mas: ["R1", "R3"] })).d;
+ok("dong bo: ket qua khop xem truoc", () => { assert.deepEqual([k5.ma, k5.ticket, k5.phieu_doi_tien, k5.bao_ktv, k5.canh_bao, k5.ktv_cho], [2, 1, 2, 1, 1, 0]); dung("R3", "R3 moi", "R3 cu"); for (const p of ["D1", "D2"]) assert.equal(P(p).so_tien_can_chuyen, 428000); assert.equal(P("D2").trang_thai_chuyen_tien, "Cho KTV chuyen"); assert.match(JSON.stringify(tb("d2@t")), /bổ sung 28\.000đ/); assert.equal(P("D3").so_tien_can_chuyen, 400000); assert.equal(cb("D3", "mo").length, 1); assert.equal(P("D4").so_tien_can_chuyen, 400000); assert.equal(cb("D4").length, 0); });
+ok("Lich su ma ghi nguoi bam", () => { assert.equal(log("R1", "Dong bo gia don").at(-1).nguoi_thuc_hien, "mh@t"); assert.equal(log("R3", "Dong bo ten don").at(-1).nguoi_thuc_hien, "mh@t"); });
+const nl = q("SELECT COUNT(*) n FROM linh_kien_log")[0].n; k5 = (await goi("mh@t", "/api/settings/don-lech-danh-muc/dong-bo", { mas: ["R1", "R3"] })).d; const sau5 = await lech();
+ok("chay lai lan 2: 0 don, khong ghi them", () => { assert.equal(k5.don, 0); assert.deepEqual(sau5, []); assert.equal(q("SELECT COUNT(*) n FROM linh_kien_log")[0].n, nl); });
+const c3 = cb("D3", "mo")[0]; await goi("kt@t", "/api/phieu-xuat-kho/D3/canh-bao-gia/da-xem", { ds: [{ id: c3.id, doi_luc: c3.doi_luc }] }); const sau6 = await lech();
+ok("Ke toan da xem -> khong hien lai la lech", () => assert.deepEqual(sau6, []));
+fs.rmSync(tmp, { recursive: true, force: true }); console.log(`\nDAT ${dem} kiem tra`); process.exit(0);

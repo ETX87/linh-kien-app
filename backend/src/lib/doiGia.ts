@@ -40,7 +40,7 @@ const NHOM_TINH_TIEN = (a: string) => `(${a}.loai_don = 'mua' OR (${a}.loai_don 
   AND instr(COALESCE(${a}.loai_de_xuat, ''), 'TRỪ CÔNG NỢ - SỬA CHỮA') = 0))`;
 
 /** Don CHUA khoa tien: chua huy / tu choi, khong phai don app Sua chua / tra hang / doi tac (gia niem yet luc tao), khong nam trong phieu da khoa. */
-const donChuaKhoaSql = (a: string) => `(${a}.nguon_ngoai IS NULL AND ${a}.doi_tac_ma IS NULL AND ${a}.loai_don <> 'tra_hang'
+export const donChuaKhoaSql = (a: string) => `(${a}.nguon_ngoai IS NULL AND ${a}.doi_tac_ma IS NULL AND ${a}.loai_don <> 'tra_hang'
   AND COALESCE(${a}.trang_thai_hien_tai, '') NOT IN ('TN tu choi', 'Tu choi', 'Da huy')
   AND NOT EXISTS (SELECT 1 FROM phieu_xuat_kho_dong dgpd JOIN phieu_xuat_kho dgp ON dgp.id = dgpd.phieu_xuat_kho_id
                   WHERE dgpd.dat_don_hang_id = ${a}.id AND ${pxkDaKhoaTienSql("dgp")}))`;
