@@ -1752,3 +1752,8 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Tra 66 phiếu cũ tính lại khác tiền đã lưu: 41 phiếu lệch giả do bản tải thử thiếu hạn mức dự phòng, khách lẻ, nhật ký chốt. Còn 25 phiếu lệch thật (21/09 – 05/12), đều đã kết thúc;
   phần lớn do luật chiết khấu đổi hoặc giá sửa tay sau khi phiếu chốt. Chạy bù bỏ qua 25 phiếu này, không sửa tiền.
 - Trước khi lên bản thật: 63 phép thử đạt, typecheck 2 bên, 3 migration chạy được trên D1 cục bộ, wrangler dry-run.
+- Lên bản thật 28/12/2026 10:18: v1.647 (commit 94e8f9d, Worker 4f2479ce, migration 0149 – 0151 đã áp dụng). Không thấy lỗi trong 40 giây theo dõi sau deploy (109 lượt gọi).
+- Chạy bù đơn giá: lưu 4.820 dòng của 2.126 phiếu đã khoá, 0 phiếu đổi tiền; bỏ qua 25 phiếu cũ nêu trên. Thử giả lập giá danh mục tăng 50% trên bản sao: không thêm phiếu nào lệch.
+- Chạy bù đồng bộ (ghi tên "Hệ thống" ở Lịch sử mã): 84 đơn đổi tên (69 chưa vào phiếu, 15 trong phiếu Đang tạo phiếu), 3 đơn đổi giá, 13 ticket thiếu hàng bảo hành. 0 phiếu đổi tiền, 0 KTV phải chuyển thêm,
+  0 cảnh báo Kế toán. Sau chạy bù màn Đơn lệch danh mục còn 0 mã.
+- Tồn: 25 phiếu cũ chưa lưu đơn giá, tải lại file MISA vẫn ra số tính theo luật hiện tại, khác tiền đã thu (như trước nay).

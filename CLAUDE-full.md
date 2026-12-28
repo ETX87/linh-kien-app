@@ -2345,3 +2345,5 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   Không ghi `phieu_xuat_kho_log` (CHECK trạng thái, phải dựng lại bảng): người / giờ đã xem nằm ở bảng cảnh báo, xem lại từ chi tiết phiếu.
 - **Phần 5 — đơn lệch danh mục**: `lib/lechDanhMuc.ts` (`dsLechDanhMuc`, `xemTruocDongBo`, `dongBoLech`), dùng lại `donChuaChotSql` / `donChuaKhoaSql` / `lenhDongBoTen` / `lenhDoiGia` / `lechChuaCanhBaoSql`, không có quy tắc riêng. API `/api/settings/don-lech-danh-muc`
   (GET, POST `/xem-truoc`, POST `/dong-bo`). Xem trước gọi `tinhToanPxk` tính thử tối đa 60 phiếu, không ghi. Giá cũ lấy từ `gia_de_xuat` (cao nhất nếu các đơn khác nhau). Đồng bộ tính ngay 20 KTV, còn lại cron giờ sau. FE `danhMucLinhKien/DonLechTab.tsx`.
+- **Chạy bù 28/12/2026**: đơn giá lưu cho mọi phiếu khoá, TRỪ 25 phiếu cũ (21/09 – 05/12, đã kết thúc) có tiền tính lại khác tiền đã thu. Muốn đối chiếu bằng bản sao ở máy phải tải đủ `han_muc_du_tru`, `khach_le`, cột hạn mức của `ktv_lien_he`,
+  log "Da chot xong don xuat"; thiếu là ra lệch giả ở phiếu MUA DỰ TRỮ / khách lẻ.
