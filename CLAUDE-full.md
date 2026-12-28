@@ -2322,3 +2322,12 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - `POST /api/partner/v1/truy-vet-ca` (`routes/partnerApi.ts`), hợp đồng ở `docs/HUONG_DAN_API_DOI_TAC_LINH_KIEN_APP.md` bản 2.10. Bên gọi: DVBH `backend/src/lib/qcTonDuLieu.ts`.
 - 2 câu tìm đơn (theo ca + Lada; theo mã) vì D1 giới hạn 5 vế UNION. Nhánh `ma_misa` quét `phieu_xuat_kho` (chưa có index), chỉ chạy khi có mã `PXK...`; `CROSS JOIN` giữ thứ tự nối, đừng đổi về `JOIN`.
 - Mã phiếu xuất gom nhiều ca → chỉ nhận khi phiếu có đúng 1 đơn.
+
+## Đồng bộ tên và giá linh kiện sang đơn chưa xử lý xong (TDH-065 · 3TNV-2601378, 28/12/2026, đang làm)
+
+- BRD `thiet-ke/dong-bo-ten-lk.html` bản 5. Nhánh `tdh-065`, 6 phần (xem nhật ký 28/12).
+- **Phần 1 — tên**: `backend/src/lib/dongBoDonDanhMuc.ts`. `donChuaChotSql(alias)` = phạm vi DUY NHẤT của việc đồng bộ; `lenhDongBoTen(db, mas, nguoi)` trả 3 lệnh, đặt CUỐI batch vừa đổi danh mục.
+  Đường ghi tên danh mục mới phải gọi hàm này. Người gọi: `gia88Sync.ts`, `chuyenMaLk()`, `/xac-nhan`, `/cap-nhat-cho-duyet`, `/linh-kien/bulk-import`, `/lk-settings/danh-muc`.
+- `linh_kien_log.hanh_dong` thêm `Doi ten gia88`, `Dong bo ten don` (`so_don` = số đơn đổi). Không đổi `updated_at` của đơn, `ngay_cap_nhat` của ticket.
+- Mã đã đổi / gộp: tên lấy theo mã chuẩn (`ma_chuan`), vì ticket THB không chuyển mã khi gộp.
+- Kiểm: `node scripts/kiem-tra-tdh065.mjs` (SQLite trong bộ nhớ dựng từ migrations, gia88 giả lập, chặn mạng).

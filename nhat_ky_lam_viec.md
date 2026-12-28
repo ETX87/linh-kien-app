@@ -1698,3 +1698,11 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   5. Màn "Đơn lệch danh mục" + đồng bộ tay.
   6. Thử toàn bộ, lên bản thật, chạy bù.
 - Số thật 28/12 (chỉ đọc): 84 đơn lệch tên trong phạm vi (70 chưa vào phiếu, 14 phiếu Đang tạo phiếu) + 13 ticket THB.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 1/6: đồng bộ tên (chưa lên bản thật)
+
+- Who: hệ thống tự làm; Kho, Kế toán, KTV thấy tên mới. When: ngay lúc danh mục đổi tên. Where: tên trên đơn, phiếu; Bảng giá › chi tiết mã › Xét duyệt mã (lịch sử).
+  What: đơn chưa chốt + ticket THB đang mở lấy tên mới; đơn đã chốt / đã xuất giữ tên cũ. Why: cùng một món mang 2 tên. How: không ai phải bấm.
+- Đổi so với trước: xác nhận / đổi / gộp mã trước đây sửa tên trên MỌI đơn, nay chỉ đơn chưa chốt (ý 3 BRD).
+- Kiểm thử: 13 phép thử đạt (15 trạng thái đơn, 6 đường đổi tên, chạy lại không đổi); typecheck 2 bên. Chạy thử điều kiện trên D1 thật (chỉ đọc, 20ms): 84 đơn, 14 ticket (thêm 1 ticket mang mã đã gộp).
+- Còn dở: phần 2 – 6. Đơn đang lệch sẵn chưa đổi, chờ chạy bù ở phần 6.

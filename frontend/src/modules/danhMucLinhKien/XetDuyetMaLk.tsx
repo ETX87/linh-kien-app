@@ -76,6 +76,10 @@ function moTaLog(l: LinhKienLogRow): string {
       return `Giá tạm: ${l.ghi_chu ?? ""}`;
     case "Tu dong duyet":
       return `Tự động duyệt - mã có trên gia88${l.ten_moi ? `, tên theo gia88: ${l.ten_moi}` : ""}`;
+    case "Doi ten gia88":
+      return `Đổi tên (gia88): ${l.ten_cu ?? ""} → ${l.ten_moi ?? ""}`;
+    case "Dong bo ten don":
+      return `Đồng bộ tên đơn: ${l.ghi_chu ?? ""} đổi sang tên ${l.ten_moi ?? ""}`;
     default:
       return l.hanh_dong;
   }

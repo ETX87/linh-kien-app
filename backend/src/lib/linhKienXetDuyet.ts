@@ -1,5 +1,6 @@
 import { nowVN } from "./vnTime";
 import { taiTinhPxkMoCuaKtv } from "./pxkRecalculate";
+import { lenhDongBoTen } from "./dongBoDonDanhMuc";
 
 // Luong "Linh kien moi cho xet duyet ma chuan" (2026-09-30, migration 0053). Nguoi co "Quan ly danh muc LK" tao LK
 // moi (ma tu dat, co the dung/sai ma that) -> "Cho xet duyet"; nhan vien Mua hang (users.la_mua_hang) / Admin:
@@ -107,7 +108,7 @@ export async function tinhLaiTienTheoLk(db: D1Database, ma: string, nguoi: strin
 /**
  * Doi ma A -> B (taoMoi: B chua co, tao B tu A voi ten moi) hoac gop A vao B co san (taoMoi = null). 1 batch:
  * tao B -> chuyen don/BOM/nhom thay the -> chuoi chuyen huong cu tro ve A doi sang B -> A thanh dong chuyen huong -> log.
- * Ten tren don (ten_lk_snapshot) cap nhat theo ten B (ten cu cua LK cho duyet chua chuan).
+ * Ma doi tren MOI don; ten tren don (ten_lk_snapshot) + ticket THB chi doi theo ten B khi don CHUA CHOT (TDH-065 y 3, lenhDongBoTen).
  */
 export async function chuyenMaLk(
   db: D1Database,
@@ -129,7 +130,7 @@ export async function chuyenMaLk(
     );
   }
   stmts.push(
-    db.prepare("UPDATE dat_don_hang SET ma_lk = ?, ten_lk_snapshot = (SELECT ten_linh_kien FROM linh_kien WHERE ma_linh_kien = ?) WHERE ma_lk = ?").bind(B, B, A),
+    db.prepare("UPDATE dat_don_hang SET ma_lk = ? WHERE ma_lk = ?").bind(B, A),
     db.prepare("UPDATE lk_bom SET ma_lk = ? WHERE ma_lk = ?").bind(B, A),
     // (nhom_id, ma_lk) la khoa chinh - B da nam trong cung nhom thi bo dong cua A.
     db.prepare("UPDATE OR IGNORE lk_nhom_thay_the_ct SET ma_lk = ? WHERE ma_lk = ?").bind(B, A),
@@ -148,5 +149,6 @@ export async function chuyenMaLk(
   );
   if (a.taoMoi) stmts.push(logLk(db, { ma: B, hanhDong: a.taoMoi.giuChoDuyet ? "Cap nhat" : "Xac nhan", maCu: A, maMoi: B, tenCu: a.tenNguon, tenMoi: a.taoMoi.ten, soDon: a.soDon, nguoi: a.nguoi }));
   else stmts.push(logLk(db, { ma: B, hanhDong: "Gop ma", maCu: A, maMoi: B, tenCu: a.tenNguon, ghiChu: a.ghiChu, soDon: a.soDon, nguoi: a.nguoi }));
+  stmts.push(...lenhDongBoTen(db, [A, B], a.nguoi)); // A da co ma_chuan = B -> ticket THB con ghi ma A cung lay ten B
   await db.batch(stmts);
 }

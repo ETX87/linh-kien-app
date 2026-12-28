@@ -361,3 +361,6 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
   vực lúc đặt. Khác miền lúc đặt = "đã chuyển". API "đơn gần nhất theo ca" trả kèm mọi mã đơn + ticket cùng mã LK của ca để DVBH ghép PO.
 - **Truy vết ca cho hệ DVBH (TDH-070, chưa lên bản thật)**: DVBH gửi mã ca + các mã đã biết, app trả mọi đơn của ca (kể cả đã huỷ, trừ đơn trả hàng) kèm ticket và phiếu xuất. Mã phiếu xuất chỉ được
   coi là bằng chứng của ca khi phiếu có đúng 1 đơn (phiếu thường gom đơn của nhiều ca). Chỉ đọc.
+- **Đồng bộ tên linh kiện sang đơn (TDH-065, chưa lên bản thật)**: danh mục đổi tên (gia88 ban đêm, Mua hàng xác nhận / cập nhật / đổi / gộp mã, sửa danh mục, import) →
+  cùng lượt đó tên trên **đơn chưa chốt** (chưa vào phiếu, hoặc phiếu Đang tạo phiếu / Chờ Kế toán) và ticket thiếu hàng bảo hành đang mở đổi theo. Đơn trong phiếu Đã chốt xong đơn xuất
+  trở đi, đơn huỷ / từ chối, đơn từ app Sửa chữa giữ tên cũ (đổi / gộp mã thì mã vẫn chuyển ở mọi đơn). Ghi "Đổi tên (gia88)", "Đồng bộ tên đơn" ở Lịch sử mã.
