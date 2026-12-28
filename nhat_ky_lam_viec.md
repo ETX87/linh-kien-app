@@ -1790,3 +1790,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   nhật ký ghi số cũ và mới. Why: công nợ tạm tính sai tới lần nạp MISA sau, đơn mới bị chặn / cho qua sai trần. How: lưu như cũ; vượt trần thì hiện số vượt, bấm "Vẫn lưu".
 - App Kho vận gọi qua API đối tác chưa có hộp cảnh báo: vẫn lưu, nhật ký ghi số vượt.
 - Kiểm thử ở máy (D1 tạm): 27 ca API + bấm thử hộp cảnh báo bằng vai Kế toán. Typecheck, build qua. Đường API đối tác của app Kho vận chưa gọi thử.
+- Lên bản thật 28/12/2026: v1.649 (commit cdf7633, Worker 518c17d0). Trang thật đã trả v1.649; chưa thử trên đơn thật.
