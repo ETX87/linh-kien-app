@@ -1686,3 +1686,15 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Số thật (chỉ đọc, 26/12): từ 01/10 có 225 mã tạo trong app (221 do Giám sát), 77 mã sau đó đổi tên hoặc đổi / gộp mã — trường hợp này app ĐÃ tự sửa tên trên đơn. 84 đơn (31 mã) chưa chốt đang lệch tên
   đều là mã có sẵn, đối tác đổi tên trên bảng giá. Ngày 25/12 là 240 đơn; 158 đơn lệch tên đã được Kế toán chốt sau lúc đếm.
 - Chưa sửa code, chờ duyệt + mã MAY.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Đồng bộ tên và giá linh kiện: chia phần triển khai (đang làm)
+
+- Yêu cầu (nguyên văn): "Làm TDH-065"; chủ hệ thống báo 28/12: "tất cả các dự án này đã được duyệt". Làm theo BRD bản 5 `thiet-ke/dong-bo-ten-lk.html`, nhánh `tdh-065`, lên bản thật ở phần 6.
+- Các phần, mỗi phần 1 commit:
+  1. Tên: danh mục đổi tên thì đơn chưa chốt + ticket THB đang mở đổi theo; đơn đã chốt / đã xuất giữ nguyên; ghi Lịch sử mã.
+  2. Lưu đơn giá lúc Kế toán duyệt tiền; phiếu đã khoá / đã chốt và file MISA tính theo giá đã lưu.
+  3. Giá đổi: phiếu chưa khoá tính lại ngay; KTV đã chuyển mà thiếu thì về Chờ KTV chuyển + báo KTV; ghi "Đổi giá" vào Lịch sử mã.
+  4. Cảnh báo Kế toán "Giá LK đã đổi" ở phiếu đã khoá, nút Đã xem.
+  5. Màn "Đơn lệch danh mục" + đồng bộ tay.
+  6. Thử toàn bộ, lên bản thật, chạy bù.
+- Số thật 28/12 (chỉ đọc): 84 đơn lệch tên trong phạm vi (70 chưa vào phiếu, 14 phiếu Đang tạo phiếu) + 13 ticket THB.
