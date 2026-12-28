@@ -1745,3 +1745,10 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: 63 phép thử đạt (8 phép mới); typecheck 2 bên, build; xem màn máy tính, khung 375px, giao diện mới, vai Kế toán, bấm đồng bộ xong danh sách rỗng (dữ liệu giả).
 - Số thật 28/12 (chỉ đọc, 0,25 giây): 33 mã, 86 đơn cần đồng bộ (84 lệch tên, 3 lệch giá, 1 đơn lệch cả hai), 0 phiếu phải tính lại.
 - Còn dở: phần 6 (thử toàn bộ, lên bản thật, chạy bù).
+
+## 28/12/2026 — v1.647: TDH-065 · 3TNV-2601378 — Phần 6/6: lên bản thật + chạy bù
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 6" (gộp vào main, deploy bản thật và chạy bù dữ liệu).
+- Tra 66 phiếu cũ tính lại khác tiền đã lưu: 41 phiếu lệch giả do bản tải thử thiếu hạn mức dự phòng, khách lẻ, nhật ký chốt. Còn 25 phiếu lệch thật (21/09 – 05/12), đều đã kết thúc;
+  phần lớn do luật chiết khấu đổi hoặc giá sửa tay sau khi phiếu chốt. Chạy bù bỏ qua 25 phiếu này, không sửa tiền.
+- Trước khi lên bản thật: 63 phép thử đạt, typecheck 2 bên, 3 migration chạy được trên D1 cục bộ, wrangler dry-run.

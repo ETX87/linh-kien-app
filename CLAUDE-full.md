@@ -2323,7 +2323,7 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - 2 câu tìm đơn (theo ca + Lada; theo mã) vì D1 giới hạn 5 vế UNION. Nhánh `ma_misa` quét `phieu_xuat_kho` (chưa có index), chỉ chạy khi có mã `PXK...`; `CROSS JOIN` giữ thứ tự nối, đừng đổi về `JOIN`.
 - Mã phiếu xuất gom nhiều ca → chỉ nhận khi phiếu có đúng 1 đơn.
 
-## Đồng bộ tên và giá linh kiện sang đơn chưa xử lý xong (TDH-065 · 3TNV-2601378, 28/12/2026, đang làm)
+## Đồng bộ tên và giá linh kiện sang đơn chưa xử lý xong (TDH-065 · 3TNV-2601378, 28/12/2026, v1.647)
 
 - BRD `thiet-ke/dong-bo-ten-lk.html` bản 5. Nhánh `tdh-065`, 6 phần (xem nhật ký 28/12).
 - **Phần 1 — tên**: `backend/src/lib/dongBoDonDanhMuc.ts`. `donChuaChotSql(alias)` = phạm vi DUY NHẤT của việc đồng bộ; `lenhDongBoTen(db, mas, nguoi)` trả 3 lệnh, đặt CUỐI batch vừa đổi danh mục.
