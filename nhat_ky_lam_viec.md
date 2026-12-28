@@ -1779,3 +1779,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   What: đổi đúng mã linh kiện, giữ số DDH và phiếu. Why: PCN-005121 kẹt 8 đơn vì cả hai app đều khoá. How: bấm nút → chọn mã → ghi lý do → Lưu; mã mới thiếu tồn thì cảnh báo, bấm "Vẫn lưu mã mới".
 - Kiểm thử ở máy (D1 tạm, dữ liệu giả): 32 ca qua API theo vai Kế toán / Kho / KTV / GS, gồm 2 người bấm cùng lúc, thiếu tồn, phiếu chờ Kế toán / đã chốt, đơn thường, đơn trừ công nợ, đơn mua hàng có giá chốt,
   và app đổi trả kéo về thấy mã mới. Bấm thử giao diện bằng vai Kho. Typecheck, build qua.
+- Lên bản thật 28/12/2026: v1.648 (commit 730d62a, Worker 6cc54519). Trang thật đã trả v1.648; 8 đơn của PCN-005121 vẫn mang mã 2013100243, đủ điều kiện đổi, chờ Kế toán / Kho tự đổi.
