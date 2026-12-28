@@ -1791,3 +1791,9 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - App Kho vận gọi qua API đối tác chưa có hộp cảnh báo: vẫn lưu, nhật ký ghi số vượt.
 - Kiểm thử ở máy (D1 tạm): 27 ca API + bấm thử hộp cảnh báo bằng vai Kế toán. Typecheck, build qua. Đường API đối tác của app Kho vận chưa gọi thử.
 - Lên bản thật 28/12/2026: v1.649 (commit cdf7633, Worker 518c17d0). Trang thật đã trả v1.649; chưa thử trên đơn thật.
+
+## 28/12/2026 — TDH-074 — BRD bản 1: Đơn chưa thanh toán không giữ hàng (chờ Giám đốc duyệt, chưa đưa code lên)
+
+- Yêu cầu (nguyên văn): "sửa logic đơn chưa thanh toán thì không giữ chỗ nữa." Trường hợp thật: mã 2010020187, kho còn 9, đơn 50 cái chưa trả tiền chặn đơn 5 cái và 1 cái đặt sau.
+- BRD: `thiet-ke/don-chua-tra-tien-khong-giu-hang.html` + `.spec.py`. Trạng thái thẻ TDH-074: "Chờ Giám đốc duyệt".
+- Code đã viết và thử ở máy (11 ca), chưa commit, chưa đưa lên bản thật; chờ duyệt.
