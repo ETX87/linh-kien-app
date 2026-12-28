@@ -3,6 +3,7 @@ import { nowVN } from "./vnTime";
 import { ganLoaiChietKhauDonChuaPxk, pxkDaKhoaTienSql, taiTinhPxk } from "./pxkRecalculate";
 import { KE_TOAN_DA_CHOT_TIEN_SQL } from "./quyKtv";
 import { notifyWorkflowTask } from "./taskNotify";
+import { lenhCanhBaoGia } from "./canhBaoGia";
 
 // GIA DANH MUC DOI -> DON / PHIEU CHUA KHOA TIEN DOI THEO NGAY (TDH-065 phan 3, BRD thiet-ke/dong-bo-ten-lk.html buoc 1 - 2).
 //  1. lenhDoiGia(): them vao CUOI batch vua doi gia danh muc - ghi Lich su ma, doi gia chup tren don chua khoa, xep KTV vao hang doi.
@@ -73,6 +74,7 @@ export function lenhDoiGia(db: D1Database, ds: MaDoiGia[], nguoi: string | null,
       `UPDATE dat_don_hang SET gia_de_xuat = (SELECT gia_ban FROM linh_kien WHERE ma_linh_kien = dat_don_hang.ma_lk)
        WHERE id IN (SELECT d.id FROM dat_don_hang d WHERE d.ma_lk IN (SELECT ma FROM ${NGUON}) AND ${LECH})`,
     ).bind(js),
+    ...lenhCanhBaoGia(db, js, nguoi), // phieu da khoa: giu gia, canh bao Ke toan (phan 4)
     // KTV can tinh lai: co don chua khoa, va don dung ma nay nam cung ngay / trong phieu chua chot (gia tri don do vao moc chiet khau 200k / 500k).
     db.prepare(
       `INSERT INTO gia_doi_cho_tinh (nguoi_nhan_hang, ma_lk, gia_cu, gia_moi, nguoi, luc)

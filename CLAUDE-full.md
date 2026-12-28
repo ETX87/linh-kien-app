@@ -2339,3 +2339,7 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   rồi `xuLyGiaDoi(env, db)` sau batch (tối đa 20 KTV / lượt vì D1 giới hạn truy vấn; còn lại cron mỗi giờ làm tiếp, trừ 17h UTC là giờ gia88). Migration `0150`: `linh_kien_log.gia_cu / gia_moi` (JSON `{ny, ktv, dp}`),
   `phieu_xuat_kho.gia_doi` (JSON `GiaDoiPhieu`), bảng `gia_doi_cho_tinh`. Kế toán từ chối bằng chứng → `gia_doi = NULL`; KTV xác nhận chuyển lại → `xong = 1`.
   FE `datMuaLinhKien/GiaDoiPhieu.tsx`: `GiaDoiCanhBao` (ô trên phiếu), `ChuyenTienBadge` (nhãn "Chờ KTV chuyển bổ sung" — chỉ là nhãn, giá trị DB vẫn `Cho KTV chuyen`), `tienBoSung`, `tienDaBaoChuyen` (bản sao ở backend).
+- **Phần 4 — cảnh báo Kế toán**: `lib/canhBaoGia.ts`, migration `0151` bảng `canh_bao_gia_lk` (1 dòng `mo` / phiếu × đơn, unique index một phần) + 2 trigger tự đóng (phiếu qua bước chốt / huỷ; `gia_khoa` bị xoá hoặc có `gia_chot`).
+  `lenhCanhBaoGia` nằm trong batch của `lenhDoiGia`; hệ số chiết khấu trong SQL là BẢN SAO của `tinhToanPxk` (0.7 / 0.85 / giá KTV / dự phòng) — đổi hệ số phải sửa cả hai. Lọc `trang_thai=CANH_BAO_GIA`, `status-counts.CANH_BAO_GIA`,
+  `notifications.canhBaoGiaKeToan` (không cộng vào total). `GET /phieu-xuat-kho/:id/canh-bao-gia`, `POST …/da-xem {ds:[{id, doi_luc}]}` (gửi `doi_luc` để giá đổi tiếp lúc đang mở popup không bị đánh dấu nhầm). FE `CanhBaoGiaLk.tsx`.
+  Không ghi `phieu_xuat_kho_log` (CHECK trạng thái, phải dựng lại bảng): người / giờ đã xem nằm ở bảng cảnh báo, xem lại từ chi tiết phiếu.

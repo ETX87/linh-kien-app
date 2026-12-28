@@ -1726,3 +1726,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: 41 phép thử đạt (16 phép mới); typecheck 2 bên, build; xem chi tiết phiếu trên app chạy với dữ liệu giả (Kế toán màn máy tính, KTV khung rộng 500px).
   Chưa xem bằng mắt: khung 375px, danh sách phiếu, dòng mới ở lịch sử mã. Để phần 6.
 - Còn dở: phần 4 – 6.
+
+## 28/12/2026 — TDH-065 · 3TNV-2601378 — Phần 4/6: cảnh báo Kế toán "Giá LK đã đổi" (chưa lên bản thật)
+
+- Yêu cầu (nguyên văn): "Làm tiếp phần 4".
+- Who: Kế toán, Admin. When: giá danh mục đổi khi phiếu đã duyệt tiền mà chưa chốt xong. Where: Phiếu xuất › ⚠ Giá LK đã đổi, Trang chủ › Cần làm, nhãn trên phiếu, đầu chi tiết phiếu.
+  What: popup giá đã duyệt → giá mới từng đơn, nút "Đã xem"; tiền phiếu và file MISA không đổi. Why: Kế toán biết giá đã khác khi chốt. How: bấm nhãn, xem, bấm "Đã xem".
+- Khác BRD: "Theo giá mới" ghi cạnh số tiền ở cột "Tiền cần chuyển", không thêm cột riêng; "Đã xem" xem lại ở đầu chi tiết phiếu, không phải trong Lịch sử phiếu; đơn không đổi tiền thì không cảnh báo.
+- Kiểm thử: 55 phép thử đạt (14 phép mới); typecheck 2 bên, build; xem màn máy tính + khung 375px với dữ liệu giả, bấm "Đã xem" chạy đủ. Đã xem bù phần 3: danh sách phiếu, khung 375px, lịch sử mã.
+- Còn dở: phần 5 – 6.

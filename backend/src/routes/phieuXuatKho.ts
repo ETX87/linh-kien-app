@@ -22,6 +22,7 @@ import { pushHoaDonPxkSangDvbh } from "../lib/hoaDonDvbh";
 import { timLoaiChietKhauTheoTen, gonTenLoaiChietKhau, choPhepDoiLoaiChietKhau } from "../lib/loaiChietKhau";
 import { khoaDonGiaPxk, taiTinhPxk, taiTinhPxkMoCuaKtv, tinhToanPxk, laTruCongNo, laTraHangSuaChua, type PxkCalculation } from "../lib/pxkRecalculate";
 import { tienDaBaoChuyen } from "../lib/doiGia";
+import { canhBaoGiaCuaPhieu, chenhGiaMoiSql, coCanhBaoGiaSql, daXemCanhBaoGia, soCanhBaoGiaSql } from "../lib/canhBaoGia";
 import { TIEN_DON_DOI_TAC_SQL } from "../lib/congNoDoiTac";
 import { khoaQuy } from "../lib/quyKhoa";
 import { nhomLoaiDeXuat, nhomPhieu, nhomPhieuSql, phieuCungNhomSql, nhomHoaDonSql } from "../lib/nhomLoaiDeXuat";
@@ -388,6 +389,9 @@ async function pxkListWhere(c: Context<{ Bindings: Env }>, boQuaCot?: string): P
   } else if (trangThai === "CHO_KT_TIEN") {
     // v1.450 (o "Cần làm" cua Ke toan tren Trang chu): KTV da bao chuyen, cho Ke toan xac nhan tien - CUNG dieu kien voi choKeToanTien (notifications.ts).
     whereSql += " AND pxk.trang_thai_hien_tai IN ('Dang tao phieu', 'Cho ke toan') AND pxk.trang_thai_chuyen_tien = 'KTV da chuyen'";
+  } else if (trangThai === "CANH_BAO_GIA") {
+    // Phieu da khoa tien ma gia danh muc doi, Ke toan chua bam "Đã xem" (TDH-065) - chi Ke toan / Admin.
+    whereSql += canKeToan(c) ? ` AND ${coCanhBaoGiaSql("pxk")}` : " AND 0";
   } else if (trangThai === "DA_IN") {
     whereSql += ` AND ${DA_IN_COND}`;
   } else if (trangThai === "CHOT_CHUA_IN") {
@@ -502,7 +506,8 @@ phieuXuatKho.get("/", async (c) => {
        EXISTS(
          SELECT 1 FROM phieu_xuat_kho_dong pxkd JOIN yeu_cau_huy_don y ON y.dat_don_hang_id = pxkd.dat_don_hang_id
          WHERE pxkd.phieu_xuat_kho_id = pxk.id AND y.trang_thai = 'Cho dong y'
-       ) as co_yeu_cau_huy
+       ) as co_yeu_cau_huy${canKeToan(c) ? `,
+       ${soCanhBaoGiaSql("pxk")} as canh_bao_gia, ${chenhGiaMoiSql("pxk")} as chenh_gia_moi` : ""}
      FROM phieu_xuat_kho pxk WHERE ${whereSql} ORDER BY ${sapXep ? `${sapXep}, ` : ""}pxk.ngay_tao DESC
      ${pageParam ? "LIMIT ? OFFSET ?" : ""}`,
   )
@@ -588,14 +593,15 @@ phieuXuatKho.get("/status-counts", async (c) => {
     `SELECT pxk.trang_thai_hien_tai as trang_thai, CASE WHEN ${choTienCond} THEN 1 ELSE 0 END as cho_tien, COUNT(*) as n,
        SUM(CASE WHEN ${openCond} THEN 1 ELSE 0 END) as mo,
        SUM(CASE WHEN ${DA_IN_COND} THEN 1 ELSE 0 END) as da_in,
-       SUM(CASE WHEN ${CHOT_CHUA_IN_COND} THEN 1 ELSE 0 END) as chot_chua_in
+       SUM(CASE WHEN ${CHOT_CHUA_IN_COND} THEN 1 ELSE 0 END) as chot_chua_in,
+       ${canKeToan(c) ? `SUM(CASE WHEN ${coCanhBaoGiaSql("pxk")} THEN 1 ELSE 0 END)` : "0"} as canh_bao_gia
      FROM phieu_xuat_kho pxk WHERE ${whereSql} GROUP BY pxk.trang_thai_hien_tai, 2`,
   )
     .bind(...TRANG_THAI_DONG, ...binds)
-    .all<{ trang_thai: string; cho_tien: number; n: number; mo: number; da_in: number; chot_chua_in: number }>();
-  const tong = (k: "n" | "mo" | "da_in" | "chot_chua_in") => results.reduce((x, r) => x + (r[k] ?? 0), 0);
+    .all<{ trang_thai: string; cho_tien: number; n: number; mo: number; da_in: number; chot_chua_in: number; canh_bao_gia: number }>();
+  const tong = (k: "n" | "mo" | "da_in" | "chot_chua_in" | "canh_bao_gia") => results.reduce((x, r) => x + (r[k] ?? 0), 0);
   const counts: Record<string, number> = {
-    "": tong("n"), __OPEN__: tong("mo"), DA_IN: tong("da_in"), CHOT_CHUA_IN: tong("chot_chua_in"),
+    "": tong("n"), __OPEN__: tong("mo"), DA_IN: tong("da_in"), CHOT_CHUA_IN: tong("chot_chua_in"), CANH_BAO_GIA: tong("canh_bao_gia"),
     CHO_TIEN: results.filter((r) => r.cho_tien).reduce((x, r) => x + r.n, 0),
   };
   for (const r of results) if (!r.cho_tien) counts[r.trang_thai ?? ""] = (counts[r.trang_thai ?? ""] ?? 0) + r.n;
@@ -998,6 +1004,20 @@ phieuXuatKho.post("/", async (c) => {
   return c.json({ id }, 201);
 });
 
+// Canh bao "Giá LK đã đổi" cua phieu da khoa tien (TDH-065 phan 4) - Ke toan / Admin. Chi xem + danh dau da xem, khong doi tien phieu.
+phieuXuatKho.get("/:id/canh-bao-gia", async (c) => {
+  if (!canKeToan(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  return c.json({ rows: await canhBaoGiaCuaPhieu(c.env.DB, c.req.param("id")) });
+});
+phieuXuatKho.post("/:id/canh-bao-gia/da-xem", async (c) => {
+  if (!canKeToan(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+  const body = await c.req.json<{ ds?: { id: number; doi_luc: string }[] }>().catch(() => null);
+  if (!Array.isArray(body?.ds) || body.ds.length === 0 || body.ds.length > 500) return c.json({ error: "INVALID_BODY" }, 400);
+  const so = await daXemCanhBaoGia(c.env.DB, c.req.param("id"), body.ds, c.get("user").email);
+  if (so > 0) c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
+  return c.json({ da_xem: so });
+});
+
 // GET /api/phieu-xuat-kho/:id - chi tiet + dong don hang + log. Ap dung scopePxkNguoiNhanHang giong
 // GET / (RA SOAT BAO MAT 2026-08-18) - tra 404 (khong phai 403) khi ngoai pham vi, tranh lo cho
 // nguoi ngoai pham vi biet 1 ID PXK co that su ton tai hay khong.
@@ -1096,6 +1116,7 @@ phieuXuatKho.get("/:id", async (c) => {
 
   return c.json({ phieuXuatKho: { ...pxk, duoc_doi_khu_vuc: await duocDoiKhuVucPxk(c, id), duoc_chuyen_don: await duocChuyenDonPxk(c, id), tien_bi_bot: await tienBiBotPxk(c.env.DB, id),
     duoc_tach_cho_hang: (await tachChoHangDuoc(c, id)).ok, phieu_cho_hang_lien_quan: await phieuChoHangLienQuan(c.env.DB, id),
+    canh_bao_gia_ds: canKeToan(c) ? await canhBaoGiaCuaPhieu(c.env.DB, id) : [],
     mo_lai: await moLaiChoNguoiXem(c, pxk as { trang_thai_hien_tai?: string }, id) }, donHang: donHangWithFlag, tongTienUocTinh: tinhTien.total, logs, misaTemplateDeXuat, quyDu, khoanChuyen });
 });
 

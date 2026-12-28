@@ -554,6 +554,7 @@ export const PXK_TRANG_THAI_OPTIONS = [
   // 2 sentinel cua menu "Đã chốt xong đơn xuất" (chi phieu CHUA in) / "Phiếu đã in" (2026-09-29, xem DA_IN_COND o
   // backend/src/routes/phieuXuatKho.ts) - khong phai trang_thai_hien_tai that, chi lam chip loc.
   { value: "CHOT_CHUA_IN", label: "Đã chốt xong - chưa in" },
+  { value: "CANH_BAO_GIA", label: "⚠ Giá LK đã đổi" }, // sentinel: phieu da khoa tien, gia danh muc doi, Ke toan chua xem (TDH-065)
   { value: "DA_IN", label: "Phiếu đã in" },
   { value: "Dang gui KTV", label: "Đang gửi KTV" },
   { value: "KTV da nhan", label: "KTV đã nhận" },

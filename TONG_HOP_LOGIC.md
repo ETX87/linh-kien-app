@@ -371,3 +371,6 @@ theo vai trò; thu hồi phiên "đăng xuất mọi thiết bị". Danh sách t
   tính lại tiền, kể cả phiếu chỉ đổi mức chiết khấu vì đơn khác cùng ngày đổi giá. KTV chưa chuyển: chỉ ghi trên phiếu + log. KTV đã chuyển mà tổng tăng: phiếu về "Chờ KTV chuyển bổ sung", báo KTV đúng số thiếu.
   KTV đã chuyển mà tổng giảm: giữ "KTV đã chuyển", báo KTV; "Số tiền thực nhận" điền sẵn số KTV đã chuyển để phần thừa vào quỹ khi Kế toán duyệt. Phiếu đã khoá tiền không đổi.
   Lịch sử mã ghi "Đổi giá" (cũ → mới) và "Đồng bộ giá đơn" (số đơn, số phiếu tính lại, số phiếu giữ giá cũ).
+- **Cảnh báo Kế toán "Giá LK đã đổi" (TDH-065, chưa lên bản thật)**: phiếu đã khoá tiền nhưng chưa chốt xong đơn xuất giữ giá đã duyệt; danh mục đổi làm đơn giá của đơn khác đi (cùng loại chiết khấu) thì sinh cảnh báo.
+  Kế toán / Admin thấy ở menu Phiếu xuất › ⚠ Giá LK đã đổi (có số đếm), Cần làm ở Trang chủ, nhãn trên dòng phiếu, ô đầu chi tiết phiếu. Popup nêu giá đã duyệt, ngày và người tạo đơn, giá mới, ngày đổi, SL, chênh.
+  Chỉ xem và bấm "Đã xem", không có cách áp giá mới. Tự đóng khi phiếu chốt / trừ kho / huỷ, Kế toán huỷ duyệt tiền, đơn rời phiếu, có giá chốt tay, hoặc giá quay về giá đã duyệt. Đã xem rồi mà giá đổi tiếp thì cảnh báo lại.

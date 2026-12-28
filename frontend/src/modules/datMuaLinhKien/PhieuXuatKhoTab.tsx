@@ -52,6 +52,7 @@ import { LenDay, LenTren, useGdMoi } from "../../gd/oDich";
 import { MenuTai } from "./MenuTai";
 import { NutKtDuyetNhanh, ThanhDuyetNhanhPxk, type PxkDuyetNhanh } from "./DuyetNhanhPxk";
 import { ChuyenTienBadge, GiaDoiCanhBao, tienBoSung } from "./GiaDoiPhieu";
+import { CanhBaoGiaModal, CanhBaoGiaNhan, CanhBaoGiaO } from "./CanhBaoGiaLk";
 import { BangChungAnhList, BangChungChuyenTienForm, docAnhBangChung, DuyetChuyenTienForm, LichSuKhoanChuyen, RutLaiBangChungButton, TienPhieuVaQuy, TienBiBotCanhBao, TuChoiChuyenTienButton, type KhoanChuyenTien } from "./BangChungChuyenTien";
 import { doiNguoiThanhTen, formatPersonDisplay, usePersonDirectory } from "../../lib/personDisplay";
 import { luuGia, KhoiGiaNgoaiLe } from "./giaNgoaiLe";
@@ -210,6 +211,7 @@ export function PhieuXuatKhoTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialNguoiNhanHangOverride]);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [canhBaoGiaId, setCanhBaoGiaId] = useState<string | null>(null); // popup "Giá linh kiện này đã thay đổi" mo tu nhan tren dong
   // Dong PXK dang xo xuong (2026-09-29) - bam dong phieu = mo/thu cac dong don con ben duoi; bam ID phieu mo Drawer.
   const [moRongPxk, setMoRongPxk] = useState<Set<string>>(new Set());
   function toggleMoRong(pxkId: string) {
@@ -779,6 +781,7 @@ export function PhieuXuatKhoTab({
           </button>
           {(coChonHoaDon(r.yeu_cau_hd) || !!r.quy_kh) && <span className="ml-1.5"><HoaDonPhieuBadge hd={r.yeu_cau_hd} quyKh={r.quy_kh} /></span>}
           {!!r.cho_hang && <span className="ml-1.5"><ChoHangBadge /></span>}
+          {!!r.canh_bao_gia && <span className="ml-1.5"><CanhBaoGiaNhan so={r.canh_bao_gia} onMo={() => setCanhBaoGiaId(r.id)} /></span>}
         </span>
       ),
     },
@@ -837,6 +840,7 @@ export function PhieuXuatKhoTab({
         return (
           <span className="whitespace-nowrap" title={t("Tổng phiếu {a} · đã thanh toán {b} · còn phải chuyển {c}", { a: fmtVND(tong), b: fmtVND(daTra), c: fmtVND(con) })}>
             <Money>{fmtVND(tong)}</Money>
+            {!!r.canh_bao_gia && <span className="ml-1.5 text-xs text-[var(--color-warning-strong)]" title={t("Chỉ để tham khảo — phiếu giữ giá đã duyệt")}>{t("giá mới: {x}", { x: fmtVND(tong + (r.chenh_gia_moi ?? 0)) })}</span>}
             {tong > 0 && con === 0 && <span className="ml-1.5 text-xs font-semibold text-[var(--color-success-strong)]">{t("✓ đã đủ")}</span>}
             {daTra > 0 && con > 0 && <span className="ml-1.5 text-xs font-semibold text-[var(--color-warning-strong)]">{t("còn {x}", { x: fmtVND(con) })}</span>}
           </span>
@@ -920,6 +924,7 @@ export function PhieuXuatKhoTab({
           {r.mien_xuat && <KhoXuatBadge r={r} />}
           <span className="shrink-0 text-[11px] text-[var(--ink-400)]">{fmtDateTime(r.ngay_tao)}</span>
         </div>
+        {!!r.canh_bao_gia && <CanhBaoGiaNhan so={r.canh_bao_gia} onMo={() => setCanhBaoGiaId(r.id)} />}
         {(viec || chuyenTienCho || coInPhieu) && (
           <div className="flex items-center gap-1.5 pt-0.5">
             {viec && <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--amber-700)]">→ {viec}</span>}
@@ -1116,6 +1121,7 @@ export function PhieuXuatKhoTab({
       <div className="hidden sm:block">
         <LocCotBar cfg={locCotCfg} cots={[...LOC_COT_KHONG_CO_COT, ...locCotDangAp]} hienTatCa />
       </div>
+      <CanhBaoGiaModal pxkId={canhBaoGiaId} onClose={() => setCanhBaoGiaId(null)} addToast={addToast} />
       {xemAnhPxk != null && <XemAnhNhanh items={anhPxkDs} batDau={xemAnhPxk} onClose={() => setXemAnhPxk(null)} />}
       {coChonPxk && (
         <ThanhDuyetNhanhPxk
@@ -1725,6 +1731,7 @@ export function PxkDetailModal({
   const [showBaoThieu, setShowBaoThieu] = useState(false);
   const { data: nhanThieuData } = useQuery(nhanThieuPxkQuery(id));
   const dangBaoThieu = !!nhanThieuData?.tickets.some((tk) => tk.trang_thai === "Cho kho kiem tra");
+  const [xemCanhBaoGia, setXemCanhBaoGia] = useState(false);
   function invalidate() {
     setGhiChu("");
     setMaVanDonInput("");
@@ -2358,6 +2365,8 @@ export function PxkDetailModal({
           <HoaDonPhieuGhiChu hd={pxk.yeu_cau_hd} quyKh={pxk.quy_kh} />
           {/* Phieu cho hang tach rieng / phieu co hang co phieu cho hang lien quan (2026-11-10, migration 0112). */}
           <PhieuChoHangCanhBao choHang={pxk.cho_hang} lienQuan={pxk.phieu_cho_hang_lien_quan} />
+          <CanhBaoGiaO ds={pxk.canh_bao_gia_ds} onMo={() => setXemCanhBaoGia(true)} />
+          <CanhBaoGiaModal pxkId={xemCanhBaoGia ? id : null} onClose={() => setXemCanhBaoGia(false)} addToast={addToast} />
           {uuTienTien && veKhoiChuyenTien(pxk)}
           <div className="flex gap-3 items-center flex-wrap">
             {pxk.ma_xuat_kho_xac_nhan ? (
