@@ -1840,3 +1840,17 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Cần rà: 3 mã có Giá EU cao hơn giá niêm yết (A041-314, A041-348, A041-369), app vẫn lấy Giá EU.
 - Kiểm thử ở máy (bản sao D1, chạy song song mã cũ / mới): 16 ca đạt, gồm khách chuyển khoản, hóa đơn, KH lẻ, dự trữ, trừ công nợ, không có Giá EU, giá chốt tay, đối tác, LK Karofi, phiếu khoá cũ / mới. Tính lại phiếu và cảnh báo Kế toán đúng. Typecheck, build qua.
 - Lên bản thật 30/12/2026 14:42: v1.652 (commit 60c6b09, migration 0152, Worker 01915b8d), gồm cả v1.651 (commit a30bda2, Worker d8b9e0b6). 8 mã B2B đang trong hàng đợi, cron 15:00 tính lại các đơn / phiếu chưa khoá.
+
+## 30/12/2026 — v1.653 — TDH-076 · 3TNV-2601412 (đã duyệt, chủ hệ thống báo 30/12): KPI Kho, tỷ lệ thiếu hàng chốt đến hết ngày 10 tháng sau
+
+- Yêu cầu (nguyên văn): "dự án này đã được duyệt => triển khai" (thẻ TDH-076). Làm đúng BRD bản 2 `thiet-ke/kpi-ty-le-thieu-hang.html`.
+- Who: Kho, quản lý, văn phòng, Admin xem; KTV / Vệ tinh không vào được (không đổi).
+- When: từ báo cáo tháng 12/2026. Đến hết 10/01/2027 là Tạm tính; từ 11/01/2027 người mở đầu tiên thì app tự tính số Đã chốt.
+- Where: Hệ thống › BC KPIs tháng › KPIs Kho (web, điện thoại) và file Excel.
+- What: Tỷ lệ = SL còn thiếu đến hết ngày 10 tháng N+1 ÷ tổng SL đặt trong tháng N. Bỏ B2B, đơn đặt máy, KH lẻ, đơn hủy, "Do nhà máy hết hàng". Thêm nhãn Tạm tính / Đã chốt, số LK dưới thẻ, cột Máy, Tuần đặt.
+- Why: KTV đặt dồn cuối tháng, hàng chưa kịp về đã bị tính thiếu; máy và B2B không thuộc trách nhiệm Kho.
+- How: mở tháng như cũ; muốn số mới trong lúc Tạm tính thì bấm Tính lại.
+- Không đổi: Tốc độ Kho (chốt cuối tháng), tab Năng suất, mục tiêu 1,5% / 2%, số tháng 11 trở về trước. Không migration.
+- Kiểm thử: chạy chính hàm mới trên số thật (chỉ đọc). Tháng 11: MB 33 / 2.915 = 1,13%, MN 54 / 7.576 = 0,71%, từng tuần khớp BRD; tháng 10 MB 3,81%, MN 1,82%. Mã cũ và mới ra cùng kết quả cho tháng 11 cách cũ;
+  tốc độ Kho giống hệt. Excel: SL sheet "Đơn thiếu LK" = tử số, công thức đúng cột, bản cũ giữ bố cục. API ở máy: tự tính lại khi quá hạn / bản kiểu cũ, chặn tháng tương lai. Màn hình máy tính + điện thoại. Typecheck, build qua.
+- Số tạm tính tháng 12 (đến hết 29/12): MB 97 / 5.596 = 1,73%, MN 353 / 6.446 = 5,48%.

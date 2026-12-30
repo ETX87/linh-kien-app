@@ -1756,6 +1756,13 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
     Bộ style / ô Excel dùng chung tách ra `modules/bcKpiExcel.ts` (`ST`, `MAU`, `cs`, `gop`, `s`, `n`, `fPct`, `ngayExcel`, `pct`, `gioNgay`, `nhanThang`).
   - Kiểm thử local: tháng 11 = 12 lượt (Kế toán 5 · 100%, Kho 5 · 40% · 3 không giải trình, GS 1), bảng khớp thẻ; Excel đọc lại đủ 3 sheet, dòng Total đúng;
     tab KPIs Kho vẫn mở được. Chưa đo trên D1 thật (khối lượng tháng 11 production).
+- v1.653 (30/12/2026, TDH-076 · 3TNV-2601412, BRD `thiet-ke/kpi-ty-le-thieu-hang.html` bản 2): **thiếu hàng tính theo đơn ĐẶT trong tháng, xét đến hết ngày 10 tháng sau**, từ tháng 12/2026.
+  - BE `routes/bcKpiThang.ts`: `THANG_THIEU_MOI = "2026-12"` (FE có bản sao trong hộp xác nhận Tính lại), `mocChotThieu()` → `{chot, han}`, `docDon(…, phamVi)` dùng chung 1 câu SQL cho 2 phạm vi
+    (`kho_xuat` = cũ, `dat_trong_thang` = mới), `gomThieu()`, `canTuTinhLai()` (GET tự tính lại khi: bản tạm tính đã qua hạn, hoặc tháng ≥ 12/2026 mà bản chụp còn kiểu cũ).
+  - Payload thêm `kieu_thieu`, `thieu_chot_den`, `thieu_han_chot`, `don_thieu` (chỉ đơn "Có đơn thiếu"); agg thêm `may`. `don` vẫn theo phạm vi cũ (Data chi tiết, tốc độ) — `don[].loai_thieu` KHÔNG dùng cho
+    tỷ lệ mới. `tom_tat` thêm 2 mốc. Không migration.
+  - Máy = `laPhanLoaiMay(linh_kien.don_vi)` (`lib/misaExport.ts`), xét sau KH lẻ, B2B. Danh mục khai sai Phân loại thì vẫn bị tính (tháng 11 có 2 đơn).
+  - Excel: cách mới có thêm cột Máy → mọi cột sau dời 1 (`k`), bảng tốc độ bắt đầu ở cột `T`; bản chụp cũ giữ bố cục cũ. File tạm tính tên `…_TAM_TINH_…`.
 
 ## Nhận việc từ Trợ lý Mây (tự sửa)
 - Issue gắn nhãn `may:phan-tich` là ĐỀ XUẤT CẢI TIẾN cần phân tích trước: workflow `may-phan-tich` chỉ ĐỌC mã để soạn BRD cho Giám đốc duyệt — không sửa mã ở bước này. Khi duyệt, BRD nằm ở đầu issue; làm đúng BRD và lưu nó vào `docs/yeu-cau/MAY-xxxxx.md`.

@@ -8,6 +8,7 @@ import {
   MUC_TIEU_THIEU, MUC_TIEU_TOC_DO_GIO, MUC_TIEU_TOC_DO_GIO_LV, tuanKpi, thuTuTuan, mienCuaKhuVuc, gioGiua, gioLv, coMaThat, thangRange,
 } from "../lib/kpiKho";
 import { laEmailKhLeSql } from "../lib/khachLe";
+import { laPhanLoaiMay } from "../lib/misaExport";
 import { tinhNangSuat } from "../lib/nangSuatVaiTro";
 
 // "BC KPIs tháng" (2026-12-03, v1.587 — chu he thong: "tạo 1 menu bc kpis tháng tải về báo cáo KPIs tính toán sẵn chia theo tháng...").
@@ -16,6 +17,8 @@ import { tinhNangSuat } from "../lib/nangSuatVaiTro";
 //  - Pham vi = don/phieu KHO XUAT trong [dau thang, T) + TON tai T (da tao/da chot truoc T, chua huy truoc T, chua kho xuat truoc T).
 //    Vd kho xuat 01/12 don tao 30/11 -> van la ton cua thang 11. Moi trang thai dung lai "tai T" tu cac bang log (khong lay trang thai hien tai).
 //  - Tinh 1 LAN khi co nguoi tai lan dau, luu ban chup (bc_kpi_thang + _phan), lan sau tra nguyen ban chup. Chi tinh lai khi bam "Tính lại".
+//  - TDH-076 (v1.653, chot 30/12/2026): tu thang 12/2026 phan THIEU HANG co pham vi + moc rieng - don DAT trong thang, xet thieu den het ngay 10
+//    thang sau (mocChotThieu); truoc moc do la "Tạm tính", tu ngay 11 nguoi mo dau tien -> tu tinh lai thanh so chot. Toc do Kho giu moc cu.
 // Cung gate voi BC KPIs: moi nhan vien van phong + Admin (chan KTV / Ve tinh).
 const bcKpiThang = new Hono<{ Bindings: Env }>();
 bcKpiThang.use("*", verifySessionMiddleware, loadUser);
@@ -31,7 +34,10 @@ const TLK_DA_VE = ["Da ket thuc", "Kho xac nhan hang da ve"];
 const KICH_PHAN = 400_000; // ky tu / phan (tieng Viet UTF-8 toi da ~3 byte/ky tu -> < 2 MB/dong D1)
 const TUAN_TON = "Tồn";
 
-export type LoaiThieuThang = "B2B" | "KH lẻ" | "Khách quan" | "Có đơn thiếu" | "Có đơn thiếu - Đã về hàng" | "Bình thường" | "Không xét";
+/** Thang dau tien ap cach tinh thieu hang moi (TDH-076). Thang truoc do giu cach cu + so da luu. */
+export const THANG_THIEU_MOI = "2026-12";
+
+export type LoaiThieuThang = "B2B" | "Máy" | "KH lẻ" | "Khách quan" | "Có đơn thiếu" | "Có đơn thiếu - Đã về hàng" | "Bình thường" | "Không xét";
 export type KetQuaTocDo = "Đạt" | "Không đạt" | "Đang xử lý";
 
 /** Moc chot so lieu (gio VN, KHONG bao gom) cua 1 thang theo luat chot 03/12/2026. null = thang tuong lai. */
@@ -42,11 +48,18 @@ export function mocChotThang(thang: string, now = nowVN()): string | null {
   return `${thangRange(thang).den} 00:00:00`;
 }
 
+/** Moc xet thieu hang (gio VN, KHONG bao gom) theo TDH-076: `han` = 00:00 ngay 11 thang sau (= het ngay 10); chua toi han thi `chot` = 00:00 hom nay (tam tinh). */
+export function mocChotThieu(thang: string, now = nowVN()): { chot: string; han: string } {
+  const han = `${thangRange(thang).den.slice(0, 7)}-11 00:00:00`;
+  const homNay = `${now.slice(0, 10)} 00:00:00`;
+  return { chot: homNay < han ? homNay : han, han };
+}
+
 interface DonSql {
   id: string; phieu_dat_id: string; loai_don: string; ma_lk: string; ten_lk: string | null; loai_de_xuat: string | null; sl: number | null;
   nguoi_tao: string; ngay_tao: string; khu_vuc: string | null; trang_thai: string | null; ma_xuat_kho: string | null;
   ma_yeu_cau_su_co: string | null; ma_lada: string | null; ma_eo: string | null; nguon_ngoai: string | null; nguon_ngoai_id: string | null;
-  ma_ca: string | null; nhom_lk: string | null; pxk_id: string | null; pxk_ngay_tao: string | null; kho_xuat: string | null; huy_luc: string | null;
+  ma_ca: string | null; nhom_lk: string | null; phan_loai: string | null; pxk_id: string | null; pxk_ngay_tao: string | null; kho_xuat: string | null; huy_luc: string | null;
   tlk_id: string | null; tlk_trang_thai: string | null; tlk_ly_do: string | null; tlk_hang_ve: string | null; kh_le: number;
 }
 interface PxkSql {
@@ -55,7 +68,7 @@ interface PxkSql {
 }
 
 export interface DonThang {
-  id: string; phieu_dat_id: string; nhom: "Kho xuất trong tháng" | "Tồn cuối kỳ"; tuan: string; mien: string; khu_vuc: string | null;
+  id: string; phieu_dat_id: string; nhom: "Kho xuất trong tháng" | "Tồn cuối kỳ" | "Đặt trong tháng"; tuan: string; mien: string; khu_vuc: string | null;
   loai_don: string; ma_lk: string; ten_lk: string | null; nhom_lk: string | null; loai_de_xuat: string | null; sl: number;
   nguoi_tao: string; ngay_tao: string; trang_thai_hien_tai: string | null;
   ma_crm: string | null; ma_ca_dvbh: string | null; ma_lada: string | null; ma_eo: string | null; ma_don_sua_chua: string | null; co_ma_id: boolean;
@@ -63,7 +76,7 @@ export interface DonThang {
   ma_xuat_kho: string | null; ke_toan_chot_luc: string | null; kho_xuat_luc: string | null; gio_xu_ly: number | null;
   gio_kho_xu_ly: number | null; ket_qua_toc_do: KetQuaTocDo | null;
 }
-export interface ThieuThangAgg { mien: string; tuan: string; b2b: number; kh_le: number; khach_quan: number; thieu: number; binh_thuong: number; da_ve: number; so_don: number }
+export interface ThieuThangAgg { mien: string; tuan: string; b2b: number; may?: number; kh_le: number; khach_quan: number; thieu: number; binh_thuong: number; da_ve: number; so_don: number }
 export interface TocDoThangAgg { mien: string; tuan: string; dat: number; khong_dat: number; dang_xu_ly: number; dat_lv: number; xet_lv: number; tong_gio: number; so_da_xuat: number }
 export interface KpiThangPayload {
   thang: string;
@@ -77,16 +90,27 @@ export interface KpiThangPayload {
   toc_do_kho: TocDoThangAgg[];
   so_phieu: number;
   don: DonThang[];
+  /** TDH-076: "dat_trong_thang" = cach tinh thieu hang moi (thieu_hang + don_thieu theo don DAT trong thang). Khong co = cach cu (theo Kho xuat + ton, lay tu `don`). */
+  kieu_thieu?: "dat_trong_thang";
+  /** Moc xet thieu cua ban chup / moc chot chinh thuc (deu KHONG bao gom). thieu_chot_den < thieu_han_chot = tam tinh. */
+  thieu_chot_den?: string;
+  thieu_han_chot?: string;
+  /** Cac don dang tinh "Có đơn thiếu" theo cach moi (= tu so). */
+  don_thieu?: DonThang[];
 }
 
-async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTao: string): Promise<KpiThangPayload> {
+// Doc don + trang thai "tai chot" (chua huy truoc chot). Pham vi:
+//  - "kho_xuat": don tao truoc chot va CHUA kho xuat truoc dau thang (Kho xuat trong thang + ton) - moi thang, cho Data chi tiet + thieu hang cach cu.
+//  - "dat_trong_thang": don DAT tu ngay 1 den het ngay cuoi thang (TDH-076).
+async function docDon(db: D1Database, thang: string, chot: string, phamVi: "kho_xuat" | "dat_trong_thang"): Promise<DonSql[]> {
   const dau = `${thang}-01 00:00:00`;
   const khoJson = JSON.stringify(KHO_XUAT_STATES);
   const huyJson = JSON.stringify(DON_HUY);
+  const moi = phamVi === "dat_trong_thang";
 
-  // Don tao truoc T va CHUA kho xuat truoc dau thang. Lay "tai T": ticket thieu LK moi nhat tao truoc T + trang thai ticket o log cuoi truoc T,
+  // Lay "tai T": ticket thieu LK moi nhat tao truoc T + trang thai ticket o log cuoi truoc T,
   // luc huy don = log huy CUOI (thieu log -> updated_at). Loc huy / xuat sau T o JS.
-  const don =
+  return (
     (
       await db
         .prepare(
@@ -101,7 +125,7 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
                          d.ma_yeu_cau_su_co, d.ma_lada, d.ma_eo, d.nguon_ngoai, d.nguon_ngoai_id,
                          (SELECT GROUP_CONCAT(c.case_id, ', ') FROM dat_don_case c WHERE c.dat_don_hang_id = d.id) AS ma_ca,
                          ${laEmailKhLeSql("d.nguoi_nhan_hang")} AS kh_le,
-                         lk.nhom_lk, p.id AS pxk_id, p.ngay_tao AS pxk_ngay_tao, kx.luc AS kho_xuat,
+                         lk.nhom_lk, lk.don_vi AS phan_loai, p.id AS pxk_id, p.ngay_tao AS pxk_ngay_tao, kx.luc AS kho_xuat,
                          CASE WHEN d.trang_thai_hien_tai IN (SELECT value FROM json_each(?2)) THEN COALESCE(huy.luc, d.updated_at) END AS huy_luc,
                          (SELECT t.id FROM thieu_lk t WHERE t.dat_don_hang_id = d.id AND t.ngay_tao < ?3 ORDER BY t.ngay_tao DESC, t.id DESC LIMIT 1) AS tlk_id
                   FROM dat_don_hang d
@@ -109,7 +133,7 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
                   LEFT JOIN phieu_xuat_kho p ON p.ma_xuat_kho = d.ma_xuat_kho
                   LEFT JOIN kx ON kx.pid = p.id
                   LEFT JOIN huy ON huy.did = d.id
-                  WHERE d.ngay_tao < ?3 AND (kx.luc IS NULL OR kx.luc >= ?4)
+                  WHERE d.ngay_tao < ?3 AND ${moi ? "d.ngay_tao >= ?4 AND d.ngay_tao < ?5" : "(kx.luc IS NULL OR kx.luc >= ?4)"}
                 )
            SELECT d.*,
              (SELECT l.trang_thai FROM thieu_lk_log l WHERE l.thieu_lk_id = d.tlk_id AND l.ngay_xu_ly < ?3 ORDER BY l.ngay_xu_ly DESC, l.id DESC LIMIT 1) AS tlk_trang_thai,
@@ -119,9 +143,37 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
            WHERE d.huy_luc IS NULL OR d.huy_luc >= ?3
            ORDER BY d.ngay_tao`,
         )
-        .bind(khoJson, huyJson, chot, dau)
+        .bind(khoJson, huyJson, chot, dau, ...(moi ? [`${thangRange(thang).den} 00:00:00`] : []))
         .all<DonSql>()
-    ).results ?? [];
+    ).results ?? []
+  );
+}
+
+function gomThieu(ds: DonThang[]): ThieuThangAgg[] {
+  const m = new Map<string, ThieuThangAgg>();
+  for (const r of ds) {
+    if (r.loai_thieu === "Không xét") continue;
+    const key = `${r.mien}|${r.tuan}`;
+    const a = m.get(key) ?? { mien: r.mien, tuan: r.tuan, b2b: 0, may: 0, kh_le: 0, khach_quan: 0, thieu: 0, binh_thuong: 0, da_ve: 0, so_don: 0 };
+    a.so_don++;
+    if (r.loai_thieu === "B2B") a.b2b += r.sl;
+    else if (r.loai_thieu === "Máy") a.may = (a.may ?? 0) + r.sl;
+    else if (r.loai_thieu === "KH lẻ") a.kh_le += r.sl;
+    else if (r.loai_thieu === "Khách quan") a.khach_quan += r.sl;
+    else if (r.loai_thieu === "Có đơn thiếu") a.thieu += r.sl;
+    else if (r.loai_thieu === "Có đơn thiếu - Đã về hàng") a.da_ve += r.sl;
+    else a.binh_thuong += r.sl;
+    m.set(key, a);
+  }
+  return [...m.values()];
+}
+
+async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTao: string): Promise<KpiThangPayload> {
+  const dau = `${thang}-01 00:00:00`;
+  const khoJson = JSON.stringify(KHO_XUAT_STATES);
+  const mocThieu = thang >= THANG_THIEU_MOI ? mocChotThieu(thang) : null;
+  const don = await docDon(db, thang, chot, "kho_xuat");
+  const donDat = mocThieu ? await docDon(db, thang, mocThieu.chot, "dat_trong_thang") : [];
 
   // Phieu da Ke toan chot truoc T va chua kho xuat truoc dau thang; bo phieu Ke toan huy truoc T (con chua xuat).
   const pxk =
@@ -168,9 +220,9 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
   }
 
   // ---- Don: phan loai thieu hang "tai T" ----
-  const ten = await tenNguoiMap(db, [...new Set(don.map((r) => r.nguoi_tao))]);
-  const ngayChot = chot.slice(0, 10);
-  const dsDon: DonThang[] = don.map((r) => {
+  const ten = await tenNguoiMap(db, [...new Set([...don, ...donDat].map((r) => r.nguoi_tao))]);
+  const taoDon = (r: DonSql, chot: string, moi: boolean): DonThang => {
+    const ngayChot = chot.slice(0, 10);
     const daXuat = !!r.kho_xuat && r.kho_xuat < chot;
     const pk = r.pxk_id ? pxkKq.get(r.pxk_id) : undefined;
     let loai: LoaiThieuThang;
@@ -179,6 +231,8 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
     // KH le = nguoi nhan la KH le / tai khoan nhom KH le (lib/khachLe.ts) - don ke hoach / ban ngoai (vd don NSKX 4.200 day RO keo MB thang 11 len 56%).
     else if (r.kh_le) loai = "KH lẻ";
     else if ((r.nhom_lk ?? "").toLowerCase() === "b2b") loai = "B2B";
+    // TDH-076: don dat MAY (Phan loai "Máy") khong tinh cho Kho - chi cach moi, cach cu giu nguyen.
+    else if (moi && laPhanLoaiMay(r.phan_loai)) loai = "Máy";
     else if (!r.tlk_id) loai = "Bình thường";
     else if (r.tlk_ly_do === "Do nhà máy hết hàng") loai = "Khách quan";
     else if (
@@ -193,8 +247,8 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
     return {
       id: r.id,
       phieu_dat_id: r.phieu_dat_id,
-      nhom: daXuat ? "Kho xuất trong tháng" : "Tồn cuối kỳ",
-      tuan: daXuat ? tuanKpi(r.kho_xuat!) : TUAN_TON,
+      nhom: moi ? "Đặt trong tháng" : daXuat ? "Kho xuất trong tháng" : "Tồn cuối kỳ",
+      tuan: moi ? tuanKpi(r.ngay_tao) : daXuat ? tuanKpi(r.kho_xuat!) : TUAN_TON,
       mien: mienCuaKhuVuc(r.khu_vuc),
       khu_vuc: r.khu_vuc,
       loai_don: r.loai_don,
@@ -223,22 +277,9 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
       gio_kho_xu_ly: pk ? pk.gio : null,
       ket_qua_toc_do: pk ? pk.ket_qua : null,
     };
-  });
-
-  const thieuMap = new Map<string, ThieuThangAgg>();
-  for (const r of dsDon) {
-    if (r.loai_thieu === "Không xét") continue;
-    const key = `${r.mien}|${r.tuan}`;
-    const a = thieuMap.get(key) ?? { mien: r.mien, tuan: r.tuan, b2b: 0, kh_le: 0, khach_quan: 0, thieu: 0, binh_thuong: 0, da_ve: 0, so_don: 0 };
-    a.so_don++;
-    if (r.loai_thieu === "B2B") a.b2b += r.sl;
-    else if (r.loai_thieu === "KH lẻ") a.kh_le += r.sl;
-    else if (r.loai_thieu === "Khách quan") a.khach_quan += r.sl;
-    else if (r.loai_thieu === "Có đơn thiếu") a.thieu += r.sl;
-    else if (r.loai_thieu === "Có đơn thiếu - Đã về hàng") a.da_ve += r.sl;
-    else a.binh_thuong += r.sl;
-    thieuMap.set(key, a);
-  }
+  };
+  const dsDon = don.map((r) => taoDon(r, chot, false));
+  const dsDat = mocThieu ? donDat.map((r) => taoDon(r, mocThieu.chot, true)) : null;
   const sapXep = <T extends { mien: string; tuan: string }>(a: T, b: T) =>
     a.mien.localeCompare(b.mien) || (a.tuan === TUAN_TON ? 1 : b.tuan === TUAN_TON ? -1 : thuTuTuan(a.tuan, thang) - thuTuTuan(b.tuan, thang));
 
@@ -249,10 +290,13 @@ async function tinhKpiThang(db: D1Database, thang: string, chot: string, nguoiTa
     nguoi_tao: nguoiTao,
     kieu_tuan: "t6_t5",
     muc_tieu: { thieu: MUC_TIEU_THIEU, toc_do_gio: MUC_TIEU_TOC_DO_GIO, toc_do_gio_lv: MUC_TIEU_TOC_DO_GIO_LV },
-    thieu_hang: [...thieuMap.values()].sort(sapXep),
+    thieu_hang: gomThieu(dsDat ?? dsDon).sort(sapXep),
     toc_do_kho: [...tocDoMap.values()].sort(sapXep),
     so_phieu: pxkKq.size,
     don: dsDon,
+    ...(mocThieu && dsDat
+      ? { kieu_thieu: "dat_trong_thang" as const, thieu_chot_den: mocThieu.chot, thieu_han_chot: mocThieu.han, don_thieu: dsDat.filter((d) => d.loai_thieu === "Có đơn thiếu") }
+      : {}),
   };
 }
 
@@ -269,7 +313,8 @@ function tomTat(p: KpiThangPayload) {
     const xet = k.reduce((s, r) => s + r.dat + r.khong_dat, 0);
     tocDo[m] = xet ? dat / xet : null;
   }
-  return { so_don: p.don.length, so_don_co_ma: p.don.filter((d) => d.ma_crm || d.ma_lada).length /* v1.588: = so dong sheet Data chi tiet (co ma su co CRM / Lada) */, so_phieu: p.so_phieu, ty_le_thieu: tyLe, toc_do_kho: tocDo };
+  return { so_don: p.don.length, so_don_co_ma: p.don.filter((d) => d.ma_crm || d.ma_lada).length /* v1.588: = so dong sheet Data chi tiet (co ma su co CRM / Lada) */, so_phieu: p.so_phieu, ty_le_thieu: tyLe, toc_do_kho: tocDo,
+    thieu_chot_den: p.thieu_chot_den ?? null, thieu_han_chot: p.thieu_han_chot ?? null };
 }
 
 async function tinhVaLuu(db: D1Database, thang: string, email: string): Promise<KpiThangPayload> {
@@ -301,6 +346,13 @@ async function docBanChup(db: D1Database, thang: string): Promise<KpiThangPayloa
   return JSON.parse(rows.map((r) => r.du_lieu).join("")) as KpiThangPayload;
 }
 
+/** Ban chup can tu tinh lai khi mo (TDH-076): thang ap cach moi ma ban chup con theo cach cu, hoac con "Tạm tính" trong khi da qua han chot. */
+function canTuTinhLai(p: KpiThangPayload, now = nowVN()): boolean {
+  if (p.thang < THANG_THIEU_MOI) return false;
+  if (!p.thieu_chot_den || !p.thieu_han_chot) return true;
+  return p.thieu_chot_den < p.thieu_han_chot && now >= p.thieu_han_chot;
+}
+
 const hopLe = (t: string | undefined): t is string => !!t && /^\d{4}-(0[1-9]|1[0-2])$/.test(t);
 
 // GET /danh-sach — cac thang da co ban chup (khong kem chi tiet).
@@ -316,13 +368,13 @@ bcKpiThang.get("/danh-sach", async (c) => {
   });
 });
 
-// GET /?thang=YYYY-MM — tra ban chup; CHUA co thi tinh + luu ngay (lan tai dau tien), "moi_tinh": true.
+// GET /?thang=YYYY-MM — tra ban chup; CHUA co (hoac ban tam tinh da qua han chot ngay 10 - canTuTinhLai) thi tinh + luu ngay (lan tai dau tien), "moi_tinh": true.
 bcKpiThang.get("/", async (c) => {
   const thang = c.req.query("thang");
   if (!hopLe(thang)) return c.json({ error: "THANG_KHONG_HOP_LE" }, 400);
   if (!mocChotThang(thang)) return c.json({ error: "THANG_TUONG_LAI" }, 400);
   const daCo = await docBanChup(c.env.DB, thang);
-  if (daCo) return c.json({ ...daCo, moi_tinh: false });
+  if (daCo && !canTuTinhLai(daCo)) return c.json({ ...daCo, moi_tinh: false });
   const moi = await tinhVaLuu(c.env.DB, thang, c.get("user").email);
   return c.json({ ...moi, moi_tinh: true });
 });
