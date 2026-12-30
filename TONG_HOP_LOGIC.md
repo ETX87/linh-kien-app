@@ -265,12 +265,12 @@ Tuần = kỳ thứ 6 tuần trước → hết thứ 5 (v1.638, nhãn "wNN" = t
 - **Phạm vi đơn** (mua / công nợ / trả hàng): Kho xuất trong [00:00 ngày 1, T) + TỒN tại T (tạo trước T, chưa hủy / từ chối trước T, chưa Kho xuất trước T).
   Đơn tạo 30/11 Kho xuất 01/12 = tồn của tháng 11 và đơn xuất của tháng 12. Kho xuất = log PXK đầu tiên Đang gửi KTV / Hàng trừ kho / Kho đã kết thúc / Kho đã nhận hàng trả.
   Mọi trạng thái dựng lại TẠI T từ log (hủy đơn = log hủy cuối, thiếu LK = ticket mới nhất tạo trước T + log cuối trước T).
-- **Tỷ lệ thiếu hàng từ tháng 12/2026** (TDH-076, v1.653; `kieu_thieu = "dat_trong_thang"`, hằng `THANG_THIEU_MOI`) — phạm vi + mốc RIÊNG, không theo T:
+- **Tỷ lệ thiếu hàng từ tháng 11/2026** (TDH-076, v1.653, mốc áp dụng đổi từ tháng 12 sang tháng 11 ở v1.654; `kieu_thieu = "dat_trong_thang"`, hằng `THANG_THIEU_MOI`) — phạm vi + mốc RIÊNG, không theo T:
   Tỷ lệ = SL còn thiếu đến hết ngày 10 tháng N+1 ÷ tổng SL linh kiện ĐẶT trong tháng N (ngày 1 → hết ngày cuối tháng). Đơn mua + công nợ, chưa hủy / từ chối tại mốc xét.
   Bỏ khỏi cả tử và mẫu: KH lẻ, B2B, **đơn đặt máy** (Phân loại danh mục = "Máy"), lý do "Do nhà máy hết hàng". "Đã về hàng" xét như cách cũ nhưng tại mốc thiếu hàng. Tuần = tuần KTV đặt.
   Mốc xét = 00:00 ngày bấm tính, muộn nhất 00:00 ngày 11 tháng N+1. Trước mốc muộn nhất = **Tạm tính**; từ ngày 11 người mở đầu tiên → hệ thống tự tính lại thành **Đã chốt**
   (tính lại sau đó ra cùng số). Tốc độ Kho + Data chi tiết vẫn chốt cuối tháng theo T. Mục tiêu giữ MB 1,5%, MN 2%.
-- **Tỷ lệ thiếu hàng tháng 11/2026 trở về trước (cách cũ)** (cộng SL thực xuất, chưa có thì SL đề xuất; ticket thiếu LK mới nhất của đơn): đơn có người nhận là KH lẻ / tài khoản nhóm KH lẻ
+- **Tỷ lệ thiếu hàng tháng 10/2026 trở về trước (cách cũ)** (cộng SL thực xuất, chưa có thì SL đề xuất; ticket thiếu LK mới nhất của đơn): đơn có người nhận là KH lẻ / tài khoản nhóm KH lẻ
   = KH lẻ; LK nhóm b2b = B2B (2 loại này bỏ HẲN khỏi tỷ lệ, dù thiếu hay không — từ v1.590); không có ticket = Bình thường;
   lý do "Do nhà máy hết hàng" = Khách quan (không tính); Tỷ lệ = Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Đã về hàng); mục tiêu MB 1,5%, MN 2%. Xét tại T:
   "Đã về hàng" = đơn đã Kho xuất trước T, hoặc ticket ở "Đã kết thúc" / "Kho xác nhận hàng đã về", hoặc có ngày hàng về trước T, hoặc đơn vào PXK trước T.

@@ -1,4 +1,5 @@
 # BRD "KPI Kho: tỷ lệ thiếu hàng chốt lùi tới ngày 10 tháng sau" — dựng: python ~/.claude/mau-BRD/dung_brd.py thiet-ke/kpi-ty-le-thieu-hang.spec.py thiet-ke/kpi-ty-le-thieu-hang.html
+# Bản 3 (30/12/2026): chủ hệ thống đổi mốc áp dụng sang tháng 11/2026 (v1.654). Bản cũ: kpi-ty-le-thieu-hang-v2.html.
 # Bản 2 (30/12/2026): chủ hệ thống chốt B cả 4 câu. Bản cũ: kpi-ty-le-thieu-hang-v1.html.
 # Bản 1 (30/12/2026). Số tháng 11/2026 tính thử CHỈ ĐỌC từ D1 production ngày 30/12/2026, chưa sửa code.
 
@@ -64,9 +65,9 @@ SO_SANH = ('<div class="bang"><table><tr><th>Tháng 11/2026</th><th>Mục tiêu<
 
 BRD = {
     "ten": "KPI Kho: tỷ lệ thiếu hàng chốt đến ngày 10 tháng sau",
-    "ban": 2, "ngay": "30/12/2026", "lan": "đầy đủ", "ma_may": "TDH-076 · 3TNV-2601412",
-    "thay": "Thay bản 1", "trang_thai": "Đã chốt nội dung · chờ duyệt trên Mây",
-    "phu": "App Đặt mua linh kiện › Hệ thống › BC KPIs tháng. Số trong hình là số thật tháng 11/2026, tính thử ngày 30/12/2026; app chưa thay đổi gì.",
+    "ban": 3, "ngay": "30/12/2026", "lan": "đầy đủ", "ma_may": "TDH-076 · 3TNV-2601412",
+    "thay": "Thay bản 2", "trang_thai": "Đã duyệt · đã làm (v1.653, v1.654)",
+    "phu": "App Đặt mua linh kiện › Hệ thống › BC KPIs tháng. Số trong hình là số thật tháng 11/2026, tính ngày 30/12/2026.",
     "hien_trang": [
         "Báo cáo đang chốt lúc hết ngày cuối tháng. KTV hay đặt dồn cuối tháng theo doanh thu, hàng chưa kịp về nên <b>bị tính là thiếu</b> dù vài ngày sau đã có.",
         "Tháng 11/2026: báo cáo đang lưu ghi MB <b>2,97%</b>, MN <b>3,16%</b>, cả hai đều vượt mục tiêu (1,5% và 2%).",
@@ -76,7 +77,7 @@ BRD = {
     "khung_chung": "<b>Công thức mới, tháng N:</b><br><b>Tỷ lệ thiếu hàng = SL linh kiện còn thiếu đến hết ngày 10 tháng N+1 ÷ tổng SL linh kiện đặt trong tháng N</b>"
                    "<br><br><b>Đơn được tính:</b> đơn mua và công nợ, đặt từ ngày 1 đến hết ngày cuối tháng N."
                    "<br><b>Bỏ khỏi cả tử số và mẫu số:</b> LK B2B · đơn đặt máy (Phân loại = “Máy”) · khách lẻ · đơn đã huỷ / từ chối · lý do “Do nhà máy hết hàng”."
-                   "<br><b>Đã về hàng thì không tính thiếu:</b> Kho đã xuất, Kho đã xác nhận hàng về, hoặc đơn đã vào phiếu xuất, trước lúc chốt.<br><b>Áp dụng từ tháng 12/2026</b>, chốt hết ngày 10/01/2027. Tháng 11 trở về trước giữ số đã lưu.",
+                   "<br><b>Đã về hàng thì không tính thiếu:</b> Kho đã xuất, Kho đã xác nhận hàng về, hoặc đơn đã vào phiếu xuất, trước lúc chốt.<br><b>Áp dụng từ tháng 11/2026</b> (tháng 11 chốt hết ngày 10/12/2026). Tháng 10 trở về trước giữ số đã lưu.",
     "cot_buoc": ["#", "Bước", "Ai", "Ở đâu", "Khi nào", "Trạng thái"],
     "buoc": [
         {"so": 1, "ten": "Xem số tạm tính", "mo_ta": "theo dõi trước khi chốt",
@@ -124,8 +125,8 @@ BRD = {
         "LK thiếu = LK <b>còn thiếu đến ngày 10</b> tháng N+1; hàng về trước đó không tính là thiếu.",
         "LK B2B và đơn đặt máy không tính vào KPI Kho.",
         "Chốt lúc <b>hết ngày 10</b>: hàng về trong ngày 10 không tính là thiếu (câu 1 bản 1 = B).",
-        "Áp dụng <b>từ tháng 12/2026</b>; báo cáo tháng 11 giữ số cũ (câu 2 = B).",
+        "Áp dụng <b>từ tháng 11/2026</b>, tính lại và thay số tháng 11 đang lưu (chủ hệ thống đổi ngày 30/12/2026, thay câu 2 = B của bản 1).",
         "Cột Tuần xếp theo <b>tuần KTV đặt hàng</b>, bỏ dòng “Tồn” ở phần thiếu hàng (câu 3 = B).",
         "Từ ngày 11, <b>app tự chuyển</b> Tạm tính thành Đã chốt (câu 4 = B)."]},
-    "ban_cu": ['<a href="kpi-ty-le-thieu-hang-v1.html">bản 1 (30/12/2026, còn 4 câu cần chốt)</a>'],
+    "ban_cu": ['<a href="kpi-ty-le-thieu-hang-v2.html">bản 2 (30/12/2026, áp dụng từ tháng 12)</a>', '<a href="kpi-ty-le-thieu-hang-v1.html">bản 1 (30/12/2026, còn 4 câu cần chốt)</a>'],
 }

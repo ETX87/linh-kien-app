@@ -17,7 +17,7 @@ import { tinhNangSuat } from "../lib/nangSuatVaiTro";
 //  - Pham vi = don/phieu KHO XUAT trong [dau thang, T) + TON tai T (da tao/da chot truoc T, chua huy truoc T, chua kho xuat truoc T).
 //    Vd kho xuat 01/12 don tao 30/11 -> van la ton cua thang 11. Moi trang thai dung lai "tai T" tu cac bang log (khong lay trang thai hien tai).
 //  - Tinh 1 LAN khi co nguoi tai lan dau, luu ban chup (bc_kpi_thang + _phan), lan sau tra nguyen ban chup. Chi tinh lai khi bam "Tính lại".
-//  - TDH-076 (v1.653, chot 30/12/2026): tu thang 12/2026 phan THIEU HANG co pham vi + moc rieng - don DAT trong thang, xet thieu den het ngay 10
+//  - TDH-076 (v1.653, chot 30/12/2026; v1.654 ap tu thang 11): tu thang 11/2026 phan THIEU HANG co pham vi + moc rieng - don DAT trong thang, xet thieu den het ngay 10
 //    thang sau (mocChotThieu); truoc moc do la "Tạm tính", tu ngay 11 nguoi mo dau tien -> tu tinh lai thanh so chot. Toc do Kho giu moc cu.
 // Cung gate voi BC KPIs: moi nhan vien van phong + Admin (chan KTV / Ve tinh).
 const bcKpiThang = new Hono<{ Bindings: Env }>();
@@ -35,7 +35,7 @@ const KICH_PHAN = 400_000; // ky tu / phan (tieng Viet UTF-8 toi da ~3 byte/ky t
 const TUAN_TON = "Tồn";
 
 /** Thang dau tien ap cach tinh thieu hang moi (TDH-076). Thang truoc do giu cach cu + so da luu. */
-export const THANG_THIEU_MOI = "2026-12";
+export const THANG_THIEU_MOI = "2026-11";
 
 export type LoaiThieuThang = "B2B" | "Máy" | "KH lẻ" | "Khách quan" | "Có đơn thiếu" | "Có đơn thiếu - Đã về hàng" | "Bình thường" | "Không xét";
 export type KetQuaTocDo = "Đạt" | "Không đạt" | "Đang xử lý";

@@ -1855,3 +1855,19 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   tốc độ Kho giống hệt. Excel: SL sheet "Đơn thiếu LK" = tử số, công thức đúng cột, bản cũ giữ bố cục. API ở máy: tự tính lại khi quá hạn / bản kiểu cũ, chặn tháng tương lai. Màn hình máy tính + điện thoại. Typecheck, build qua.
 - Số tạm tính tháng 12 (đến hết 29/12): MB 97 / 5.596 = 1,73%, MN 353 / 6.446 = 5,48%.
 - Lên bản thật 30/12/2026 18:13: v1.653 (commit 5f43825, không migration, Worker fd495484), lịch cron kiểm lại đủ. Số tháng 11 đã lưu giữ nguyên (MB 2,97%, MN 3,16%). Tháng 12 đang có bản chụp kiểu cũ (tạo 17:54 30/12), app tự tính lại theo cách mới ở lần mở kế tiếp.
+
+## 30/12/2026 — v1.654 — TDH-076 · 3TNV-2601412 (chủ hệ thống chốt 30/12): KPI thiếu hàng cách mới áp dụng từ tháng 11/2026
+
+- Yêu cầu (nguyên văn): "Áp dụng tháng 11. Lưu số cũ vào nhật ký, đổi mốc sang tháng 11, đưa lên bản thật". Thay điều đã chốt "áp dụng từ tháng 12, tháng 11 giữ số cũ" (BRD bản 2 → bản 3).
+- **Số tháng 11 cũ, trước khi ghi đè** (bản chụp tạo 05/12/2026 10:48, chốt 00:00 01/12, 4.432 đơn, 1.396 PXK):
+
+| Miền | Tỷ lệ thiếu hàng | Kho xuất ≤24h |
+|---|---|---|
+| MB | 109 / 3.674 = 2,97% | 428 / 476 = 89,92% |
+| MN | 273 / 8.650 = 3,16% | 786 / 902 = 87,14% |
+
+- **Số tháng 11 cách mới** (xét thiếu đến hết 10/12): MB 33 / 2.914 = 1,13%, MN 54 / 7.576 = 0,71%; Kho xuất ≤24h giữ nguyên. MB ít hơn 1 LK so với BRD vì mã 1001040933 đã đổi Phân loại thành "Máy".
+- Who: Kho, quản lý, văn phòng. When: xem KPI tháng 11 trở đi. Where: Hệ thống › BC KPIs tháng. What: tháng 11 tính theo đơn đặt trong tháng, chốt hết 10/12. Why: đánh giá KPI tháng 11 theo cách mới.
+  How: mở tháng 11, app tự tính lại 1 lần và ghi "Đã chốt".
+- Tháng 10 trở về trước không đổi. Không migration. Bản chụp cũ đầy đủ lưu ở máy: `backups/kpi_2026-11_cach_cu_261230.json` (không lên GitHub).
+- Kiểm thử: chạy hàm thật trên số thật (chỉ đọc), bản tháng 11 đang lưu được nhận là cần tính lại, tháng 10 thì không; SL đơn thiếu = tử số; tốc độ Kho giống bản đang lưu. Typecheck, build qua.

@@ -1763,6 +1763,7 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
     tỷ lệ mới. `tom_tat` thêm 2 mốc. Không migration.
   - Máy = `laPhanLoaiMay(linh_kien.don_vi)` (`lib/misaExport.ts`), xét sau KH lẻ, B2B. Danh mục khai sai Phân loại thì vẫn bị tính (tháng 11 có 2 đơn).
   - Excel: cách mới có thêm cột Máy → mọi cột sau dời 1 (`k`), bảng tốc độ bắt đầu ở cột `T`; bản chụp cũ giữ bố cục cũ. File tạm tính tên `…_TAM_TINH_…`.
+  - v1.654 (30/12/2026, chủ hệ thống: "Áp dụng tháng 11"): `THANG_THIEU_MOI` = "2026-11" (đổi cả bản sao FE); bản chụp tháng 11 kiểu cũ tự tính lại ở lần mở kế tiếp. BRD bản 3.
 
 ## Nhận việc từ Trợ lý Mây (tự sửa)
 - Issue gắn nhãn `may:phan-tich` là ĐỀ XUẤT CẢI TIẾN cần phân tích trước: workflow `may-phan-tich` chỉ ĐỌC mã để soạn BRD cho Giám đốc duyệt — không sửa mã ở bước này. Khi duyệt, BRD nằm ở đầu issue; làm đúng BRD và lưu nó vào `docs/yeu-cau/MAY-xxxxx.md`.

@@ -15,7 +15,7 @@ import { MAU, ST, cs, fPct, gioNgay, gop, n, ngayExcel, nhanThang, pct, s, type 
 // lan dau co nguoi mo thang -> tinh + luu; lan sau tra nguyen ban chup; chi "Tính lại" moi doi so. Excel 3 sheet:
 // "1. KPIs KHO" (bo cuc file "BC mua hang 2610.xlsx"), "Data chi tiết" (v1.588: chi ID + ma su co CRM/Lada + gio xu ly), "Hướng dẫn"; to mau + vien.
 
-// TDH-076 (v1.653): tu thang 12/2026 phan thieu hang tinh theo don DAT trong thang, xet thieu den het ngay 10 thang sau (`kieu_thieu`, `don_thieu`).
+// TDH-076 (v1.653): tu thang 11/2026 phan thieu hang tinh theo don DAT trong thang, xet thieu den het ngay 10 thang sau (`kieu_thieu`, `don_thieu`).
 
 type LoaiThieu = "B2B" | "Máy" | "KH lẻ" | "Khách quan" | "Có đơn thiếu" | "Có đơn thiếu - Đã về hàng" | "Bình thường" | "Không xét";
 /** kh_le: tu v1.590, may: tu v1.653 (ban chup cu khong co -> coi la 0). */
@@ -145,7 +145,7 @@ const COT_THIEU: { nhan: string; rong: number; lay: (r: DonRow) => Cell; mo_ta: 
   { nhan: "ID", rong: 13, lay: (r) => s(r.id), mo_ta: "Mã đơn đặt linh kiện." },
   { nhan: "Miền", rong: 7, lay: (r) => s(r.mien), mo_ta: "MB / MN / Khác theo khu vực của đơn." },
   { nhan: "Khu vực", rong: 11, lay: (r) => s(r.khu_vuc), mo_ta: "Khu vực của đơn." },
-  { nhan: "Nhóm", rong: 18, lay: (r) => s(r.nhom), mo_ta: "Từ tháng 12/2026: \"Đặt trong tháng\". Cách cũ: \"Tồn cuối kỳ\" (chưa Kho xuất tại giờ chốt) — đơn còn thiếu hàng gần như luôn là tồn." },
+  { nhan: "Nhóm", rong: 18, lay: (r) => s(r.nhom), mo_ta: "Từ tháng 11/2026: \"Đặt trong tháng\". Cách cũ: \"Tồn cuối kỳ\" (chưa Kho xuất tại giờ chốt) — đơn còn thiếu hàng gần như luôn là tồn." },
   { nhan: "Mã LK", rong: 13, lay: (r) => s(r.ma_lk), mo_ta: "Mã linh kiện." },
   { nhan: "Tên LK", rong: 36, lay: (r) => s(r.ten_lk), mo_ta: "Tên linh kiện lúc đặt." },
   { nhan: "SL xuất", rong: 8, lay: (r) => n(r.sl), mo_ta: "SL được cộng vào cột \"Có đơn thiếu\" / \"Còn thiếu\" ở sheet 1 (SL thực xuất, chưa có thì SL đề xuất)." },
@@ -335,7 +335,7 @@ async function taiExcel(data: KpiThang) {
       ["Có đơn thiếu-Đã về hàng", "Đơn có phiếu thiếu nhưng trước mốc xét hàng đã về: Kho đã xuất, HOẶC phiếu thiếu đã \"Kho xác nhận hàng đã về\" / \"Đã kết thúc\", HOẶC có ngày hàng về thực tế, HOẶC đơn đã vào phiếu xuất kho."],
       ["Bình thường", "Các đơn còn lại, không có phiếu thiếu linh kiện tạo trước mốc xét."],
       ["Tuần đặt", "Tuần của ngày KTV đặt hàng — kỳ thứ 6 tuần trước → hết thứ 5 (wNN = tuần ISO chứa thứ 5 kết thúc kỳ). Dòng \"<Miền> Total\" (nền xám) = cả tháng của miền; \"Tổng cộng\" = toàn quốc."],
-      ["So với các tháng trước", "Áp dụng từ tháng 12/2026. Tháng 11/2026 trở về trước tính theo cách cũ (đơn Kho xuất trong tháng + tồn, chốt cuối tháng) nên không so ngang được."],
+      ["So với các tháng trước", "Áp dụng từ tháng 11/2026. Tháng 10/2026 trở về trước tính theo cách cũ (đơn Kho xuất trong tháng + tồn, chốt cuối tháng) nên không so ngang được."],
     ] as DongHd[]) : ([
       ["Đơn vị đếm", "Cộng SL xuất (SL thực xuất, chưa có thì SL đề xuất) của đơn mua + công nợ. Đơn trả hàng không xét."],
       ["Bình thường", "Đơn (không phải B2B / KH lẻ) không có phiếu thiếu linh kiện tạo trước giờ chốt."],
@@ -641,7 +641,7 @@ function KpiKhoTab() {
           title="Tính lại theo mốc chốt mới và ghi đè bản chụp đang lưu"
           onClick={async () => {
             const moc = thang === thangHienTai ? "00:00 hôm nay" : "24:00 ngày cuối tháng";
-            const cachMoi = thang >= "2026-12"; // = THANG_THIEU_MOI (backend routes/bcKpiThang.ts)
+            const cachMoi = thang >= "2026-11"; // = THANG_THIEU_MOI (backend routes/bcKpiThang.ts)
             const dong2 = cachMoi ? `Tốc độ Kho chốt đến ${moc}; thiếu hàng xét đến hết hôm qua, muộn nhất hết ngày 10 tháng sau. Số mới` : `Số liệu sẽ chốt đến ${moc} và`;
             if (await xacNhan(`Tính lại BC KPIs tháng ${nhanThang(thang)}?\n${dong2} ghi đè bản chụp đang lưu (tạo lúc ${daCo ? gioNgay(daCo.tao_luc) : ""}).`)) tinhLai.mutate(thang);
           }}
@@ -692,7 +692,7 @@ function KpiKhoTab() {
 
       {!banDangXem && !dangChay && (
         <MoTa className="text-sm text-[var(--ink-500)] px-2">
-          Chọn tháng rồi bấm <b>Mở báo cáo</b> / <b>Tạo báo cáo</b>. Lần đầu mở 1 tháng, hệ thống tính và lưu lại; các lần sau mở đúng bản đã lưu (không tự tính lại). Từ tháng 12/2026, tỷ lệ thiếu hàng là <b>Tạm tính</b> đến hết ngày 10 tháng sau; người đầu tiên mở từ ngày 11 thì hệ thống tự tính thành số <b>Đã chốt</b>. Muốn cập nhật số thì bấm <b>Tính lại</b>.
+          Chọn tháng rồi bấm <b>Mở báo cáo</b> / <b>Tạo báo cáo</b>. Lần đầu mở 1 tháng, hệ thống tính và lưu lại; các lần sau mở đúng bản đã lưu (không tự tính lại). Từ tháng 11/2026, tỷ lệ thiếu hàng là <b>Tạm tính</b> đến hết ngày 10 tháng sau; người đầu tiên mở từ ngày 11 thì hệ thống tự tính thành số <b>Đã chốt</b>. Muốn cập nhật số thì bấm <b>Tính lại</b>.
         </MoTa>
       )}
 
