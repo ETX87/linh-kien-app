@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { xacNhan } from "../components/ui/XacNhan";
 import { BoLocTren, LenDay, LenTren } from "../gd/oDich";
 import { ChonNhieu } from "./datMuaLinhKien/SharedUi";
@@ -430,7 +431,9 @@ function PartDetailDrawer({
     ...(part.dac_thu && !ktvXem ? [{ label: "Phân loại đặc thù", value: part.phan_loai_dac_thu?.trim() || "—" }] : []),
   ];
 
-  return (
+  // Portal ra <body> nhu Drawer.tsx (v1.651): Drawer chi tiet don da portal ra body tu v1.608, tam nay ve tai cho nen nam DUOI -> bam
+  // "Mã LK" trong don khong thay gi. Cung z-50 nen lop gan vao body SAU nam tren.
+  return createPortal(
     <>
       <div className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-[2px]" onClick={onClose} />
       <div className="drawer-in fixed inset-y-0 right-0 z-50 w-full max-w-2xl bg-[var(--surface)] shadow-2xl flex flex-col">
@@ -543,7 +546,8 @@ function PartDetailDrawer({
         </div>
       </div>
       {lightboxOpen && anhs.length > 0 && <ImageLightbox urls={anhs} index={anhHien} onIndex={setAnhIdx} onClose={() => setLightboxOpen(false)} />}
-    </>
+    </>,
+    document.body,
   );
 }
 

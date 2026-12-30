@@ -1819,3 +1819,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Ảnh hưởng trước khi sửa (tồn 30/12): MB3 60 mã bị trừ sai, 13 mã báo hết dù còn; MN3 36 / 11.
 - Kiểm thử: chạy câu SQL mới trên số thật (chỉ đọc): MB3 còn 25; 38 mã kho SNK vẫn trừ chung 2 miền; 0 mã khác bị trừ chéo. Trên máy: 5 trường hợp kiểm tra đơn đúng (đủ / vượt tồn, mã SNK, gợi ý miền khác). Typecheck.
 - Lên bản thật 30/12/2026: v1.650 (commit 4075042, không migration, Worker f1377e61). Rà 235 đơn đang Chờ hàng / Chờ thanh toán: 1 đơn bị oan do lỗi này là DDH-013549 (A041-306, B2B_MN), chưa tự duyệt — bấm "Rà soát hàng về" hoặc đợi lần import tồn kế tiếp.
+
+## 30/12/2026 — v1.651 (sửa lỗi, không cần mã Mây: không đổi luồng, quy trình): Bấm Mã LK trong đơn không hiện cửa sổ linh kiện
+
+- Yêu cầu (nguyên văn): "bug: trong giao diện đơn đặt nếu ấn vào link kiện, cửa số thông tin linh kiện đó không hiện ra".
+- Nguyên nhân: từ v1.608 cửa sổ chi tiết đơn được gắn thẳng vào `<body>`, còn cửa sổ linh kiện vẫn vẽ tại chỗ nên mở ra nhưng nằm DƯỚI cửa sổ đơn.
+- Đã sửa: cửa sổ linh kiện (`PartDetailDrawer`) cũng gắn vào `<body>`, mở sau nên nằm trên. Không đổi API, không migration.
+- Who: mọi người xem đơn. When: đang xem chi tiết đơn, cần tra linh kiện. Where: chi tiết đơn › Mã tham chiếu › Mã LK (máy tính, điện thoại). What: hiện lại cửa sổ linh kiện (Tổng quan / Tồn kho / Đặt hàng / Liên quan).
+  Why: bấm mà không thấy gì, phải sang Bảng giá tra tay. How: bấm Mã LK; bấm Đóng thì về lại đơn đang xem.
+- Kiểm thử ở máy (bản sao D1): mở từ đơn hiện trên cùng; mở đơn khác từ tab Đặt hàng rồi đóng về đúng lớp; Đóng về lại đơn; khổ điện thoại; Bảng giá mở chi tiết + Sửa thông tin vẫn đúng. Typecheck, build qua.

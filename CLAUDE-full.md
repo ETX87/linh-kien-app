@@ -2364,3 +2364,8 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Sửa ở `lib/tonKhoCongTy.ts`: `KHO_CO_MA_SQL(kho, ma)`; `KV_CUNG_KHO_SQL(kv, ma)` = chính khu vực + khu vực chung kho còn tồn mã đó; `NHOM_KHO_SQL(kv, ma)` chia hàng về theo kho có mã
   (khu vực khác danh sách kho nhưng chung kho có mã thì chia chung phần tồn). `tonKhoMienKhac` (gợi ý miền khác) loại khu vực theo cùng luật.
 - Kho gán cho nhiều miền giờ không ảnh hưởng mã không nằm trong kho đó → không cần bỏ gán kho.
+
+## Lớp phủ phải gắn vào `<body>` (30/12/2026) — v1.651
+
+- `Drawer.tsx` (v1.608), `Modal.tsx`, `PartDetailDrawer` (v1.651) đều `createPortal(…, document.body)`, cùng `z-50` → lớp gắn SAU nằm trên. Lớp phủ `fixed z-50` vẽ tại chỗ sẽ bị Drawer / Modal che.
+- Lỗi đã gặp: bấm "Mã LK" ở chi tiết đơn không thấy gì, vì `PartDetailDrawer` chưa portal nên nằm dưới Drawer đơn. Làm cửa sổ / tấm trượt mới → dùng `Drawer` / `Modal` chung, hoặc portal như trên.
