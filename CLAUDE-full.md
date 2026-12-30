@@ -1836,7 +1836,7 @@ hóa đơn cho khách hàng để làm báo cáo"): cột `yeu_cau_hoa_don` vố
 `YEU_CAU_HOA_DON_SHORT_LABELS` (rê chuột xem chuỗi đầy đủ), bộ lọc hiện nhãn ngắn + "— (chưa chọn)" cho đơn NULL. Nút "Tải danh sách chi tiết" đã gửi `locCot.queryParams`
 nên file = đúng các đơn đang lọc. Số liệu D1 26/11: Không 8.180 · NULL 833 · HĐ không thu phí 81 · HĐ có thu phí 48 · HĐ xuất cho Trạm 17.
 
-**Giá linh kiện B2B** (chốt 2026-11-27, v1.575 — "sửa lại logic, với linh kiện B2B không áp dụng chính sác 200-500k, chỉ có giá KTV hoặc giá niêm yết" → hỏi lại chốt:
+**Giá linh kiện B2B** (⚠ ĐÃ THAY bằng Giá EU ở v1.652, xem cuối file; quy tắc này chỉ còn cho phiếu khoá tiền từ trước) (chốt 2026-11-27, v1.575 — "sửa lại logic, với linh kiện B2B không áp dụng chính sác 200-500k, chỉ có giá KTV hoặc giá niêm yết" → hỏi lại chốt:
 "Linh kiện B2B ngoại trừ xuất hóa đơn, còn lại đều theo giá KTV, nếu chưa có giá KTV sẽ theo giá niêm yết"; tiền B2B "Vẫn cộng (giữ như cũ)" vào tổng ngày):
 `tinhToanPxk` (`lib/pxkRecalculate.ts`) đọc `lk.nhom_lk`; thứ tự xét dòng: giá chốt > KH lẻ / đối tác > yêu cầu hóa đơn (trừ "xuất cho Trạm") > KH chuyển khoản >
 **B2B** (`gia_tri_cong_no` > 0 → `GIA_KTV`, không thì `KHONG_CK` giá bán; `ck_co_so.ly_do = "b2b"`) > Đình tủ > dự phòng > bậc thang. Dòng B2B không vào nhóm giá dự phòng
@@ -2369,3 +2369,12 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 
 - `Drawer.tsx` (v1.608), `Modal.tsx`, `PartDetailDrawer` (v1.651) đều `createPortal(…, document.body)`, cùng `z-50` → lớp gắn SAU nằm trên. Lớp phủ `fixed z-50` vẽ tại chỗ sẽ bị Drawer / Modal che.
 - Lỗi đã gặp: bấm "Mã LK" ở chi tiết đơn không thấy gì, vì `PartDetailDrawer` chưa portal nên nằm dưới Drawer đơn. Làm cửa sổ / tấm trượt mới → dùng `Drawer` / `Modal` chung, hoặc portal như trên.
+
+## Linh kiện B2B tính Giá EU (30/12/2026) — v1.652
+
+- Chủ hệ thống chốt (nguyên văn): "đối với linh kiện B2B: đơn lk b2b đều áp dụng giá EU, nếu ko có giá EU lấy giá NY", "giá EU là giá End users", "ko cần, đây là fix lỗi" (không cần mã Mây). Thay quy tắc Giá KTV v1.575.
+- `giaB2b()` trong `tinhToanPxk`: LK `nhom_lk = 'b2b'` → `gia_eu` > 0 thì mã `GIA_EU`, không thì `KHONG_CK` giá bán. Xét TRƯỚC hóa đơn / KH chuyển khoản / KH lẻ. Giá chốt tay vẫn thắng; đơn đối tác (`doi_tac_ma`) vẫn giá niêm yết lúc tạo;
+  công nợ KTV vẫn theo Giá KTV; tiền B2B vẫn cộng (giá bán) vào tổng ngày. Bản sao FE: `useTaoDonForm.ts` `giaUocTinhDong`.
+- Phiếu đã khoá tiền: theo `gia_khoa`; chưa có `gia_khoa` thì chỉ theo Giá EU khi `ck_co_so.ma = 'GIA_EU'`, còn lại giữ quy tắc cũ.
+- `BoGia.eu` chỉ ghi cho LK B2B (gia88 đổi Giá EU → tính lại phiếu chưa khoá, cảnh báo Kế toán phiếu đã khoá). Cache LK trên máy thêm `gia_eu` (SCHEMA_VERSION 7).
+- Migration `0152`: loại chiết khấu `GIA_EU` + xếp KTV có đơn B2B chưa khoá vào `gia_doi_cho_tinh` (cron 30 phút tính lại).

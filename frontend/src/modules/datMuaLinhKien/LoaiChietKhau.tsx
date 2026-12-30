@@ -11,6 +11,7 @@ import { fmtVND } from "../../types";
 import type { DonHangRow } from "./types";
 import { Money } from "../../components/ui/Money";
 import { t } from "../../i18n";
+import { laCoSoB2b } from "./CoSoChietKhau";
 
 // Loai chiet khau duoc huong cua tung dong don hang (2026-09-26, migration 0033_loai_chiet_khau.sql).
 // He thong TU GAN luc tao PXK theo dung nhanh cua thuat toan tinh tien PXK (va tinh lai CA phieu khi
@@ -48,6 +49,7 @@ const CK_CLASS_THEO_MA: Record<string, string> = {
   DINH_TU: "ck-dinh-tu",
   TONG_200_500: "ck-tong-200-500",
   GIA_KTV: "ck-gia-ktv",
+  GIA_EU: "ck-gia-ktv",
   GIA_DU_PHONG: "ck-gia-du-phong",
   CONG_NO: "ck-cong-no",
 };
@@ -81,10 +83,11 @@ export function coYeuCauHoaDon(v: string | null | undefined): boolean {
 // hien canh loai chiet khau khi dong co yeu cau hoa don. Chi dong tinh tien nhu don mua (mua + TRỪ CÔNG NỢ) va
 // CHUA co gia chot tay (gia chot thang moi cong thuc). Rê chuot xem giai thich day du.
 export function HoaDonGiaNiemYet({ don }: {
-  don: { yeu_cau_hoa_don?: string | null; loai_don?: string | null; loai_de_xuat?: string | null; gia_chot?: number | null; kh_chuyen_khoan?: number | boolean | null };
+  don: { yeu_cau_hoa_don?: string | null; loai_don?: string | null; loai_de_xuat?: string | null; gia_chot?: number | null; kh_chuyen_khoan?: number | boolean | null; ck_co_so?: string | null };
 }) {
   const tinhNhuMua = don.loai_don === "mua" || laTruCongNo(don.loai_de_xuat);
   const hd = coYeuCauHoaDon(don.yeu_cau_hoa_don);
+  if (laCoSoB2b(don.ck_co_so)) return null; // LK B2B: Gia EU ke ca hoa don / KH chuyen khoan (v1.652)
   if (!tinhNhuMua || don.gia_chot != null || (!hd && !don.kh_chuyen_khoan)) return null;
   return (
     <span
@@ -158,6 +161,8 @@ function giaGoiY(ma: string | null | undefined, d: DonHangRow): { gia: number; c
     case "GIA_KTV":
     case "CONG_NO":
       return d.lk_gia_tri_cong_no != null ? { gia: d.lk_gia_tri_cong_no, cachTinh: t("giá KTV") } : null;
+    case "GIA_EU": // LK B2B: chua co Gia EU -> gia ban
+      return (d.lk_gia_eu ?? 0) > 0 ? { gia: d.lk_gia_eu!, cachTinh: t("Giá EU") } : ban != null ? { gia: ban, cachTinh: t("giá bán") } : null;
     case "KH_TRA_GOP":
       return { gia: 0, cachTinh: t("đơn KH trả góp — không tính công nợ") };
     case "GIA_DU_PHONG":

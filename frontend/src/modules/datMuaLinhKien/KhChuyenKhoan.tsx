@@ -31,7 +31,7 @@ export function KhChuyenKhoanCheck({ d, onChange }: { d: DonHangDraft; onChange:
           <b>{t("Khách hàng đã chuyển khoản về công ty")}</b>
           <span className="block text-[11.5px] text-[var(--ink-400)]">
             {duoc
-              ? t("Tính giá niêm yết. Tiền Kế toán xác nhận vào Quỹ KH chuyển khoản (không vào quỹ của KTV); đơn chỉ dùng tiền trong quỹ này.")
+              ? t("Tính giá niêm yết (linh kiện B2B: Giá EU). Tiền Kế toán xác nhận vào Quỹ KH chuyển khoản (không vào quỹ của KTV); đơn chỉ dùng tiền trong quỹ này.")
               : d.loai_de_xuat.trim()
                 ? t("Loại đề xuất đang chọn không cần chuyển tiền nên không tích được — chỉ áp dụng cho đơn cần chuyển tiền (Mua hàng, Mua hàng sửa chữa, Trừ công nợ).")
                 : t("Chọn loại đề xuất cần chuyển tiền (Mua hàng, Mua hàng sửa chữa, Trừ công nợ) để tích.")}

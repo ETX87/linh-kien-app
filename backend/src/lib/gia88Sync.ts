@@ -34,6 +34,7 @@ interface LinhKienRow {
   gia_tri_cong_no: number | null;
   trang_thai_ma: string;
   co_tren_gia88: number;
+  nhom_lk: string | null;
 }
 
 export interface Gia88SyncResult {
@@ -62,7 +63,7 @@ export async function runGia88Sync(env: Env, db: D1Database): Promise<Gia88SyncR
   const items = await fetchGia88Prices(env);
 
   const { results: existingRows } = await db.prepare(
-    "SELECT ma_linh_kien, ten_linh_kien, gia_ban, gia_du_phong, gia_eu, don_vi_nhap, nhan_hang, thiet_bi, don_vi_tinh, ghi_chu_doi_tac, cam_ban, bo_ma, gia_tri_cong_no, trang_thai_ma, co_tren_gia88 FROM linh_kien",
+    "SELECT ma_linh_kien, ten_linh_kien, gia_ban, gia_du_phong, gia_eu, don_vi_nhap, nhan_hang, thiet_bi, don_vi_tinh, ghi_chu_doi_tac, cam_ban, bo_ma, gia_tri_cong_no, trang_thai_ma, co_tren_gia88, nhom_lk FROM linh_kien",
   ).all<LinhKienRow>();
   const existingMap = new Map(existingRows.map((r) => [r.ma_linh_kien, r]));
 
@@ -93,7 +94,8 @@ export async function runGia88Sync(env: Env, db: D1Database): Promise<Gia88SyncR
       continue;
     }
 
-    const doiGia: MaDoiGia = { ma, cu: { ny: existing.gia_ban, ktv: existing.gia_tri_cong_no, dp: existing.gia_du_phong }, moi: { ny: item.giaNY, ktv: item.giaKTV, dp: item.giaDuPhong } };
+    const b2b = existing.nhom_lk === "b2b"; // Gia EU chi tinh tien cho LK B2B
+    const doiGia: MaDoiGia = { ma, cu: { ny: existing.gia_ban, ktv: existing.gia_tri_cong_no, dp: existing.gia_du_phong, eu: b2b ? existing.gia_eu : null }, moi: { ny: item.giaNY, ktv: item.giaKTV, dp: item.giaDuPhong, eu: b2b ? item.giaEU : null } };
     if (doiGiaThat(doiGia)) maDoiGia.push(doiGia);
 
     // LK tao trong app dang "Cho xet duyet" ma gia88 co DUNG ma nay (chot 2026-09-30) -> lay ten + moi gia theo gia88,

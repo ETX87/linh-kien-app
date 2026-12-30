@@ -368,7 +368,7 @@ export const NHOM: Nhom[] = [
         bieuTuong: "🏷️",
         dong: [
           "Giá chốt tay LUÔN thắng. Nhập tay giá dự phòng khi KTV vượt hạn mức, hoặc cho đơn MUA HÀNG, phải ghi lý do mới lưu được.",
-          "LK nhóm B2B (v1.575): luôn GIÁ KTV (chưa có giá KTV → giá niêm yết) — không áp bậc thang 200–500k, không Đình tủ, không giá dự phòng; trừ đơn có yêu cầu hóa đơn / KH chuyển khoản / KH lẻ (giá niêm yết). Tiền B2B vẫn cộng vào tổng ngày để xét mốc cho LK khác.",
+          "LK nhóm B2B (v1.652): luôn GIÁ EU - End User (chưa có giá EU → giá niêm yết), kể cả đơn có yêu cầu hóa đơn / KH chuyển khoản / KH lẻ — không áp bậc thang 200–500k, không Đình tủ, không giá dự phòng. Tiền B2B vẫn cộng vào tổng ngày để xét mốc cho LK khác.",
           "LK phân loại “Đình tủ”: luôn × 85%.",
           "Bậc thang theo TỔNG NGÀY của KTV (giá bán × SL các đơn Mua + TRỪ CÔNG NỢ tạo cùng ngày, trừ đơn hủy/từ chối) + đơn khác ngày trong phiếu Kế toán chưa chốt: < 200k giá bán · 200–500k × 70% · ≥ 500k giá KTV (LK chưa có giá KTV giữ giá bán).",
           "Có yêu cầu hóa đơn (trừ “HĐ - Xuất cho trạm”), KH lẻ, công nợ đối tác → GIÁ NIÊM YẾT, nhãn Không chiết khấu.",
@@ -400,7 +400,7 @@ export const NHOM: Nhom[] = [
         bieuTuong: "🧾",
         dong: [
           "Đặt cho tài khoản nhóm KH lẻ → nhập SĐT khách → mỗi khách 1 người nhận riêng (KL<MB|MN>-…), quỹ / phiếu / chuyển tiền như KTV, giá niêm yết.",
-          "“Khách hàng đã chuyển khoản về công ty” (đơn mua, có hoặc không xuất HĐ — tính giá niêm yết): tiền vào “Quỹ KH chuyển khoản” gắn theo KTV, tách hẳn quỹ KTV, phiếu riêng.",
+          "“Khách hàng đã chuyển khoản về công ty” (đơn mua, có hoặc không xuất HĐ — tính giá niêm yết, LK B2B giá EU): tiền vào “Quỹ KH chuyển khoản” gắn theo KTV, tách hẳn quỹ KTV, phiếu riêng.",
         ],
       },
       {

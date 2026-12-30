@@ -60,7 +60,7 @@ function moTaDoiGia(l: LinhKienLogRow): string {
     const cu = JSON.parse(l.gia_cu ?? "{}") as Record<string, number | null>;
     const moi = JSON.parse(l.gia_moi ?? "{}") as Record<string, number | null>;
     const so = (n?: number | null) => (n == null ? "trống" : n.toLocaleString("vi-VN"));
-    return [["ny", "niêm yết"], ["ktv", "KTV"], ["dp", "dự phòng"]]
+    return [["ny", "niêm yết"], ["ktv", "KTV"], ["dp", "dự phòng"], ["eu", "EU"]]
       .filter(([k]) => (cu[k!] ?? null) !== (moi[k!] ?? null))
       .map(([k, ten]) => `${ten} ${so(cu[k!])} → ${so(moi[k!])}`).join(" · ");
   } catch {

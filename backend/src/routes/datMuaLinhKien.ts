@@ -3685,7 +3685,7 @@ datMuaLinhKien.get("/don-hang/:id", async (c) => {
        ${GS_HUY_TRONG_PXK_SQL("ddh")} as gs_huy_trong_pxk, ${MUA_HANG_CHO_HANG_DUOC_SQL("ddh")} as mua_hang_cho_hang_duoc, ${VUOT_TRAN_GHI_CHU_SQL("ddh")} as vuot_tran_ghi_chu,
        ${khoDangXuLyThieuLkSql("ddh")} as kho_dang_xu_ly_thieu_lk,
        (SELECT y.bo_phan FROM yeu_cau_huy_don y WHERE y.dat_don_hang_id = ddh.id AND y.trang_thai = 'Cho dong y') as yeu_cau_huy_bo_phan,
-       lk.gia_ban as lk_gia_ban, lk.gia_tri_cong_no as lk_gia_tri_cong_no, lk.gia_du_phong as lk_gia_du_phong,
+       lk.gia_ban as lk_gia_ban, lk.gia_tri_cong_no as lk_gia_tri_cong_no, lk.gia_du_phong as lk_gia_du_phong, lk.gia_eu as lk_gia_eu,
        -- Buoc hien tai cua don trong phieu (v1.494 - luong quy trinh + nhan trang thai theo buoc o chi tiet don, CUNG bieu thuc danh sach).
        ${TRANG_THAI_PXK_DON_SQL("ddh")} as trang_thai_pxk, ${THANH_TOAN_DON_SQL("ddh")} as thanh_toan
      FROM dat_don_hang ddh

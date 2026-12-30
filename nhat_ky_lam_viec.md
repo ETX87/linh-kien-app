@@ -1828,3 +1828,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Who: mọi người xem đơn. When: đang xem chi tiết đơn, cần tra linh kiện. Where: chi tiết đơn › Mã tham chiếu › Mã LK (máy tính, điện thoại). What: hiện lại cửa sổ linh kiện (Tổng quan / Tồn kho / Đặt hàng / Liên quan).
   Why: bấm mà không thấy gì, phải sang Bảng giá tra tay. How: bấm Mã LK; bấm Đóng thì về lại đơn đang xem.
 - Kiểm thử ở máy (bản sao D1): mở từ đơn hiện trên cùng; mở đơn khác từ tab Đặt hàng rồi đóng về đúng lớp; Đóng về lại đơn; khổ điện thoại; Bảng giá mở chi tiết + Sửa thông tin vẫn đúng. Typecheck, build qua.
+
+## 30/12/2026 — v1.652 (sửa lỗi - chủ hệ thống xác nhận 30/12, không cần mã Mây): Đơn linh kiện B2B tính Giá EU
+
+- Yêu cầu (nguyên văn): "đối với linh kiện B2B: đơn lk b2b đều áp dụng giá EU, nếu ko có giá EU lấy giá NY" · "giá EU là giá End users" · "ko cần, đây là fix lỗi".
+- Trước đó: B2B tính Giá KTV; có hóa đơn / KH chuyển khoản / KH lẻ thì tính giá niêm yết (chốt 27/11, v1.575). Cột Giá EU có trong Bảng giá nhưng không dùng để tính tiền.
+- Who: KTV, TN, Kế toán. When: đơn MUA và TRỪ CÔNG NỢ có LK nhóm B2B. Where: form tạo đơn, chi tiết đơn, phiếu xuất. What: tính Giá EU, không có thì giá niêm yết; nhãn mới "Giá EU (linh kiện B2B)".
+  Why: đơn B2B đang thu sai giá. How: thao tác như cũ, app tự tính; giá chốt tay vẫn thắng.
+- Không đổi: phiếu Kế toán đã duyệt tiền, giá chốt tay, mua hàng công nợ đối tác, công nợ KTV.
+- Số thật lúc sửa: 2.653 LK B2B, 429 có Giá EU. 9 đơn chưa khoá tiền có Giá EU; phiếu PMH-005313 sẽ từ 1.296.880đ về 1.185.600đ, chưa ai chuyển tiền.
+- Cần rà: 3 mã có Giá EU cao hơn giá niêm yết (A041-314, A041-348, A041-369), app vẫn lấy Giá EU.
+- Kiểm thử ở máy (bản sao D1, chạy song song mã cũ / mới): 16 ca đạt, gồm khách chuyển khoản, hóa đơn, KH lẻ, dự trữ, trừ công nợ, không có Giá EU, giá chốt tay, đối tác, LK Karofi, phiếu khoá cũ / mới. Tính lại phiếu và cảnh báo Kế toán đúng. Typecheck, build qua.

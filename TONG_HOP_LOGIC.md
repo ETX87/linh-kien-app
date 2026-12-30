@@ -61,9 +61,9 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
 Người nhập tự ghi lý do là lưu được, không cần duyệt. Tăng SL / đổi mã LK / đổi loại khi đơn đang có giá đó thì hỏi lại. Phiếu + chi tiết đơn hiện khối "⚠ Giá ngoại lệ hạn mức" / "⚠ Giá dự phòng nhập tay"
 kèm lý do, chỉ văn phòng (Kế toán, Kho, TN, Admin) thấy; nhật ký KTV xem được chỉ ghi giá cũ / mới. Đơn có giá chốt từ trước không bị tính lại. KTV vượt hạn mức vẫn đặt được theo giá thường.
 
-Giá chốt tay luôn thắng. **Linh kiện B2B** (v1.575): luôn Giá KTV (chưa có Giá KTV → giá niêm yết), không áp bậc thang 200–500k / Đình tủ / giá dự phòng; đơn có yêu cầu hóa đơn, KH chuyển khoản, KH lẻ vẫn giá niêm yết; tiền B2B vẫn cộng vào tổng ngày để xét mốc cho LK khác. **Phí dịch vụ** (LK có tên "phí dịch vụ", vd mã 10002 / 1002 — 150.000đ): lúc tạo đơn KTV được nhập số tiền thực tế
+Giá chốt tay luôn thắng. **Linh kiện B2B** (v1.652): luôn Giá EU (End User), chưa có Giá EU → giá niêm yết; áp cho mọi đơn B2B kể cả có yêu cầu hóa đơn, KH chuyển khoản, KH lẻ; không áp bậc thang 200–500k / Đình tủ / giá dự phòng (riêng mua hàng công nợ đối tác vẫn giá niêm yết lúc tạo); tiền B2B vẫn cộng vào tổng ngày để xét mốc cho LK khác. **Phí dịch vụ** (LK có tên "phí dịch vụ", vd mã 10002 / 1002 — 150.000đ): lúc tạo đơn KTV được nhập số tiền thực tế
 (mặc định giá danh mục); khác giá danh mục → ghi làm giá chốt của đơn (không chiết khấu), log ghi rõ. Bậc thang theo **tổng ngày** của KTV (+ phiếu đang mở chưa chốt): < 200k giá bán, 200–500k ×70%, ≥ 500k giá KTV;
-Đình tủ ×85%; có yêu cầu hóa đơn / KH chuyển khoản về công ty / KH lẻ / công nợ đối tác = giá niêm yết. Dự phòng chỉ cho MUA DỰ TRỮ trong hạn mức. Backend là nguồn
+Đình tủ ×85%; có yêu cầu hóa đơn / KH chuyển khoản về công ty / KH lẻ / công nợ đối tác = giá niêm yết (trừ LK B2B ở trên). Dự phòng chỉ cho MUA DỰ TRỮ trong hạn mức. Backend là nguồn
 duy nhất tính tiền (`tinhToanPxk`), form tạo đơn có bản sao để xem trước.
 
 **VAT khi tải file import MISA** (v1.617): mỗi linh kiện có cột "VAT (%)" ở Bảng giá › Danh mục (mặc định 8, mã 2013080187 = 10). Chỉ Kế toán + Admin sửa
