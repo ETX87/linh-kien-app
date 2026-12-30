@@ -1839,3 +1839,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Số thật lúc sửa: 2.653 LK B2B, 429 có Giá EU. 9 đơn chưa khoá tiền có Giá EU; phiếu PMH-005313 sẽ từ 1.296.880đ về 1.185.600đ, chưa ai chuyển tiền.
 - Cần rà: 3 mã có Giá EU cao hơn giá niêm yết (A041-314, A041-348, A041-369), app vẫn lấy Giá EU.
 - Kiểm thử ở máy (bản sao D1, chạy song song mã cũ / mới): 16 ca đạt, gồm khách chuyển khoản, hóa đơn, KH lẻ, dự trữ, trừ công nợ, không có Giá EU, giá chốt tay, đối tác, LK Karofi, phiếu khoá cũ / mới. Tính lại phiếu và cảnh báo Kế toán đúng. Typecheck, build qua.
+- Lên bản thật 30/12/2026 14:42: v1.652 (commit 60c6b09, migration 0152, Worker 01915b8d), gồm cả v1.651 (commit a30bda2, Worker d8b9e0b6). 8 mã B2B đang trong hàng đợi, cron 15:00 tính lại các đơn / phiếu chưa khoá.
