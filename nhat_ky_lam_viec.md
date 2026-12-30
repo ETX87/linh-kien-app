@@ -1871,3 +1871,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   How: mở tháng 11, app tự tính lại 1 lần và ghi "Đã chốt".
 - Tháng 10 trở về trước không đổi. Không migration. Bản chụp cũ đầy đủ lưu ở máy: `backups/kpi_2026-11_cach_cu_261230.json` (không lên GitHub).
 - Kiểm thử: chạy hàm thật trên số thật (chỉ đọc), bản tháng 11 đang lưu được nhận là cần tính lại, tháng 10 thì không; SL đơn thiếu = tử số; tốc độ Kho giống bản đang lưu. Typecheck, build qua.
+- Lên bản thật 30/12/2026: v1.654 (commit 41b54c7, Worker 82896f04). Tháng 11 được ghi đè ở lần mở kế tiếp của người dùng.
