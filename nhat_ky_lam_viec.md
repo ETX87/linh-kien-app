@@ -1818,3 +1818,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Why: báo hết hàng sai, KTV phải chờ oan. How: thao tác như cũ.
 - Ảnh hưởng trước khi sửa (tồn 30/12): MB3 60 mã bị trừ sai, 13 mã báo hết dù còn; MN3 36 / 11.
 - Kiểm thử: chạy câu SQL mới trên số thật (chỉ đọc): MB3 còn 25; 38 mã kho SNK vẫn trừ chung 2 miền; 0 mã khác bị trừ chéo. Trên máy: 5 trường hợp kiểm tra đơn đúng (đủ / vượt tồn, mã SNK, gợi ý miền khác). Typecheck.
+- Lên bản thật 30/12/2026: v1.650 (commit 4075042, không migration, Worker f1377e61). Rà 235 đơn đang Chờ hàng / Chờ thanh toán: 1 đơn bị oan do lỗi này là DDH-013549 (A041-306, B2B_MN), chưa tự duyệt — bấm "Rà soát hàng về" hoặc đợi lần import tồn kế tiếp.
