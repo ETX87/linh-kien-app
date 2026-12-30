@@ -1797,3 +1797,14 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Yêu cầu (nguyên văn): "sửa logic đơn chưa thanh toán thì không giữ chỗ nữa." Trường hợp thật: mã 2010020187, kho còn 9, đơn 50 cái chưa trả tiền chặn đơn 5 cái và 1 cái đặt sau.
 - BRD: `thiet-ke/don-chua-tra-tien-khong-giu-hang.html` + `.spec.py`. Trạng thái thẻ TDH-074: "Chờ Giám đốc duyệt".
 - Code đã viết và thử ở máy (11 ca), chưa commit, chưa đưa lên bản thật; chờ duyệt.
+
+## 30/12/2026 — TDH-076 · 3TNV-2601412 — BRD bản 2: KPI Kho, tỷ lệ thiếu hàng chốt đến ngày 10 tháng sau (đã chốt nội dung, chưa sửa code)
+
+- Yêu cầu (nguyên văn): "tỉ lệ này =số lk thiếu/tổng số lk đã đặt. từ bây giờ tình KPI lùi tháng nên đổ số vào chốt ngày 10 vì có nhiều mã cuối tháng ktv đặt mua nhiều đột xuất
+  theo doanh thu (đơn đặt sẽ tính đến hết ngày cuối tháng N, nhưng tỷ lệ thiếu hàng tính đến ngày 10 tháng sau N + 1) * LK B2B ko tính cho kho, vì đối tác ko cho hàng sang
+  * máy đặt về đổi mới cũng ko tính vào KPI kho được 9 (cứ đơn đặt máy là ko tính vào tỷ lệ thiếu kho)".
+- BRD: `thiet-ke/kpi-ty-le-thieu-hang.html` + `.spec.py` (bản 1: `-v1`).
+- Đã chốt 30/12: LK thiếu = còn thiếu đến hết ngày 10 tháng N+1; áp dụng từ tháng 12/2026, tháng 11 giữ số cũ; cột Tuần theo tuần đặt hàng; từ ngày 11 app tự tính lại và ghi "Đã chốt".
+- Tính thử chỉ đọc trên số thật tháng 11: MB 2,97% → 1,13% (33 / 2.915 LK), MN 3,16% → 0,71% (54 / 7.576 LK). Tháng 10 cùng cách: MB 3,81%, MN 1,82%.
+- Lưu ý: tháng 11 có 2 đơn tên "Máy…" mà danh mục khai Phân loại "Khác" → vẫn bị tính tới khi sửa phân loại.
+- Còn dở: chờ mã MAY đã duyệt mới sửa `backend/src/routes/bcKpiThang.ts` + `frontend/src/modules/BcKpisThangModule.tsx`; cần lên bản thật trước 10/01/2027.
