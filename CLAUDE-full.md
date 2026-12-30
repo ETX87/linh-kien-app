@@ -2356,3 +2356,11 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   (GET, POST `/xem-truoc`, POST `/dong-bo`). Xem trước gọi `tinhToanPxk` tính thử tối đa 60 phiếu, không ghi. Giá cũ lấy từ `gia_de_xuat` (cao nhất nếu các đơn khác nhau). Đồng bộ tính ngay 20 KTV, còn lại cron giờ sau. FE `danhMucLinhKien/DonLechTab.tsx`.
 - **Chạy bù 28/12/2026**: đơn giá lưu cho mọi phiếu khoá, TRỪ 25 phiếu cũ (21/09 – 05/12, đã kết thúc) có tiền tính lại khác tiền đã thu. Muốn đối chiếu bằng bản sao ở máy phải tải đủ `han_muc_du_tru`, `khach_le`, cột hạn mức của `ktv_lien_he`,
   log "Da chot xong don xuat"; thiếu là ra lệch giả ở phiếu MUA DỰ TRỮ / khách lẻ.
+
+## Trừ tồn giữa các khu vực chung kho — chỉ kho đang có mã đó (30/12/2026) — v1.650
+
+- Lỗi: mã 2013100266 kho 6804-MB còn 25, tạo đơn khu vực MB3 báo 0. v1.619 trừ đơn của mọi khu vực chung ít nhất 1 kho BẤT KỲ; kho `SNKMB` (Sanaky) gán cả 2 miền nên đơn miền Nam bị trừ vào tồn miền Bắc ở mọi mã.
+- Quy tắc chủ hệ thống chốt (nguyên văn): "kho snk chung 2 miền nhưng chỉ có 1 số mã riêng độc lập, nên sẽ chỉ trừ nếu đặt mã lk đó có trong kho snk".
+- Sửa ở `lib/tonKhoCongTy.ts`: `KHO_CO_MA_SQL(kho, ma)`; `KV_CUNG_KHO_SQL(kv, ma)` = chính khu vực + khu vực chung kho còn tồn mã đó; `NHOM_KHO_SQL(kv, ma)` chia hàng về theo kho có mã
+  (khu vực khác danh sách kho nhưng chung kho có mã thì chia chung phần tồn). `tonKhoMienKhac` (gợi ý miền khác) loại khu vực theo cùng luật.
+- Kho gán cho nhiều miền giờ không ảnh hưởng mã không nằm trong kho đó → không cần bỏ gán kho.

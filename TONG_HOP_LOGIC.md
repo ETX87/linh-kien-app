@@ -42,7 +42,7 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
   (vào phiếu, KTV chuyển tiền trước); thiếu + không tiền → **Chờ hàng** + ticket thiếu hàng. LK "không kiểm tra tồn kho" luôn coi là đủ.
 - **Tồn khả dụng** (v1.619, dùng chung cho tạo đơn, tự xác nhận hàng về, gợi ý "Kho đủ hàng", gợi ý miền khác, API tồn kho đối tác — 1 công thức ở
   `lib/tonKhoCongTy.ts`): tổng tồn file MISA mới nhất của mọi kho đang bật phục vụ khu vực − SL các đơn Mua / Công nợ (không TRỪ CÔNG NỢ, chưa từ chối / hủy)
-  mà file chưa trừ: đơn tạo sau lần import, **hoặc tạo trước nhưng Kế toán chưa chốt xuất MISA trước lần import**; tính đơn của **mọi khu vực dùng chung kho**
+  mà file chưa trừ: đơn tạo sau lần import, **hoặc tạo trước nhưng Kế toán chưa chốt xuất MISA trước lần import**; tính đơn của **mọi khu vực dùng chung một kho đang còn tồn chính mã đó** (v1.650 — vd kho Sanaky SNKMB gán cả 2 miền: chỉ mã nằm trong kho này mới trừ chéo Nam / Bắc)
   (vd kho 6803 phục vụ MN1 / MN2 / MN3 / B2B_MN…). Khi rà soát hàng về, các khu vực cùng nhóm kho chia chung phần tồn còn lại.
 - **Nguồn tồn kho** (v1.640): khi Admin đã bật "Tự lấy từ hệ 3T", mỗi ngày từ 8h app thử lấy từ hệ 3T Tồn Kho & Công nợ 30 phút / lần, có bản nạp hôm nay
   thì thay toàn bộ tồn kho công ty + tồn KTV rồi dừng đến hôm sau. Kế toán nạp lại file trong ngày → bấm "Đồng bộ ngay" (Admin / Kế toán) ở màn Công nợ.

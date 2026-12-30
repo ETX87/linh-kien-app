@@ -1808,3 +1808,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Tính thử chỉ đọc trên số thật tháng 11: MB 2,97% → 1,13% (33 / 2.915 LK), MN 3,16% → 0,71% (54 / 7.576 LK). Tháng 10 cùng cách: MB 3,81%, MN 1,82%.
 - Lưu ý: tháng 11 có 2 đơn tên "Máy…" mà danh mục khai Phân loại "Khác" → vẫn bị tính tới khi sửa phân loại.
 - Còn dở: chờ mã MAY đã duyệt mới sửa `backend/src/routes/bcKpiThang.ts` + `frontend/src/modules/BcKpisThangModule.tsx`; cần lên bản thật trước 10/01/2027.
+
+## 30/12/2026 — v1.650 (sửa lỗi - chủ hệ thống cho sửa luôn, không cần mã Mây): Còn tồn kho mà báo thiếu hàng
+
+- Yêu cầu (nguyên văn): "sao linh kiện này còn tồn kho mà lại báo thiếu hàng?" (2013100266, khu vực MB3) → "Sửa luôn" → "kho snk chung 2 miền nhưng chỉ có 1 số mã riêng độc lập,
+  nên sẽ chỉ trừ nếu đặt mã lk đó có trong kho snk".
+- Nguyên nhân: từ v1.619 app trừ đơn của khu vực khác nếu chung bất kỳ kho nào; kho Sanaky SNKMB gán cả 2 miền nên 30 chiếc của 6 đơn miền Nam bị trừ vào 25 chiếc ở kho miền Bắc.
+- Who: mọi người tạo đơn, Kho. When: kiểm tồn lúc tạo đơn, hàng về, gợi ý miền khác, API tồn kho đối tác. Where: form tạo đơn, Thiếu hàng. What: chỉ trừ đơn khu vực khác khi chung kho đang có chính mã đó.
+  Why: báo hết hàng sai, KTV phải chờ oan. How: thao tác như cũ.
+- Ảnh hưởng trước khi sửa (tồn 30/12): MB3 60 mã bị trừ sai, 13 mã báo hết dù còn; MN3 36 / 11.
+- Kiểm thử: chạy câu SQL mới trên số thật (chỉ đọc): MB3 còn 25; 38 mã kho SNK vẫn trừ chung 2 miền; 0 mã khác bị trừ chéo. Trên máy: 5 trường hợp kiểm tra đơn đúng (đủ / vượt tồn, mã SNK, gợi ý miền khác). Typecheck.

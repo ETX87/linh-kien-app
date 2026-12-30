@@ -34,20 +34,25 @@ export const CHUA_TRU_TRONG_MISA_SQL = (d: string, moc: string) => `(${moc} IS N
     WHERE mx.dat_don_hang_id = ${d}.id AND mp.trang_thai_hien_tai NOT IN ('Dang tao phieu', 'Cho ke toan', 'Ke toan huy')
       AND COALESCE(mp.chot_ke_toan_luc, '') <= ${moc}))`;
 
-/** Cac khu vuc dung chung it nhat 1 kho cong ty dang bat voi khu vuc `kv` (bieu thuc SQL) - dung voi IN (...). Xem (2) o tren. */
-export const KV_CUNG_KHO_SQL = (kv: string) => `(SELECT x2.khu_vuc_ma FROM kho_cong_ty_khu_vuc x1
+/** Kho `kho` dang con ton ma `ma`. */
+export const KHO_CO_MA_SQL = (kho: string, ma: string) => `EXISTS (SELECT 1 FROM kho_cong_ty_ton_kho tcm WHERE tcm.kho_ma = ${kho} AND tcm.ma_hang = ${ma} AND tcm.cuoi_ky > 0)`;
+
+/** Chinh khu vuc `kv` + cac khu vuc dung chung it nhat 1 kho dang bat CO TON MA `ma` (bieu thuc SQL) - dung voi IN (...). Xem (2) o tren.
+ * SUA v1.650 (30/12/2026, bug 2013100266: kho 6804-MB con 25 ma bao 0): truoc day chung kho BAT KY -> kho Sanaky SNKMB gan ca 2 mien lam don
+ * MN bi tru vao ton MB o MOI ma. */
+export const KV_CUNG_KHO_SQL = (kv: string, ma: string) => `(SELECT ${kv} UNION SELECT x2.khu_vuc_ma FROM kho_cong_ty_khu_vuc x1
     JOIN kho_cong_ty k1 ON k1.ma = x1.kho_ma AND k1.bat_tat = 1
     JOIN kho_cong_ty_khu_vuc x2 ON x2.kho_ma = x1.kho_ma
-    WHERE x1.khu_vuc_ma = ${kv})`;
+    WHERE x1.khu_vuc_ma = ${kv} AND ${KHO_CO_MA_SQL("x1.kho_ma", ma)})`;
 
-/** Chu ky nhom kho cua khu vuc `kv` (danh sach kho dang bat, sap xep) - khu vuc cung nhom kho chia CHUNG 1 phan ton khi cap phat
+/** Chu ky nhom kho cua khu vuc `kv` cho ma `ma` (danh sach kho dang bat con ton ma do, sap xep) - khu vuc cung nhom kho chia CHUNG 1 phan ton khi cap phat
  * lan luot (tuDongHangVe / donChoHangDuTonKho), tranh 2 khu vuc cung kho moi ben tuong con nguyen ton. */
-export const NHOM_KHO_SQL = (kv: string) => `COALESCE((SELECT group_concat(kho_ma, ',') FROM (SELECT x.kho_ma FROM kho_cong_ty_khu_vuc x
-    JOIN kho_cong_ty k ON k.ma = x.kho_ma AND k.bat_tat = 1 WHERE x.khu_vuc_ma = ${kv} ORDER BY x.kho_ma)), '#' || ${kv})`;
+export const NHOM_KHO_SQL = (kv: string, ma: string) => `COALESCE((SELECT group_concat(kho_ma, ',') FROM (SELECT x.kho_ma FROM kho_cong_ty_khu_vuc x
+    JOIN kho_cong_ty k ON k.ma = x.kho_ma AND k.bat_tat = 1 WHERE x.khu_vuc_ma = ${kv} AND ${KHO_CO_MA_SQL("x.kho_ma", ma)} ORDER BY x.kho_ma)), '#' || ${kv})`;
 
 /** Dieu kien day du "don `d` dang giu hang kho cong ty cua ma `ma` o khu vuc `kv`, chua bi MISA tru" (chua loai don "Cho hang"). */
 export const DON_GIU_HANG_SQL = (d: string, ma: string, kv: string, moc: string) => `${d}.ma_lk = ${ma}
-    AND COALESCE(${d}.khu_vuc_chon, ${d}.khu_vuc_ma) IN ${KV_CUNG_KHO_SQL(kv)}
+    AND COALESCE(${d}.khu_vuc_chon, ${d}.khu_vuc_ma) IN ${KV_CUNG_KHO_SQL(kv, ma)}
     AND ${d}.loai_don IN ('mua', 'cong_no')
     AND instr(COALESCE(${d}.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') = 0
     AND ${d}.trang_thai_hien_tai NOT IN ('TN tu choi', 'Da huy')
@@ -82,9 +87,9 @@ export async function computeTonKhoPhatSinh(
       // "TRỪ CÔNG NỢ" lay tu ton kho CUA KTV, khong giu hang kho cong ty (chot 2026-09-28, lib/tonKhoKtv.ts) - nam trong DON_GIU_HANG_SQL.
       `SELECT COALESCE(SUM(ddh.so_luong_de_xuat), 0) as gia_tri
        FROM dat_don_hang ddh
-       WHERE ${DON_GIU_HANG_SQL("ddh", "?", "?", mocSql(mocTonKho))}${truocDon ? " AND (ddh.ngay_tao < ? OR (ddh.ngay_tao = ? AND ddh.id < ?))" : ""}`,
+       WHERE ${DON_GIU_HANG_SQL("ddh", "?1", "?2", mocSql(mocTonKho))}${truocDon ? " AND (ddh.ngay_tao < ?3 OR (ddh.ngay_tao = ?3 AND ddh.id < ?4))" : ""}`,
     )
-    .bind(maLk, khuVucMa, ...(truocDon ? [truocDon.ngay_tao, truocDon.ngay_tao, truocDon.id] : []))
+    .bind(maLk, khuVucMa, ...(truocDon ? [truocDon.ngay_tao, truocDon.id] : []))
     .first<{ gia_tri: number }>();
   return row?.gia_tri ?? 0;
 }
@@ -134,7 +139,7 @@ export async function donChoHangDuTonKho(db: D1Database): Promise<Set<string>> {
        ),
        cap AS (SELECT DISTINCT ma_lk, kv FROM cho),
        ton AS (
-         SELECT c.ma_lk, c.kv, ${NHOM_KHO_SQL("c.kv")} AS nhom, CASE WHEN ${KHONG_KIEM_TON_SQL("c.ma_lk")} THEN ${TON_KHONG_KIEM} ELSE
+         SELECT c.ma_lk, c.kv, ${NHOM_KHO_SQL("c.kv", "c.ma_lk")} AS nhom, CASE WHEN ${KHONG_KIEM_TON_SQL("c.ma_lk")} THEN ${TON_KHONG_KIEM} ELSE
            COALESCE((SELECT SUM(t.cuoi_ky) FROM kho_cong_ty_ton_kho t JOIN kho_cong_ty k ON k.ma = t.kho_ma
                      JOIN kho_cong_ty_khu_vuc x ON x.kho_ma = k.ma
                      WHERE k.bat_tat = 1 AND x.khu_vuc_ma = c.kv AND t.ma_hang = c.ma_lk), 0)

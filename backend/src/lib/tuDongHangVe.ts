@@ -48,7 +48,7 @@ export async function donHangVeTheoUuTien(db: D1Database): Promise<{ chon: DonHa
        ),
        cap AS (SELECT DISTINCT ma_lk, kv FROM cho),
        ton AS (
-         SELECT c.ma_lk, c.kv, ${NHOM_KHO_SQL("c.kv")} AS nhom, CASE WHEN ${KHONG_KIEM_TON_SQL("c.ma_lk")} THEN ${TON_KHONG_KIEM} ELSE
+         SELECT c.ma_lk, c.kv, ${NHOM_KHO_SQL("c.kv", "c.ma_lk")} AS nhom, CASE WHEN ${KHONG_KIEM_TON_SQL("c.ma_lk")} THEN ${TON_KHONG_KIEM} ELSE
            COALESCE((SELECT SUM(t.cuoi_ky) FROM kho_cong_ty_ton_kho t JOIN kho_cong_ty k ON k.ma = t.kho_ma
                      JOIN kho_cong_ty_khu_vuc x ON x.kho_ma = k.ma
                      WHERE k.bat_tat = 1 AND x.khu_vuc_ma = c.kv AND t.ma_hang = c.ma_lk), 0)
