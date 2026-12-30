@@ -1854,3 +1854,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: chạy chính hàm mới trên số thật (chỉ đọc). Tháng 11: MB 33 / 2.915 = 1,13%, MN 54 / 7.576 = 0,71%, từng tuần khớp BRD; tháng 10 MB 3,81%, MN 1,82%. Mã cũ và mới ra cùng kết quả cho tháng 11 cách cũ;
   tốc độ Kho giống hệt. Excel: SL sheet "Đơn thiếu LK" = tử số, công thức đúng cột, bản cũ giữ bố cục. API ở máy: tự tính lại khi quá hạn / bản kiểu cũ, chặn tháng tương lai. Màn hình máy tính + điện thoại. Typecheck, build qua.
 - Số tạm tính tháng 12 (đến hết 29/12): MB 97 / 5.596 = 1,73%, MN 353 / 6.446 = 5,48%.
+- Lên bản thật 30/12/2026 18:13: v1.653 (commit 5f43825, không migration, Worker fd495484), lịch cron kiểm lại đủ. Số tháng 11 đã lưu giữ nguyên (MB 2,97%, MN 3,16%). Tháng 12 đang có bản chụp kiểu cũ (tạo 17:54 30/12), app tự tính lại theo cách mới ở lần mở kế tiếp.
