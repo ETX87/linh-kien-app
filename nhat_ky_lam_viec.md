@@ -1882,7 +1882,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Kiểm thử: chạy hàm thật trên số thật (chỉ đọc), bản tháng 11 đang lưu được nhận là cần tính lại, tháng 10 thì không; SL đơn thiếu = tử số; tốc độ Kho giống bản đang lưu. Typecheck, build qua.
 - Lên bản thật 30/12/2026: v1.654 (commit 41b54c7, Worker 82896f04). Tháng 11 được ghi đè ở lần mở kế tiếp của người dùng.
 
-## 31/12/2026 — v1.655 — TDH-074 · 3TNV-2601403: Đơn chưa thanh toán không giữ hàng — ghép bản chính, thử lại (CHƯA lên bản thật)
+## 31/12/2026 — v1.655 — TDH-074 · 3TNV-2601403: Đơn chưa thanh toán không giữ hàng — ghép bản chính, thử lại, lên bản thật
 
 - Duyệt: Giám đốc duyệt BRD trên Mây 09:55 ngày 29/12/2026. Chủ hệ thống chỉ cho "ghép code, thử lại, chưa deploy". Nhánh `giu-hang-chua-tt`, đã ghép `origin/main` v1.654 (2389cca). Không migration.
 - Quan hệ với bản sửa v1.650 (30/12): không trùng, không trái nhau. v1.650 quyết đơn của khu vực nào bị trừ (chỉ khi chung kho đang có mã đó); việc này quyết đơn ở trạng thái nào bị trừ. Ghép: đơn bị trừ khi thoả cả hai.
@@ -1892,4 +1892,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Why: kho còn 9 cái mà đơn 1 cái bị báo thiếu vì đơn 50 cái chưa trả tiền. How: thao tác như cũ.
 - Kiểm thử ở máy (D1 tạm, qua API, cắt hết kết nối app khác): 11 ca cũ + 14 ca mới (kho chung / kho riêng 2 khu vực, đổi khu vực, cho thanh toán sau, cùng 1 lần đặt, đơn đã chốt MISA, hàng về) đều đạt. Đối chứng v1.654 chạy 11 ca mới đầu tiên: sai 7. Typecheck 2 phía, build qua.
 - Chưa kiểm: số thật, màn hình trên trình duyệt, lời gọi API tồn kho đối tác.
-- Còn lại: chờ chủ hệ thống quyết định đưa lên bản thật.
+- Lên bản thật 31/12/2026: v1.655 (commit bd37fef, không migration, Worker 909444fd), chủ hệ thống đồng ý ("Đưa lên bản thật"). Bản trước để lùi: Worker 82896f04 (v1.654).
+- Kiểm sau khi lên (chỉ đọc số thật): 9 mã vừa có tồn vừa có đơn "Chờ thanh toán"; 5 mã trước báo hết nay còn hàng: 2010021396, 2010021397 (MN2, còn 1), 2012010254 (MB2, còn 4), 3003030269, 3004010545 (MN3, còn 1). Đơn "Chờ thanh toán" cũ không tự đổi, xét lại khi trả tiền.
