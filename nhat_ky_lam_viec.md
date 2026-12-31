@@ -1938,3 +1938,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Dữ liệu thật (chủ hệ thống đồng ý): 11:37 ghi lại `ngay_cap_nhat` cho 35 mã KTV có xác nhận khu vực sau 16/10 mà chưa gửi đi; khu vực và thông tin KTV giữ nguyên. Mốc cũ lưu ở máy: `backups/ktv_moc_dong_bo_truoc_261231.json` (không lên GitHub).
 - Lượt đồng bộ 12:00: Bảo hành khớp khu vực 35/35 (trước đó 4 mã trống: NS-2235, NS-240, NS-3278, NS-3488); Kho vận, Vi phạm nhận xong theo mốc đồng bộ. DVBH chưa nhận (mốc vẫn 11:00, chưa rõ lý do; 10:00 cùng ngày
   vẫn nhận danh mục LK); cron tự gửi lại lượt sau. DVBH không lưu khu vực KTV nên không ảnh hưởng việc sửa khu vực.
+- Lượt 13:00: DVBH nhận đủ 35/35, cả 4 app đều đồng bộ xong. Lỗi lúc 12:00 không lặp lại, chưa rõ nguyên nhân.
