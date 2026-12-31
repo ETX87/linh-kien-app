@@ -7,7 +7,8 @@ import { t } from "../../i18n";
 // `void xacNhan(msg).then((ok) => ok && lamGi())`. Tra ve Promise<boolean>. Noi dung co "\n" -> xuong dong nhu confirm cu.
 // Nut chinh tu doi sang DO khi cau hoi la thao tac xoa / go / huy / tat / dang xuat (hoac truyen nguyHiem).
 type TuyChonNhap = { tieuDe?: string; goiY?: string; nutDongY?: string; nutHuy?: string; batBuoc?: boolean };
-type Hop = TuyChonNhap & { noiDung: ReactNode; nguyHiem: boolean; nhap?: string; tra: (ok: boolean, chu?: string) => void };
+type NutPhu = { nhan: string; lam: () => void };
+type Hop = TuyChonNhap & { noiDung: ReactNode; rong?: boolean; nutPhu?: NutPhu; nguyHiem: boolean; nhap?: string; tra: (ok: boolean, chu?: string) => void };
 let hop: Hop | null = null;
 const nghe = new Set<() => void>();
 const bao = () => nghe.forEach((f) => f());
@@ -15,10 +16,15 @@ const bao = () => nghe.forEach((f) => f());
 // Khong dung  (JS khong coi chu co dau la "chu" -> "Xoá" khong khop). So tren chu thuong NFC.
 const TU_NGUY_HIEM = /(xóa|xoá|gỡ|hủy|huỷ|tắt mã|tắt |đăng xuất|rút lại|bỏ đơn|từ chối)/;
 
-export function xacNhan(noiDung: string, tuyChon?: { nguyHiem?: boolean; nutDongY?: string }): Promise<boolean> {
+export function xacNhan(
+  noiDung: ReactNode,
+  // rong = hop rong cho bang; nutPhu = loi ra thu 3 (dong hop nhu bam Huy roi chay `lam`).
+  tuyChon?: { nguyHiem?: boolean; nutDongY?: string; nutHuy?: string; tieuDe?: string; rong?: boolean; nutPhu?: NutPhu },
+): Promise<boolean> {
   return new Promise((tra) => {
     hop?.tra(false);
-    hop = { noiDung, nguyHiem: tuyChon?.nguyHiem ?? TU_NGUY_HIEM.test(noiDung.normalize("NFC").toLowerCase()), nutDongY: tuyChon?.nutDongY, tra };
+    const nguyHiem = tuyChon?.nguyHiem ?? (typeof noiDung === "string" && TU_NGUY_HIEM.test(noiDung.normalize("NFC").toLowerCase()));
+    hop = { ...tuyChon, noiDung, nguyHiem, tra };
     bao();
   });
 }
@@ -67,7 +73,7 @@ export function HopXacNhanGoc() {
   if (!h) return null;
   return createPortal(
     <div className="hxn-phu" onMouseDown={(e) => e.target === e.currentTarget && dong(false)}>
-      <div className="hxn-hop" role="alertdialog" aria-modal="true" aria-label={t("Xác nhận")}>
+      <div className={`hxn-hop${h.rong ? " rong" : ""}`} role="alertdialog" aria-modal="true" aria-label={t("Xác nhận")}>
         <div className="hxn-tieu">{h.tieuDe ?? (h.nhap !== undefined ? t("Nhập thông tin") : t("Xác nhận"))}</div>
         <div className="hxn-than">{h.noiDung}</div>
         {h.nhap !== undefined && (
@@ -91,6 +97,11 @@ export function HopXacNhanGoc() {
           <button type="button" className="hxn-huy" onClick={() => dong(false)}>
             {h.nutHuy ?? t("Huỷ")}
           </button>
+          {h.nutPhu && (
+            <button type="button" className="hxn-huy" onClick={() => { const lam = h.nutPhu!.lam; dong(false); lam(); }}>
+              {h.nutPhu.nhan}
+            </button>
+          )}
           <button ref={nutOk} type="button" className={`hxn-ok${h.nguyHiem ? " do" : ""} disabled:opacity-40`} disabled={!!h.batBuoc && trong} onClick={() => dong(true)}>
             {h.nutDongY ?? t("Đồng ý")}
           </button>

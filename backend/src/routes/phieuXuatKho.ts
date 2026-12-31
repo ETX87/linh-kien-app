@@ -34,6 +34,7 @@ import { laVanPhong, danhDauVanPhongTacDong, huyPxkNeuTrong, lenhMangTienDon } f
 import { type CotLoc, docLocCot, sqlLocCot, sqlSapXep, tenNguoiSql, giaTriCot } from "../lib/locCot";
 import { ANH_DA_GHI_NHAN_SQL, docAnhBangChung, locTienDocAnh, MAX_ANH_BANG_CHUNG } from "../lib/bangChungChuyenTien";
 import { xuLyDonChoThanhToan, xetLaiTonKhiDoiKhuVuc, VUOT_TRAN_GHI_CHU_SQL } from "../lib/tuDongDuyet";
+import { daXacNhanCanhBao, donChoLauHon, ghiChuXuatTruoc, loiDonChoLauHon, MA_DON_CHO_LAU_HON, noiGhiChu } from "../lib/canhBaoKho";
 import { kiemTraMoLaiPxk, moLaiPxk } from "../lib/moLaiPxk";
 import { canBangPxk, duyetKhoanChuyen, lenhNhanTienDaTraDon, lenhGhiKhoanTuChoi, lenhKhoaTrangThaiChuyenTien, moTaCanChuyen, soDuQuy, thongBaoHoanQuyPhieuHuy, tienPhieuVaQuy } from "../lib/quyKtv";
 
@@ -2308,7 +2309,7 @@ phieuXuatKho.post("/:id/dong-goi", async (c) => {
 //  - KTV (nguoi nhan hang thuc te, khong gioi han vai tro): "Dang gui KTV" -> "KTV da nhan".
 phieuXuatKho.post("/:id/log", async (c) => {
   const id = c.req.param("id");
-  const body = await c.req.json<{ trang_thai: string; ghi_chu?: string; ma_van_don?: string; ly_do_huy_pxk?: "loi" | "khong_con_nhu_cau" }>();
+  const body = await c.req.json<{ trang_thai: string; ghi_chu?: string; ma_van_don?: string; ly_do_huy_pxk?: "loi" | "khong_con_nhu_cau"; da_xac_nhan?: string[] }>();
   const pxk = await c.env.DB.prepare(
     `SELECT so_tien_can_chuyen, trang_thai_chuyen_tien, ma_xuat_kho_xac_nhan, ma_misa, nguoi_nhan_hang, loai_don, version, trang_thai_hien_tai as trang_thai,
        ${mienXuatHieuLucSql("phieu_xuat_kho")} as mien_xuat_hieu_luc, doi_tac_ma FROM phieu_xuat_kho WHERE id = ?`,
@@ -2337,6 +2338,7 @@ phieuXuatKho.post("/:id/log", async (c) => {
   // tien; bo co "Đã in phiếu" (Ke toan co the sua phieu -> Kho in lai). Ben khovan van giu dong "cho xu ly" cu (khovan khong co
   // trang thai rut lai) - Ke toan chot lai thi day lai cung order_code, khovan tra ve dong da co (khong tao trung).
   const dayLuiTuKho = target === "Cho ke toan" && hienTai === "Da chot xong don xuat";
+  let vetXuatTruoc: string | null = null; // Kho da xem canh bao "con don cho lau hon" ma van gui (lib/canhBaoKho.ts)
   const keToanTruKho = target === "Hang tru kho" && hienTai === "Cho ke toan";
   // DAY LUI "Đang gửi KTV" -> "Đã chốt xong đơn xuất" (2026-10-22, v1.394 - "đơn đã ấn gửi ktv cho phép kho đẩy ngược lại bước
   // trước"): Kho bam nham "Đang gửi KTV" / hang chua di that. Kho/Admin, bat buoc ly do; chan khi KTV dang bao nhan thieu (ticket
@@ -2448,6 +2450,13 @@ phieuXuatKho.post("/:id/log", async (c) => {
   } else if (target === "Dang gui KTV" || target === "Hang tru kho") {
     if (hienTai !== "Da chot xong don xuat") return c.json({ error: "INVALID_STATE" }, 409);
     if (!canKho(c)) return c.json({ error: "FORBIDDEN_ROLE" }, 403);
+    // CON DON CHO LAU HON (2026-12-30): cho cuoi cung con giu duoc hang truoc khi roi kho.
+    const { results: dong } = await c.env.DB.prepare("SELECT dat_don_hang_id AS id FROM phieu_xuat_kho_dong WHERE phieu_xuat_kho_id = ?").bind(id).all<{ id: string }>();
+    const choLau = await donChoLauHon(c.env.DB, dong.map((d) => d.id));
+    if (choLau.length > 0) {
+      if (!daXacNhanCanhBao(body.da_xac_nhan, MA_DON_CHO_LAU_HON)) return c.json(loiDonChoLauHon(choLau), 409);
+      vetXuatTruoc = ghiChuXuatTruoc(choLau);
+    }
   } else if (target === "KTV da nhan") {
     if (hienTai !== "Dang gui KTV") return c.json({ error: "INVALID_STATE" }, 409);
     // CHOT 2026-08-15 (Dot 2, muc F): bat buoc DUNG nguoi nhan hang xac nhan (hoac Admin) - truoc day
@@ -2496,7 +2505,9 @@ phieuXuatKho.post("/:id/log", async (c) => {
       .run();
   }
   await c.env.DB.prepare("INSERT INTO phieu_xuat_kho_log (phieu_xuat_kho_id, trang_thai, nguoi_xu_ly, ngay_xu_ly, ghi_chu) VALUES (?, ?, ?, ?, ?)")
-    .bind(id, target, user.email, nowVN(), body.ghi_chu?.trim() || (keToanTruKho ? "Kế toán xác nhận hàng trừ kho — kết thúc phiếu, không qua Kho" : null))
+    .bind(id, target, user.email, nowVN(), vetXuatTruoc
+      ? noiGhiChu(body.ghi_chu, vetXuatTruoc)
+      : body.ghi_chu?.trim() || (keToanTruKho ? "Kế toán xác nhận hàng trừ kho — kết thúc phiếu, không qua Kho" : null))
     .run();
   // Phieu MUA HÀNG CÔNG NỢ ĐỐI TÁC (v1.403): Ke toan chot = GHI NO doi tac (so cong no doi tac tinh luc doc - lib/congNoDoiTac.ts DON_DA_GHI_NO_SQL);
   // day lui ve "Chờ mã MISA" = bo ghi no. Chi ghi them 1 dong lich su cho ro.

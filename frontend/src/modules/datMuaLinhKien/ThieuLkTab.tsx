@@ -4,6 +4,7 @@ import { nhapChu, xacNhan } from "../../components/ui/XacNhan";
 import { KhungHangLoat, LenCot2, LenDay, useGdMoi } from "../../gd/oDich";
 import { canhBaoNgayDuKien, homNayVN, ngayDuKienToiDa } from "../../lib/ngayDuKien";
 import { Fragment, useState, useEffect, useRef } from "react";
+import { goiCoCanhBao, goiHangLoatCoCanhBao, xuLyDaDung, type KetQuaHangLoat } from "./canhBaoKho";
 import { NhomLkBadge } from "../danhMucLinhKien/NhomLk";
 import { LoaiChietKhauText } from "./LoaiChietKhau";
 import { EoVeDuBadge, EoVeDuBanner, docEoVeDu } from "./EoVeDu";
@@ -614,11 +615,12 @@ export function ThieuLkTab({
   // nhat) mo Drawer chi tiet voi form san (detailAction) - form + chip goi y ly do nam o ThieuLkActionForm.
   const logMutation = useMutation({
     mutationFn: (args: { id: string; trangThai: string; ghiChu?: string; ngayDuKien?: string }) =>
-      api.post(`/dat-mua-lk/thieu-lk/${args.id}/log`, {
+      goiCoCanhBao((da_xac_nhan) => api.post(`/dat-mua-lk/thieu-lk/${args.id}/log`, {
         trang_thai: args.trangThai,
         ghi_chu: args.ghiChu?.trim() || undefined,
         ngay_du_kien_co_hang: args.ngayDuKien || undefined,
-      }),
+        da_xac_nhan,
+      })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["dat-mua-lk-thieu-lk"] });
       // Don goc doi trang thai theo ticket (Cho hang -> Cho TN duyet, TN duyet ticket -> duyet don) - 2026-09-29.
@@ -627,7 +629,7 @@ export function ThieuLkTab({
       invalidatePipelineCounts(qc);
       addToast(t("Đã cập nhật trạng thái thiếu LK"));
     },
-    onError: (err) => addToast(t("Lỗi: ") + describeApiError(err)),
+    onError: (err) => { if (!xuLyDaDung(err, addToast, qc)) addToast(t("Lỗi: ") + describeApiError(err)); },
   });
 
   // "Da ket thuc" la cua TN (khop cot "Admin xu ly" trong Excel goc), con lai la Kho. "Da huy bo"
@@ -688,7 +690,8 @@ export function ThieuLkTab({
   const lenEoMutation = useLenEoMutation(addToast, (loi) => setSelected(new Set(loi)));
   const bulkMutation = useMutation({
     mutationFn: (args: { trangThai: string; ghiChu?: string }) =>
-      api.post<{ results: Record<string, string> }>("/dat-mua-lk/thieu-lk/bulk-log", { ids: [...selected], trang_thai: args.trangThai, ghi_chu: args.ghiChu }),
+      goiHangLoatCoCanhBao([...selected], (ids, da_xac_nhan) =>
+        api.post<KetQuaHangLoat>("/dat-mua-lk/thieu-lk/bulk-log", { ids, trang_thai: args.trangThai, ghi_chu: args.ghiChu, da_xac_nhan })),
     onSuccess: (res) => {
       const entries = Object.entries(res.results);
       const failed = entries.filter(([, v]) => v !== "ok");
@@ -1392,14 +1395,15 @@ export function ThieuLkDetailModal({
 
   const logMutation = useMutation({
     mutationFn: (args: { trangThai: string; ghiChu?: string; ngayDuKien?: string; maEo?: string; maLkTuongDuong?: string }) =>
-      luuHoiVuotTran((them) => api.post(`/dat-mua-lk/thieu-lk/${id}/log`, {
+      goiCoCanhBao((da_xac_nhan) => luuHoiVuotTran((them) => api.post(`/dat-mua-lk/thieu-lk/${id}/log`, {
         trang_thai: args.trangThai,
         ghi_chu: args.ghiChu?.trim() || undefined,
         ngay_du_kien_co_hang: args.ngayDuKien || undefined,
         ma_eo: args.maEo?.trim() || undefined,
         ma_lk_tuong_duong: args.maLkTuongDuong || undefined,
         ...them,
-      })),
+        da_xac_nhan,
+      }))),
     onSuccess: (_res, args) => {
       setActionTrangThai(null);
       setGhiChu("");
@@ -1421,7 +1425,7 @@ export function ThieuLkDetailModal({
       addToast(t("Đã cập nhật {a} → {b}", { a: id, b: args.trangThai === "Da co hang" ? actionLabel(args.trangThai) : trangThaiLabel(THIEU_LK_TRANG_THAI_OPTIONS, args.trangThai) }));
       if (initialAction) onClose();
     },
-    onError: (err) => addToast(t("Lỗi: ") + describeApiError(err)),
+    onError: (err) => { if (!xuLyDaDung(err, addToast, qc)) addToast(t("Lỗi: ") + describeApiError(err)); },
   });
   const lenEoMutation = useLenEoMutation(addToast, () => { if (initialAction) onClose(); });
 

@@ -1910,3 +1910,15 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Rà ticket cũ (chỉ đọc, 31/12/2026): 266 ticket mở từ 11/12/2026 14:44 (v1.619) đến 30/12. 5 ticket còn mở không dính lỗi (lúc mở không có đơn khác giữ mã đó). 95 ticket loại trừ được, gồm 5 ticket này;
   171 ticket không kết luận chắc vì app không lưu tồn theo ngày, đều đã đóng: 133 ticket mã 2008010401 (17/12 kho MN không đủ 8 cái, nhu cầu 133 nên vẫn phải đặt), 2 ticket mã 3004010539 (THB-000622, THB-000624) nghi mở thừa nhưng Kho đã từ chối,
   36 ticket của 8 mã khác. Không sửa dữ liệu.
+
+## 31/12/2026 — v1.657 — TDH-074 · 3TNV-2601403 (không cần mã Mây: không đổi luồng, quy trình; chủ hệ thống cho dùng mã TDH-074): Cảnh báo xuất vượt đơn chờ lâu hơn + hủy đơn trái vùng
+
+- Yêu cầu: "lk về, thì lại bị xuất mất cho ktv khác ... thêm 1 cảnh báo ... hiện danh sách các đơn tồn lâu hơn kèm mã PO, id" + "kho hoặc kế toán hủy 1 đơn thiếu hàng mà ktv không thuộc khu vực mình ... sẽ hiện cảnh báo".
+- Nguyên nhân (dữ liệu thật, chỉ đọc, mã 3003030196): PO 3TDO-000890 của DDH-010403 (đặt 06/12) về 28/12; 13:28 cùng ngày Kho xác nhận "đã có hàng" cho DDH-013236 (đặt 26/12). DDH-010403 vẫn chờ (tra 30/12).
+  PMH-005225 trong ảnh là đơn DDH-006633 (đặt 09/11), đơn chờ lâu nhất, xuất đúng thứ tự. DDH-010038 (MN1) bị chuyển MB1 ngày 25/12, Kho MB từ chối 28/12 "xuất kho MN" → đơn tự hủy.
+- Vì sao Kho không thấy đơn chờ: màn Thiếu hàng của Kho mặc định mở "Cần xử lý"; 171 ticket "Mua hàng đã đặt" (30/12) nằm ở nhóm "Đang chờ". Chưa đổi màn này.
+- Who: Kho, Kế toán, TN. When: xác nhận hàng về, gửi KTV / hàng trừ kho, hủy / từ chối đơn thiếu hàng. Where: Thiếu hàng, Đơn hàng, Phiếu xuất. What: hộp hỏi lại kèm danh sách; đồng ý thì ghi vết lịch sử.
+  Why: đơn chờ lâu mất hàng, đơn đúng bị hủy vì sai vùng. How: "Dừng lại" / "Vẫn xuất đơn này trước"; "Không hủy" / "Chuyển lại <khu vực>" / "Vẫn hủy đơn".
+- Ghép vào v1.656 (nhánh `canh-bao-kho`): xung đột ở bước xử lý ticket với hộp "vượt trần công nợ". Chủ hệ thống chốt: giữ cả hai, hỏi đơn chờ trước; so đơn theo cùng miền.
+- Không migration. Kiểm thử ở máy (D1 tạm, qua API): 24 bước kiểm đạt (17 cũ + tồn 0 khác khu vực cùng miền, kho Sanaky chung 2 miền, vượt trần, đổi sang mã cũng hết hàng). Typecheck 2 phía, build qua.
+  Đã bấm thử 2 hộp ở màn Thiếu hàng (trước khi ghép). Chưa bấm trên giao diện: Phiếu xuất, Đơn hàng, thao tác hàng loạt.

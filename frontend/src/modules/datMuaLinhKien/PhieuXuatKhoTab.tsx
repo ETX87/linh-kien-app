@@ -27,6 +27,7 @@ import { pushOverlayClose } from "../../lib/overlayStack";
 import type { DonHangRow, PhieuXuatKhoRow, DonHangKhaDungRow, NguoiNhanHangKhaDungRow, LyDoChamRow, KtvDisplayMap } from "./types";
 import { TongNgayKtvInfo } from "./TongNgayKtv";
 import { PxkDongDonHangTable } from "./PxkDongDonHangTable";
+import { goiCoCanhBao, xuLyDaDung } from "./canhBaoKho";
 import { KhoXuatBadge, ChuyenKhoXuatCard, MIEN_XUAT_SUA_DUOC, KhuVucPxkBadge, ChuyenKhuVucCard, PXK_TRANG_THAI_DONG } from "./KhoXuat";
 // Lien ket 2 chieu voi don goc trong phieu (them 2026-09-21, phan hoi "cho phép click vào dòng đơn
 // hàng trong phiếu để mở giao diện UI chi tiết") - tai dung nguyen DonHangDetailModal, dung y het cach
@@ -1743,13 +1744,15 @@ export function PxkDetailModal({
 
   const logMutation = useMutation({
     mutationFn: (trang_thai: string) =>
-      api.post(`/phieu-xuat-kho/${id}/log`, {
+      goiCoCanhBao((da_xac_nhan) => api.post(`/phieu-xuat-kho/${id}/log`, {
         trang_thai,
         ghi_chu: ghiChu.trim() || undefined,
         ma_van_don: trang_thai === "Dang gui KTV" ? maVanDonInput.trim() || undefined : undefined,
-      }),
+        da_xac_nhan,
+      })),
     onSuccess: () => { invalidate(); addToast(t("Đã cập nhật trạng thái")); },
     onError: (err) => {
+      if (xuLyDaDung(err, addToast, qc)) return;
       const code = err instanceof ApiError ? err.code : undefined;
       if (code === "THIEU_LY_DO_CHAM") {
         addToast(t("Còn dòng chưa nhập Lý do chậm (quá 8h làm việc) - điền ở bảng dòng đơn hàng bên dưới trước khi gửi kế toán"));

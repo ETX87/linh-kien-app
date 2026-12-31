@@ -54,6 +54,9 @@ import { doiLoaiDeXuatDon, duocDoiLoaiDeXuat, lyDoKhongDoiDuoc, DOI_LDE_DUOC_SQL
 import { doiMaDonDoiTra, duocDoiMaDon, xemTonMaMoi } from "../lib/doiMaDonDoiTra";
 import { congNoSauSua, moTaCongNoSua, type VuotTran } from "../lib/congNoDoiMa";
 import { layKetQuaMuaHang } from "../lib/muaHangClient";
+import {
+  daXacNhanCanhBao, donChoLauHon, ghiChuHuyTraiVung, ghiChuXuatTruoc, huyTraiVung, loiDonChoLauHon, loiHuyTraiVung, MA_DON_CHO_LAU_HON, MA_HUY_TRAI_VUNG, noiGhiChu,
+} from "../lib/canhBaoKho";
 import { lenEoMuaHang, docCauHinhEo, chuanCauHinh, KHOA_CAU_HINH_EO } from "../lib/lenEoMuaHang";
 
 // Gioi han so hop ly (chot 2026-11-10, "tổng tiền đang bị lỗi" - Σ Tổng cộng bao cao ra 11.111.111…đ vi 1 don go nham SL/gia khong bi chan).
@@ -4390,13 +4393,50 @@ async function applyDonHangLog(
 //    "Duyet" 1 dong DA QUA HAN 24h (chua co ly_do_cham) cung bat buoc ly_do_cham_id (hang muc #17/#18,
 //    2026-08-25) - dung LAI danh sach ly do o tren, khong phai truong rieng.
 //  - Nguoi tao (hoac Tram cua nguoi tao): huy dong khi con dang mo (chua vao trang thai dong).
+// CANH BAO HUY TRAI VUNG (2026-12-30, lib/canhBaoKho.ts) - goi truoc khi huy / tu choi don; da xac nhan -> noi vet vao ghi chu.
+async function canhBaoHuyDon(
+  c: Context<{ Bindings: Env }>, donId: string, laHuy: boolean, ghiChu: string | undefined, daXacNhan: unknown,
+): Promise<{ loi?: ReturnType<typeof loiHuyTraiVung>; ghiChu: string | undefined }> {
+  if (!laHuy || !ghiChu?.trim()) return { ghiChu }; // thieu ly do -> de buoc kiem tra ly do cu bao loi
+  const h = await huyTraiVung(c.env.DB, c.get("user"), donId);
+  if (!h) return { ghiChu };
+  if (!daXacNhanCanhBao(daXacNhan, MA_HUY_TRAI_VUNG)) return { loi: loiHuyTraiVung(h), ghiChu };
+  return { ghiChu: noiGhiChu(ghiChu, ghiChuHuyTraiVung(h)) };
+}
+
+// Canh bao cho 1 buoc tren ticket thieu LK: "hang da ve" -> con don cho lau hon; "tu choi" / "huy" -> huy trai vung. `boQua` = don cung lan bam.
+async function canhBaoTicket(
+  c: Context<{ Bindings: Env }>, donId: string | undefined, trangThai: string, ghiChu: string | undefined, daXacNhan: unknown,
+  opts: { maLk?: string; boQua?: string[] } = {},
+): Promise<{ loi?: ReturnType<typeof loiHuyTraiVung> | ReturnType<typeof loiDonChoLauHon>; ghiChu: string | undefined }> {
+  if (!donId) return { ghiChu };
+  if (trangThai === "Kho tu choi sai TT" || trangThai === "Da huy bo") return canhBaoHuyDon(c, donId, true, ghiChu, daXacNhan);
+  if (trangThai !== "Da co hang" && trangThai !== "Kho xac nhan hang da ve") return { ghiChu };
+  if (!canKho(c) && !canTacNghiep(c)) return { ghiChu };
+  const don = await c.env.DB.prepare(
+    "SELECT ma_lk, so_luong_de_xuat AS sl, COALESCE(khu_vuc_chon, khu_vuc_ma) AS kv FROM dat_don_hang WHERE id = ? AND trang_thai_hien_tai = 'Cho hang'",
+  ).bind(donId).first<{ ma_lk: string; sl: number; kv: string | null }>();
+  if (!don) return { ghiChu };
+  // Doi sang ma tuong duong cung dang het hang -> applyThieuLkLog chi doi ma, KHONG xuat gi -> khong hoi.
+  const maMoi = opts.maLk?.trim();
+  if (maMoi && maMoi !== don.ma_lk && (await computeTonKhoChot(c.env.DB, don.kv, maMoi)) < don.sl) return { ghiChu };
+  const ds = await donChoLauHon(c.env.DB, [donId], opts);
+  if (ds.length === 0) return { ghiChu };
+  if (!daXacNhanCanhBao(daXacNhan, MA_DON_CHO_LAU_HON)) return { loi: loiDonChoLauHon(ds), ghiChu };
+  return { ghiChu: noiGhiChu(ghiChu?.trim() || (trangThai === "Da co hang" && canKho(c) ? "Kho đã có hàng" : undefined), ghiChuXuatTruoc(ds)) };
+}
+
 datMuaLinhKien.post("/don-hang/:id/log", async (c) => {
   const id = c.req.param("id");
   const body = await c.req.json<{
     hanh_dong: "duyet" | "tu_choi" | "huy"; ly_do_cham_id?: number; ghi_chu?: string;
     so_luong_thuc_xuat?: number; ghi_chu_so_luong?: string; giu_phieu_trong?: boolean;
     ma_eo?: string; // GS / TBP duyet don vuot tran cong no (2026-10-14)
+    da_xac_nhan?: string[];
   }>();
+  const cb = await canhBaoHuyDon(c, id, body.hanh_dong !== "duyet", body.ghi_chu, body.da_xac_nhan);
+  if (cb.loi) return c.json(cb.loi, 409);
+  body.ghi_chu = cb.ghiChu;
   if (loiGioiHan({ so_luong_thuc_xuat: body.so_luong_thuc_xuat })) return c.json({ error: "SO_LUONG_QUA_LON", toi_da: SL_TOI_DA }, 400);
   const result = await applyDonHangLog(c, id, body.hanh_dong, body.ly_do_cham_id, body.ghi_chu, body.so_luong_thuc_xuat, body.ghi_chu_so_luong, !!body.giu_phieu_trong, {
     maEo: typeof body.ma_eo === "string" ? body.ma_eo : undefined,
@@ -4859,12 +4899,13 @@ datMuaLinhKien.post("/don-hang/doi-nguoi-nhan", async (c) => {
 // 0075). Tai su dung applyDonHangLog, khong copy lai role-check. Tiep tuc xu ly cac id con lai ngay
 // ca khi 1 id loi - tra ve ket qua tung dong de UI hien day du thanh cong/that bai.
 datMuaLinhKien.post("/don-hang/bulk-log", async (c) => {
-  const body = await c.req.json<{ ids: string[]; hanh_dong: "duyet" | "tu_choi" | "huy"; ly_do_cham_id?: number; ghi_chu?: string }>();
+  const body = await c.req.json<{ ids: string[]; hanh_dong: "duyet" | "tu_choi" | "huy"; ly_do_cham_id?: number; ghi_chu?: string; da_xac_nhan?: string[] }>();
   if (!Array.isArray(body.ids) || body.ids.length === 0) return c.json({ error: "MISSING_IDS" }, 400);
   const ids = [...new Set(body.ids)];
   if (ids.length > MAX_BULK_IDS) return c.json({ error: "QUA_NHIEU_ID", max: MAX_BULK_IDS }, 400);
 
   const results: Record<string, string> = {};
+  const canhBao: Record<string, unknown> = {};
   let coThanhCong = false;
   // Do thoi gian ca batch (giam sat AUD-002 - xu ly tuan tu tung ID, xem docs/audit/RESPONSE_PLAN.md
   // de biet nguong/phuong an xu ly khi log nay cho thay cham that).
@@ -4872,14 +4913,20 @@ datMuaLinhKien.post("/don-hang/bulk-log", async (c) => {
   for (const donHangId of ids) {
     // Muc #4: SL thuc xuat KHONG ap dung o day - 1 gia tri chung cho nhieu dong khac nhau la vo nghia,
     // UI sua SL chi co o Drawer 1 dong rieng (DonHangDetailModal), khong co o thao tac hang loat.
-    const result = await applyDonHangLog(c, donHangId, body.hanh_dong, body.ly_do_cham_id, body.ghi_chu, undefined, undefined);
+    const cb = await canhBaoHuyDon(c, donHangId, body.hanh_dong !== "duyet", body.ghi_chu, body.da_xac_nhan);
+    if (cb.loi) {
+      results[donHangId] = cb.loi.error;
+      canhBao[donHangId] = cb.loi;
+      continue;
+    }
+    const result = await applyDonHangLog(c, donHangId, body.hanh_dong, body.ly_do_cham_id, cb.ghiChu, undefined, undefined);
     results[donHangId] = "error" in result ? result.error : result.nextTrangThai;
     if (!("error" in result)) coThanhCong = true;
   }
   console.log("[bulk-log]", { route: "don-hang/bulk-log", count: ids.length, durationMs: Date.now() - bulkStartedAt });
 
   if (coThanhCong) c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
-  return c.json({ results });
+  return c.json({ results, canh_bao: canhBao });
 });
 
 // PATCH /api/dat-mua-lk/don-hang/:id - 2 nhanh quyen sua rieng biet (CHOT 2026-08-16, dot 3 gop y
@@ -6674,8 +6721,13 @@ export async function applyThieuLkLog(
 // the "Da huy bo" khi con dang mo.
 datMuaLinhKien.post("/thieu-lk/:id/log", async (c) => {
   const id = c.req.param("id");
-  const body = await c.req.json<{ trang_thai: string; ghi_chu?: string; ngay_du_kien_co_hang?: string; ma_eo?: string; ma_lk_tuong_duong?: string; xac_nhan_vuot_tran?: boolean }>();
-  const result = await applyThieuLkLog(c, id, body.trang_thai, body.ghi_chu, body.ngay_du_kien_co_hang, body.ma_eo, body.ma_lk_tuong_duong, !!body.xac_nhan_vuot_tran);
+  const body = await c.req.json<{
+    trang_thai: string; ghi_chu?: string; ngay_du_kien_co_hang?: string; ma_eo?: string; ma_lk_tuong_duong?: string; xac_nhan_vuot_tran?: boolean; da_xac_nhan?: string[];
+  }>();
+  const tk = await c.env.DB.prepare("SELECT dat_don_hang_id FROM thieu_lk WHERE id = ?").bind(id).first<{ dat_don_hang_id: string }>();
+  const cb = await canhBaoTicket(c, tk?.dat_don_hang_id, body.trang_thai, body.ghi_chu, body.da_xac_nhan, { maLk: body.ma_lk_tuong_duong });
+  if (cb.loi) return c.json(cb.loi, 409);
+  const result = await applyThieuLkLog(c, id, body.trang_thai, cb.ghiChu, body.ngay_du_kien_co_hang, body.ma_eo, body.ma_lk_tuong_duong, !!body.xac_nhan_vuot_tran);
   if ("error" in result) return c.json({ error: result.error, chi_tiet: result.chi_tiet, ...(result.message ? { message: result.message } : {}) }, result.status);
 
   c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
@@ -6686,21 +6738,32 @@ datMuaLinhKien.post("/thieu-lk/:id/log", async (c) => {
 // ly hang loat nhieu ticket thieu_lk cung luc (them 2026-08-15, tieu chi UX #4). Tai su dung
 // applyThieuLkLog, tiep tuc xu ly cac id con lai ngay ca khi 1 id loi - tra ket qua tung id.
 datMuaLinhKien.post("/thieu-lk/bulk-log", async (c) => {
-  const body = await c.req.json<{ ids: string[]; trang_thai: string; ghi_chu?: string; ngay_du_kien_co_hang?: string; ma_eo?: string }>();
+  const body = await c.req.json<{ ids: string[]; trang_thai: string; ghi_chu?: string; ngay_du_kien_co_hang?: string; ma_eo?: string; da_xac_nhan?: string[] }>();
   if (!Array.isArray(body.ids) || body.ids.length === 0) return c.json({ error: "MISSING_IDS" }, 400);
   const ids = [...new Set(body.ids)];
   if (ids.length > MAX_BULK_IDS) return c.json({ error: "QUA_NHIEU_ID", max: MAX_BULK_IDS }, 400);
 
   const results: Record<string, string> = {};
+  const canhBao: Record<string, unknown> = {};
   let coThanhCong = false;
+  const { results: dsTk } = await c.env.DB.prepare("SELECT id, dat_don_hang_id FROM thieu_lk WHERE id IN (SELECT value FROM json_each(?))")
+    .bind(JSON.stringify(ids)).all<{ id: string; dat_don_hang_id: string }>();
+  const donCuaTk = new Map(dsTk.map((t) => [t.id, t.dat_don_hang_id]));
+  const boQua = [...donCuaTk.values()]; // don cung duoc xac nhan trong lan nay khong tinh la "bi bo lai"
   for (const id of ids) {
-    const result = await applyThieuLkLog(c, id, body.trang_thai, body.ghi_chu, body.ngay_du_kien_co_hang, body.ma_eo);
+    const cb = await canhBaoTicket(c, donCuaTk.get(id), body.trang_thai, body.ghi_chu, body.da_xac_nhan, { boQua });
+    if (cb.loi) {
+      results[id] = cb.loi.error;
+      canhBao[id] = cb.loi;
+      continue;
+    }
+    const result = await applyThieuLkLog(c, id, body.trang_thai, cb.ghiChu, body.ngay_du_kien_co_hang, body.ma_eo);
     results[id] = "error" in result ? result.error : "ok";
     if (!("error" in result)) coThanhCong = true;
   }
 
   if (coThanhCong) c.executionCtx.waitUntil(bumpVersions(c.env.DB, ["dat_mua_lk"]));
-  return c.json({ results });
+  return c.json({ results, canh_bao: canhBao });
 });
 
 // POST /api/dat-mua-lk/thieu-lk/len-eo - { ids } (v1.627, migration 0146): Mua hang "Đồng ý mua · Lên EO" - tu tao / gom PO Nhap ben App EO
@@ -6930,7 +6993,8 @@ export async function yeuCauHuyDon(c: Context<{ Bindings: Env }>, id: string, ly
 datMuaLinhKien.post("/yeu-cau-huy/:id/xu-ly", async (c) => {
   const id = Number(c.req.param("id"));
   const user = c.get("user");
-  const body = await c.req.json<{ hanh_dong?: string; ghi_chu?: string }>().catch(() => ({}) as { hanh_dong?: string; ghi_chu?: string });
+  const body = await c.req.json<{ hanh_dong?: string; ghi_chu?: string; da_xac_nhan?: string[] }>()
+    .catch(() => ({}) as { hanh_dong?: string; ghi_chu?: string; da_xac_nhan?: string[] });
   const ghiChu = body.ghi_chu?.trim().slice(0, 1000) || null;
   const yc = await c.env.DB.prepare("SELECT * FROM yeu_cau_huy_don WHERE id = ?").bind(id)
     .first<{ id: number; dat_don_hang_id: string; nguoi_yeu_cau: string; ly_do: string; bo_phan: BoPhanHuy; trang_thai: string }>();
@@ -6963,9 +7027,11 @@ datMuaLinhKien.post("/yeu-cau-huy/:id/xu-ly", async (c) => {
   if (pl.bo_phan && pl.bo_phan !== yc.bo_phan && !laNguoiDuyetHuy(c, pl.bo_phan)) {
     return c.json({ error: "BO_PHAN_XU_LY_DA_DOI", bo_phan: pl.bo_phan }, 409);
   }
+  const cb = await canhBaoHuyDon(c, yc.dat_don_hang_id, true, yc.ly_do, body.da_xac_nhan);
+  if (cb.loi) return c.json(cb.loi, 409);
   // Khoa yeu cau truoc (tranh 2 nguoi bam cung luc huy 2 lan) - huy loi thi mo lai.
   if (!(await ghi("Da dong y")).meta.changes) return c.json({ error: "TRANG_THAI_DA_DOI" }, 409);
-  const lyDo = `Hủy theo yêu cầu của ${yc.nguoi_yeu_cau} (${TEN_BO_PHAN_HUY[yc.bo_phan]} đồng ý): ${yc.ly_do}${ghiChu ? ` — ${ghiChu}` : ""}`;
+  const lyDo = `Hủy theo yêu cầu của ${yc.nguoi_yeu_cau} (${TEN_BO_PHAN_HUY[yc.bo_phan]} đồng ý): ${cb.ghiChu ?? yc.ly_do}${ghiChu ? ` — ${ghiChu}` : ""}`;
   const r = await thucHienHuyDon(c, yc.dat_don_hang_id, lyDo, pl);
   if ("error" in r) {
     await c.env.DB.prepare("UPDATE yeu_cau_huy_don SET trang_thai = 'Cho dong y', nguoi_xu_ly = NULL, ngay_xu_ly = NULL, ghi_chu_xu_ly = NULL WHERE id = ?").bind(id).run();

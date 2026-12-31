@@ -80,6 +80,7 @@ import { t } from "../../i18n";
 import { LocNgayTao, chipNgayTao } from "./LocNgayTao";
 import { LyDoTrangThaiDon, tomTatLyDo } from "./LyDoTrangThai";
 import { DoiKhuVucDon } from "./KhoXuat";
+import { goiCoCanhBao, goiHangLoatCoCanhBao, xuLyDaDung, type KetQuaHangLoat } from "./canhBaoKho";
 import { DoiNguoiNhanDon } from "./DoiNguoiNhanDon";
 
 // FIX (ra soat "logic sai theo vai tro" 2026-08-31): KTV/Ve tinh khong co tab "Phieu xuat kho" rieng
@@ -246,7 +247,7 @@ export function DonHangDetailModal({
 
   const logMutation = useMutation({
     mutationFn: ({ hanh_dong, ly_do_cham_id, so_luong_thuc_xuat, ghi_chu_so_luong, ma_eo }: { hanh_dong: string; ly_do_cham_id?: number; so_luong_thuc_xuat?: number; ghi_chu_so_luong?: string; ma_eo?: string }) =>
-      api.post(`/dat-mua-lk/don-hang/${id}/log`, { hanh_dong, ly_do_cham_id, ghi_chu: ghiChu.trim() || undefined, so_luong_thuc_xuat, ghi_chu_so_luong, ma_eo, giu_phieu_trong: giuPhieuTrong || undefined }),
+      goiCoCanhBao((da_xac_nhan) => api.post(`/dat-mua-lk/don-hang/${id}/log`, { hanh_dong, ly_do_cham_id, ghi_chu: ghiChu.trim() || undefined, so_luong_thuc_xuat, ghi_chu_so_luong, ma_eo, giu_phieu_trong: giuPhieuTrong || undefined, da_xac_nhan })),
     onSuccess: (_res, variables) => {
       invalidate();
       // UI redesign (phan hoi Codex 2026-08-19, muc P2 "Duyet va tiep"): sau khi Duyet, tu dong nhay
@@ -260,7 +261,7 @@ export function DonHangDetailModal({
         addToast(t("Đã cập nhật trạng thái dòng đơn hàng"));
       }
     },
-    onError: (err) => addToast(t("Lỗi: ") + describeApiError(err)),
+    onError: (err) => { if (!xuLyDaDung(err, addToast, qc)) addToast(t("Lỗi: ") + describeApiError(err)); },
   });
 
   // TN "đẩy lại" don da huy / tu choi ve "Chờ TN duyệt" trong 24h (chot 2026-10-05).
@@ -2382,7 +2383,9 @@ export function DonCuaToiTab({
       const traIds = ids.filter((i) => { const r = pageRowsRef.current.find((x) => x.id === i); return !!r && laTraHangChoTn(r); });
       const donIds = ids.filter((i) => !traIds.includes(i));
       const [a, b] = await Promise.all([
-        donIds.length ? api.post<{ results: Record<string, string> }>("/dat-mua-lk/don-hang/bulk-log", { ids: donIds, hanh_dong, ly_do_cham_id, ghi_chu }) : null,
+        donIds.length
+          ? goiHangLoatCoCanhBao(donIds, (ds, da_xac_nhan) => api.post<KetQuaHangLoat>("/dat-mua-lk/don-hang/bulk-log", { ids: ds, hanh_dong, ly_do_cham_id, ghi_chu, da_xac_nhan }))
+          : null,
         traIds.length ? api.post<{ results: Record<string, string> }>("/tra-hang/bulk-log", { ids: traIds, hanh_dong, ly_do_cham_id, ghi_chu }) : null,
       ]);
       return { results: { ...(a?.results ?? {}), ...(b?.results ?? {}) }, traIds };

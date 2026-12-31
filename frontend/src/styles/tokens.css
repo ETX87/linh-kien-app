@@ -786,6 +786,7 @@ textarea::placeholder {
 
 /* Hop xac nhan dung chung kieu Apple (components/ui/XacNhan.tsx, v1.612) - thay window.confirm; ca giao dien cu lan moi. */
 .hxn-phu {
+  grid-template-columns: minmax(0, 1fr); /* bang rong khong day hop tran man hinh dien thoai */
   position: fixed;
   inset: 0;
   z-index: 200;
@@ -805,6 +806,9 @@ textarea::placeholder {
   padding: 20px 20px 16px;
   animation: hxn-phong 0.18s ease-out;
 }
+.hxn-hop.rong { width: min(860px, 100%); }
+.hxn-hop.rong .hxn-than { white-space: normal; }
+.hxn-hop.rong .hxn-nut { flex-wrap: wrap; }
 .hxn-tieu {
   font-size: 17px;
   font-weight: 700;

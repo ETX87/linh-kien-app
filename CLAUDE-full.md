@@ -2396,3 +2396,14 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - `tonKhaDungMien` (`routes/suachuaPartner.ts`, `POST /thieu-hang-bh` có `kiem_ton`) trước cộng `computeTonKhoPhatSinh` từng khu vực MB1..3 / MN1..3; mỗi lần gọi đã gồm khu vực chung kho (`KV_CUNG_KHO_SQL`) → trừ lặp.
 - Nay gọi `computeTonKhoPhatSinhNhieuKv(db, khuVucMas, maLk, moc)` (`lib/tonKhoCongTy.ts`): `EXISTS (json_each(khu vực) thoả DON_GIU_HANG_SQL)` nên mỗi đơn tính 1 lần. Cần tồn của nhiều khu vực cùng lúc thì dùng hàm này, KHÔNG cộng từng khu vực.
 - Tồn gốc vẫn lấy theo 1 khu vực của miền (3 khu vực cùng bộ kho), không đổi.
+
+## Cảnh báo "đơn chờ lâu hơn" + "hủy đơn trái vùng" (v1.657, 31/12/2026, TDH-074 · 3TNV-2601403)
+
+- Yêu cầu (nguyên văn): "thêm 1 cảnh báo, linh kiện này đang có 1 đơn tồn khác chờ lâu hơn rất nhiều, bạn có chắc sẽ xuất cho đơn này trước không? rồi hiện danh sách các đơn tồn lâu hơn kèm mã PO, id..." ·
+  "khi kho hoặc kế toán hủy 1 đơn thiếu hàng mà ktv không thuộc khu vực mình (do chuyển kv) sẽ hiện cảnh báo bạn đang hủy 1 đơn đặt hàng trái vùng ... báo lại gs khu vực hoặc chuyển lại khu vực thay vì hủy bỏ".
+- 1 nguồn: `backend/src/lib/canhBaoKho.ts` (`donChoLauHon`, `huyTraiVung`). Kiểm ở ROUTE, không ở `applyThieuLkLog` / `applyDonHangLog`, để đường đối tác (app Kho vận) và cron không bị chặn.
+- So đơn theo MIỀN (chủ hệ thống chốt 31/12), KHÔNG dùng `KV_CUNG_KHO_SQL`: hàm đó chỉ tính kho đang còn tồn mã, lúc hàng vừa về file tồn vẫn 0 → bỏ sót; kho Sanaky gán cả 2 miền → nhắc nhầm miền.
+- Giao thức: 409 `CO_DON_CHO_LAU_HON` (`don_cho`) / `HUY_TRAI_VUNG` (`trai_vung`); gửi lại kèm `da_xac_nhan: ["<mã>"]`. Hàng loạt: `results[id]` = mã đó + `canh_bao[id]`; đơn cùng lần bấm không tính là bị bỏ lại.
+- Route có kiểm: `thieu-lk/:id/log`, `thieu-lk/bulk-log`, `don-hang/:id/log`, `don-hang/bulk-log`, `yeu-cau-huy/:id/xu-ly` (đồng ý), `phieu-xuat-kho/:id/log` (Dang gui KTV / Hang tru kho từ bước Kho).
+- Đổi LK tương đương: hỏi đơn chờ trước, rồi mới tới vượt trần (`xac_nhan_vuot_tran`, `canhBaoTran.ts`) — FE lồng `goiCoCanhBao(… luuHoiVuotTran(…))`, giữ cả hai cờ khi gửi lại.
+- FE: `canhBaoKho.tsx` (`goiCoCanhBao`, `goiHangLoatCoCanhBao`, `xuLyDaDung` ở đầu onError). Thêm nút hủy / xuất mới thì bọc bằng các hàm này. `xacNhan()` nhận thêm `tieuDe`, `nutHuy`, `rong`, `nutPhu`.

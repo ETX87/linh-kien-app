@@ -127,6 +127,12 @@ Thành tiền × VAT / 100. Mẫu CN, hỗ trợ / Chuyển kho không đổi (t
 
 ## 6. Thiếu hàng
 
+- **Cảnh báo trước khi xuất / hủy (v1.657)** — chỉ hỏi lại, Kho vẫn quyết định; bấm đồng ý thì lịch sử ghi vết:
+  - *Có đơn chờ lâu hơn*: Kho / TN xác nhận hàng về, Kho bấm "Đang gửi KTV" hoặc "Hàng trừ kho" mà còn đơn "Chờ hàng" khác cùng mã LK, CÙNG MIỀN (không phụ thuộc file tồn), đặt từ ngày trước
+    → hiện danh sách (mã đơn, KTV, khu vực, ngày đặt, sớm hơn bao nhiêu ngày, SL, mã PO + đã về đủ chưa, ticket). Đơn khiếu nại chỉ so với đơn khiếu nại khác; đơn TRỪ CÔNG NỢ, mã không kiểm tồn,
+    đổi sang mã tương đương cũng đang hết hàng (chỉ đổi mã) thì không hỏi.
+  - *Hủy đơn trái vùng*: Kho / Kế toán / TN hủy hoặc từ chối đơn Chờ hàng / Chờ thanh toán khi KTV thuộc khu vực không được gán cho người bấm, hoặc đơn đã bị chuyển khỏi khu vực của KTV
+    → nhắc báo Giám sát khu vực (hiện tên) hoặc bấm "Chuyển lại <khu vực>" thay vì hủy. KTV tự hủy đơn mình không hỏi. Thao tác từ app Kho vận không có 2 cảnh báo này.
 - **Đặt mua**: ticket theo đơn "Chờ hàng": Kho tiếp nhận / cập nhật dự kiến / chuyển Mua hàng / hàng đã về / từ chối (bắt buộc lý do);
   hàng về → đơn tự duyệt vào phiếu; từ chối / hủy → đơn tự hủy, tiền về quỹ. Tự xác nhận hàng về theo ưu tiên (khiếu nại > ngày cũ > VIP)
   sau mỗi lần nhập tồn. Tách đơn khi về một phần; đổi sang LK tương đương (mã mới đủ tồn kho công ty khu vực của đơn — cùng công thức tự duyệt, đã trừ đơn khác đang giữ — thì ghi hàng về, đơn tự duyệt, vào phiếu; mã mới chưa đủ tồn thì CHỈ đổi mã trên đơn, ticket giữ nguyên trạng thái chờ hàng, không sang Kế toán; Mua hàng đã đặt mã cũ thì không đổi sang mã chưa có hàng; đổi mã thì BỎ giá chốt tay của mã cũ — giá tính lại theo mã mới).

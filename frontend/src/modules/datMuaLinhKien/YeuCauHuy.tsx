@@ -1,3 +1,4 @@
+import { goiCoCanhBao, xuLyDaDung } from "./canhBaoKho";
 import { useState } from "react";
 import { xacNhan } from "../../components/ui/XacNhan";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,9 +91,9 @@ export function HuyDonKhoi({
   });
   const xuLy = useMutation({
     mutationFn: (v: { hanh_dong: "dong_y" | "tu_choi" | "rut"; ghi_chu?: string }) =>
-      api.post(`/dat-mua-lk/yeu-cau-huy/${data!.yeu_cau!.id}/xu-ly`, v),
+      goiCoCanhBao((da_xac_nhan) => api.post(`/dat-mua-lk/yeu-cau-huy/${data!.yeu_cau!.id}/xu-ly`, { ...v, da_xac_nhan })),
     onSuccess: (_r, v) => xong(v.hanh_dong === "dong_y" ? t("Đã đồng ý — đơn đã hủy") : v.hanh_dong === "tu_choi" ? t("Đã từ chối yêu cầu hủy") : t("Đã rút yêu cầu hủy")),
-    onError: (e) => addToast(t("Lỗi: ") + describeApiError(e)),
+    onError: (e) => { if (!xuLyDaDung(e, addToast, qc)) addToast(t("Lỗi: ") + describeApiError(e)); },
   });
   if (dongDon || !data) return null;
   const yc = data.yeu_cau;
