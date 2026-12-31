@@ -1904,4 +1904,6 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Why: kho còn đủ vẫn mở ticket thiếu, Kho / Mua hàng đặt bù thừa. How: thao tác như cũ.
 - Kiểm thử ở máy (bản sao D1 tạm, gọi thẳng API báo thiếu, không nối app khác): 12 ca. Mã cũ sai 8, mã mới đạt cả 12: 1 đơn / 3 khu vực, B2B chung kho, kho Sanaky chung 2 miền, miền khác, đơn không giữ hàng,
   đơn trước lần nhập tồn, hết hàng, không kiểm tồn, xin vượt tồn. Typecheck backend, build qua.
-- Chưa kiểm: số thật; ticket cũ có thể đã mở thừa thì chưa rà.
+- Lên bản thật 31/12/2026 09:00: v1.656 (commit c6744b0, không migration, Worker 13f8e87d), 2 lịch cron còn đủ.
+- Đối chiếu số thật (chỉ đọc, 25 mã kho MB): 8 mã đang có đơn giữ hàng, cách cũ trừ đúng gấp 3 lần cách mới. Vd 2003030581: kho 14, đơn giữ 13, cũ ra −25, mới ra 1.
+- Chưa kiểm: lần báo thiếu thật đầu tiên từ app Bảo hành; ticket cũ có thể đã mở thừa thì chưa rà.
