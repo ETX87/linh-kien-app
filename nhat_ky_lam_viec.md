@@ -1982,3 +1982,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - 31/12/2026: theo yêu cầu chủ hệ thống, đặt nội dung gửi Mây + BRD bản 3 vào `../Quan ly tien do chung/yeu-cau/2026-12-31_tu-dong-po-phat-sinh*` để bên đó tạo yêu cầu trên Mây. Chờ mã về mới commit.
 - Mã việc: TDH-079 · 3TNV-2601440, gửi Mây 20:57 31/12/2026, hạn 29/01/2027. Chưa có mã MAY. Mây tự duyệt với lý do "không phải loại 3", nhưng nội dung gửi ghi rõ Loại 3 → KHÔNG coi là đã duyệt, chờ Giám đốc.
   Chủ hệ thống dặn (nguyên văn, qua phiên Quản lý tiến độ chung): "Gửi kèm BRD bản 3, ghi rõ Loại 3 xin Giám đốc duyệt, chưa code".
+- Đính chính trạng thái (31/12/2026): **Mây đã duyệt 31/12/2026, chờ chủ hệ thống báo triển khai** (thay dòng "KHÔNG coi là đã duyệt" ở trên). Chủ hệ thống nói (nguyên văn, qua phiên Quản lý tiến độ chung):
+  "mây đã duyệt thì cứ tính là đã được duyệt, khi nào tôi báo thì cứ triển khai thôi". Chưa có lệnh triển khai → chưa code.

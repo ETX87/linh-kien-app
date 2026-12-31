@@ -133,7 +133,7 @@ TIEN_TO = ('<div class="bang"><table><tr><th>Tiền tố</th><th>Đối tác</th
 BRD = {
     "ten": "Tự động lên PO phát sinh cho đơn thiếu linh kiện",
     "ban": 3, "ngay": "31/12/2026", "lan": "đầy đủ", "ma_may": "TDH-079 · 3TNV-2601440",
-    "thay": "Thay bản 2", "trang_thai": "Đã chốt nội dung · chờ Giám đốc duyệt",
+    "thay": "Thay bản 2", "trang_thai": "Mây đã duyệt 31/12/2026 · chờ chủ hệ thống báo triển khai",
     "phu": "App Đặt mua linh kiện và app EO Mua hàng. Số liệu thật lấy tối 31/12/2026; mã ticket, mã PO và tên trong hình là minh hoạ.",
     "hien_trang": [
         "Từ 01/11 đến 31/12/2026, Kho chuyển sang Mua hàng <b>862 ticket</b> thiếu linh kiện, trung bình 16 ticket mỗi ngày, ngày cao nhất 40.",
