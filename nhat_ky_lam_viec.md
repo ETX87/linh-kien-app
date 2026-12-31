@@ -1922,3 +1922,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Ghép vào v1.656 (nhánh `canh-bao-kho`): xung đột ở bước xử lý ticket với hộp "vượt trần công nợ". Chủ hệ thống chốt: giữ cả hai, hỏi đơn chờ trước; so đơn theo cùng miền.
 - Không migration. Kiểm thử ở máy (D1 tạm, qua API): 24 bước kiểm đạt (17 cũ + tồn 0 khác khu vực cùng miền, kho Sanaky chung 2 miền, vượt trần, đổi sang mã cũng hết hàng). Typecheck 2 phía, build qua.
   Đã bấm thử 2 hộp ở màn Thiếu hàng (trước khi ghép). Chưa bấm trên giao diện: Phiếu xuất, Đơn hàng, thao tác hàng loạt.
+- Lên bản thật 31/12/2026: v1.657 (commit 8f908b4, không migration, Worker 9ab35595), 2 lịch cron còn đủ. Bản trước để lùi: Worker 13f8e87d (v1.656).
+- Đối chiếu số thật (chỉ đọc): chạy câu truy vấn cảnh báo cho DDH-013236 (ca 28/12) ra DDH-010403 (PO 3TDO-000890, đã về đủ, sớm hơn 20 ngày) và DDH-011800 (MH-000131, sớm hơn 10 ngày). Hai đơn này vẫn đang chờ hàng.
