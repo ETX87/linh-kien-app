@@ -45,12 +45,14 @@ export const KV_CUNG_KHO_SQL = (kv: string) => `(SELECT x2.khu_vuc_ma FROM kho_c
 export const NHOM_KHO_SQL = (kv: string) => `COALESCE((SELECT group_concat(kho_ma, ',') FROM (SELECT x.kho_ma FROM kho_cong_ty_khu_vuc x
     JOIN kho_cong_ty k ON k.ma = x.kho_ma AND k.bat_tat = 1 WHERE x.khu_vuc_ma = ${kv} ORDER BY x.kho_ma)), '#' || ${kv})`;
 
+// Don "Cho thanh toan" (thieu hang + CHUA tra tien) KHONG giu cho (chu he thong 28/12/2026: "đơn chưa thanh toán thì không giữ chỗ nữa" - DDH-012862 x50 chua tra
+// tien chan het 9 cai ton cua 2010020187, DDH-013304 x1 bi bao thieu oan). Tra tien xong xet lai ton nhu cu (xuLyDonChoThanhToan).
 /** Dieu kien day du "don `d` dang giu hang kho cong ty cua ma `ma` o khu vuc `kv`, chua bi MISA tru" (chua loai don "Cho hang"). */
 export const DON_GIU_HANG_SQL = (d: string, ma: string, kv: string, moc: string) => `${d}.ma_lk = ${ma}
     AND COALESCE(${d}.khu_vuc_chon, ${d}.khu_vuc_ma) IN ${KV_CUNG_KHO_SQL(kv)}
     AND ${d}.loai_don IN ('mua', 'cong_no')
     AND instr(COALESCE(${d}.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') = 0
-    AND ${d}.trang_thai_hien_tai NOT IN ('TN tu choi', 'Da huy')
+    AND ${d}.trang_thai_hien_tai NOT IN ('TN tu choi', 'Da huy', 'Cho thanh toan')
     AND ${CHUA_TRU_TRONG_MISA_SQL(d, moc)}`;
 
 // "Ton goc" = tong cuoi_ky cua MOI kho_cong_ty dang bat (bat_tat=1) duoc gan Khu vuc nay, cho dung
@@ -73,7 +75,8 @@ export async function computeTonKhoGoc(db: D1Database, khuVucMa: string, maLk: s
 // tinh ton kho, CHUA bi tu choi/huy (TAT CA trang thai con lai deu tinh, ke ca dang cho duyet / cho hang - xem giai thich dau file).
 // SUA 2026-10-14 (tu dong duyet 100%, migration 0080): khu vuc = KHU VUC CUA DON (COALESCE(khu_vuc_chon, khu_vuc_ma)) thay vi
 // ktv_lien_he cua nguoi nhan - tinh duoc ca don nguoi nhan khong phai KTV (GS/TN, KH le). `truocDon` co -> CHI tinh cac don tao
-// TRUOC don do (ngay_tao, id) - uu tien don tao truoc (tru dan cung ma, chot nguoi dung: don truoc du hang, don sau thieu).
+// TRUOC don do (ngay_tao, id) - uu tien don tao truoc (tru dan cung ma, chot nguoi dung: don truoc du hang, don sau thieu)
+// + don tao SAU nhung DA DUYET (28/12/2026): hang da cap cho don do trong luc don dang xet chua tra tien -> khong cap trung.
 export async function computeTonKhoPhatSinh(
   db: D1Database, khuVucMa: string, maLk: string, mocTonKho: string | null, truocDon?: { id: string; ngay_tao: string },
 ): Promise<number> {
@@ -82,9 +85,9 @@ export async function computeTonKhoPhatSinh(
       // "TRỪ CÔNG NỢ" lay tu ton kho CUA KTV, khong giu hang kho cong ty (chot 2026-09-28, lib/tonKhoKtv.ts) - nam trong DON_GIU_HANG_SQL.
       `SELECT COALESCE(SUM(ddh.so_luong_de_xuat), 0) as gia_tri
        FROM dat_don_hang ddh
-       WHERE ${DON_GIU_HANG_SQL("ddh", "?", "?", mocSql(mocTonKho))}${truocDon ? " AND (ddh.ngay_tao < ? OR (ddh.ngay_tao = ? AND ddh.id < ?))" : ""}`,
+       WHERE ${DON_GIU_HANG_SQL("ddh", "?", "?", mocSql(mocTonKho))}${truocDon ? " AND (ddh.ngay_tao < ? OR (ddh.ngay_tao = ? AND ddh.id < ?) OR (ddh.trang_thai_hien_tai = 'TN da duyet' AND ddh.id <> ?))" : ""}`,
     )
-    .bind(maLk, khuVucMa, ...(truocDon ? [truocDon.ngay_tao, truocDon.ngay_tao, truocDon.id] : []))
+    .bind(maLk, khuVucMa, ...(truocDon ? [truocDon.ngay_tao, truocDon.ngay_tao, truocDon.id, truocDon.id] : []))
     .first<{ gia_tri: number }>();
   return row?.gia_tri ?? 0;
 }

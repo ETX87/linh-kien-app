@@ -986,6 +986,9 @@ ticket còn "Cho kho xu ly"; ghi chú mặc định "TN xác nhận thay Kho: đ
 
 **Kho từ chối (sai TT) LUÔN bắt buộc lý do** (chốt 2026-10-20, v1.376 — "bắt buộc lý do từ chối khi kho từ chối đơn thiếu hàng"): `applyThieuLkLog` chặn `MISSING_LY_DO_TU_CHOI` ngay đầu (trước tiền tố "TN thao tác thay Kho"), kể cả hàng loạt và ticket mà đơn gốc đã rời "Cho hang" (trước chỉ bắt khi đơn gốc còn "Cho hang"); xử lý hàng loạt hỏi 1 lý do chung (`window.prompt`) gửi kèm `ghi_chu` của `/thieu-lk/bulk-log`.
 
+**Đơn "Cho thanh toan" không giữ hàng** (28/12/2026, v1.650 — "sửa logic đơn chưa thanh toán thì không giữ chỗ nữa"): `DON_GIU_HANG_SQL` (`lib/tonKhoCongTy.ts`) loại 'Cho thanh toan' → áp cho tạo đơn, hàng về, gợi ý miền khác, API tồn kho đối tác
+(`dang_giu`). Bù lại `computeTonKhoPhatSinh(truocDon)` trừ thêm đơn tạo SAU đã "TN da duyet" để đơn cũ trả tiền muộn không bị cấp trùng hàng. Đơn "TN da duyet" chưa chuyển tiền vẫn giữ. Đã trả tiền mà thiếu → "Cho hang", giữ chỗ theo FIFO.
+
 **Công nợ đơn tính lại khi sửa** (sửa lỗi 28/12/2026, v1.649 — "Cảnh báo, vẫn cho lưu … đơn vẫn ở phiếu"): `lib/congNoDoiMa.ts` `tinhCongNoDon` (cùng công thức `danhGiaPhieu`) + `congNoSauSua` (xét trần, bỏ phần công nợ chốt đang gồm
 chính đơn). Gọi ở `PATCH /don-hang/:id` (đổi mã / SL hiệu lực / loại), `applyThieuLkLog` (đổi tương đương), `doiMaDonDoiTra`. Vượt trần mà công nợ đơn tăng → 409 `VUOT_TRAN_CONG_NO` + `chi_tiet {tran, sau, vuot}` cho tới khi gửi
 `xac_nhan_vuot_tran`; FE bọc bằng `luuHoiVuotTran` (`canhBaoTran.ts`, đã nằm trong `luuGia`). `partnerKho` truyền sẵn xác nhận. Không đổi trạng thái đơn, không sửa `danh_gia_cong_no`.

@@ -1797,3 +1797,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Yêu cầu (nguyên văn): "sửa logic đơn chưa thanh toán thì không giữ chỗ nữa." Trường hợp thật: mã 2010020187, kho còn 9, đơn 50 cái chưa trả tiền chặn đơn 5 cái và 1 cái đặt sau.
 - BRD: `thiet-ke/don-chua-tra-tien-khong-giu-hang.html` + `.spec.py`. Trạng thái thẻ TDH-074: "Chờ Giám đốc duyệt".
 - Code đã viết và thử ở máy (11 ca), chưa commit, chưa đưa lên bản thật; chờ duyệt.
+
+## 28/12/2026 — v1.650: TDH-074 — Đơn chưa thanh toán không giữ hàng (chưa commit, chờ Giám đốc duyệt)
+
+- Yêu cầu (nguyên văn): "sao mã 2010020187 này có hàng tồn kho mà sáng nay ktv đặt hàng lại bị báo thiếu lk" → "sửa logic đơn chưa thanh toán thì không giữ chỗ nữa."
+- Nguyên nhân: kho 6803 còn 9; DDH-012862 đặt 50 từ 24/12, chưa trả tiền, vẫn giữ chỗ → DDH-013293 (5) và DDH-013304 (1) sáng 28/12 bị báo "còn 0".
+- Đã sửa `lib/tonKhoCongTy.ts`: đơn "Cho thanh toan" không giữ hàng; khi trả tiền xét lại tồn, trừ cả đơn đặt sau đã duyệt để không cấp trùng. Không migration.
+- Who: KTV đặt hàng, Kho, Kế toán. When: tạo đơn, xác nhận tiền, hàng về. Where: mọi nơi tính tồn kho công ty. What: đơn lớn chưa trả tiền không chặn đơn nhỏ. Why: báo thiếu oan. How: tự động, thao tác như cũ.
+- Kiểm thử ở máy (D1 tạm, đặt đơn + duyệt tiền qua API thật): 11 ca, gồm đơn cũ trả tiền muộn không duyệt trùng hàng. Typecheck, build qua.
+- Còn lại: đơn ĐÃ trả tiền mà thiếu hàng ("Chờ hàng") vẫn giữ chỗ, vẫn có thể chặn đơn nhỏ đặt sau.

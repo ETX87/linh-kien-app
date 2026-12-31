@@ -38,6 +38,8 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
 - Đơn TRỪ CÔNG NỢ chỉ đối chiếu tồn kho công nợ của KTV nhận hàng, không xét kho công ty (không chờ hàng, không ticket thiếu hàng); form tạo đơn không hiện số tồn kho công ty ("x123" / "hết hàng") cho dòng loại này.
 - LK đặc thù (loại đề xuất không bỏ qua TBP) → **Chờ TBP**; công nợ vượt trần → **Chờ GS duyệt** (nhập mã EO). GS, KTV "không có trần",
   LK B2B, HỖ TRỢ 0 ĐỒNG, trả góp TG12, đơn sửa chữa không xét trần.
+- **Đơn "Chờ thanh toán" (thiếu hàng, chưa trả tiền) không giữ hàng** (v1.650): đơn đặt sau mà kho đủ vẫn được duyệt. Trả tiền xong thì xét lại tồn, trừ cả hàng đã cấp cho đơn đặt sau đã duyệt; vẫn thiếu → Chờ hàng và giữ chỗ từ lúc đó.
+  Đơn đủ hàng đã duyệt, đang chờ KTV chuyển tiền, vẫn giữ hàng.
 - Còn lại kiểm **tồn kho công ty theo khu vực của đơn** (FIFO theo thời gian tạo): đủ → tự duyệt + vào phiếu; thiếu + có tiền → **Chờ thanh toán**
   (vào phiếu, KTV chuyển tiền trước); thiếu + không tiền → **Chờ hàng** + ticket thiếu hàng. LK "không kiểm tra tồn kho" luôn coi là đủ.
 - **Tồn khả dụng** (v1.619, dùng chung cho tạo đơn, tự xác nhận hàng về, gợi ý "Kho đủ hàng", gợi ý miền khác, API tồn kho đối tác — 1 công thức ở
