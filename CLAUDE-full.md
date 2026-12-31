@@ -865,6 +865,9 @@ Sửa: `PATCH /api/settings/linh-kien/:ma/thue-vat` `{ thue_vat }` (0–100, là
 ô `OVat` ngay trên bảng Danh mục — Enter / rời ô lưu, Esc trả lại, chặn lan phím để không mở tấm chi tiết). `misaExport.ts` đọc `lk.thue_vat`
 (null → 8): mẫu Bán hàng `phanTramThueGTGT = vat`, đơn giá chưa thuế = thực tế × 100 / (100 + vat), tiền thuế = thành tiền × vat / 100 (trước cố định 8 / 108).
 Mẫu CN, hỗ trợ và Chuyển kho giữ thuế 0. Gộp dòng (`khoaGop`) có mã LK trong khoá nên 1 dòng gộp luôn cùng 1 VAT. Cột hiện trong Xuất Excel danh mục; KTV không thấy cột.
+**VAT 10% từ 00:00 01/01/2027** (v1.659, migration `0153`): `lib/vatMacDinh.ts` `apDungVat10` đổi mọi mã khác 10 → 10 ĐÚNG 1 LẦN (cờ `app_settings.vat_10_tu_2027`), gọi từ cron
+đầu giờ + đầu `buildMisaExportSheets` (cron trễ thì file tải sau 00:00 vẫn đúng); xoá hash `content_versions` 'linh_kien' để màn Danh mục không giữ 8%. Mã mới: trigger
+`trg_linh_kien_vat_mac_dinh` (cột vẫn DEFAULT 8). Chốt: theo LÚC TẢI FILE, không theo ngày phiếu. Muốn đổi mức lần nữa → mốc + khoá cờ mới, sửa trigger.
 
 **Mẫu đề xuất + diễn giải MISA theo file "Diễn giải hệ thống misa.xlsx"** (chốt 2026-10-05, `lib/misaExport.ts`, migration `0068`):
 `resolveTemplate` BỎ quy tắc "phiếu công nợ luôn Chuyển kho" — theo `settings_loai_de_xuat.loai_file_xuat_misa` (CÔNG NỢ / HỖ TRỢ * /

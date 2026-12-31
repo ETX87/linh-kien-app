@@ -41,6 +41,7 @@ import { runEtxNhanSuSyncWithState } from "./lib/etxNhanSuSync";
 import { chanGhiTuSiteKhac, gioiHanTanSuat, headerBaoMatApi } from "./lib/baoVe";
 import { layCuaSoThongTin } from "./lib/cuaSoThongTin";
 import { xaKhovanOutbox } from "./lib/khovanOutbox";
+import { apDungVat10 } from "./lib/vatMacDinh";
 import gsXacNhanMayRoutes from "./routes/gsXacNhanMay";
 
 // He doc lap "Dat mua linh kien" - tach tu he DVBH goc (xem CLAUDE.md muc "Nguon goc tach he
@@ -130,6 +131,8 @@ export default {
     ctx.waitUntil(layTuDong(env, (p) => ctx.waitUntil(p)).then((kq) => { if (kq) console.log("[tonKho3t]", JSON.stringify(kq)); }).catch((err) => console.error("[tonKho3t]", err)));
     // Luot phut 30 CHI de lay ton kho - moi viec ben duoi giu nhip dau gio.
     if (event.cron === "30 * * * *") return;
+    // v1.659: 00:00 01/01/2027 doi toan bo VAT linh kien sang 10%, dung 1 lan (lib/vatMacDinh.ts).
+    ctx.waitUntil(apDungVat10(env.DB).then((n) => { if (n) console.log("[apDungVat10]", n); }).catch((err) => console.error("[apDungVat10]", err)));
     ctx.waitUntil(runDvbhSync(env, env.DB));
     // Xả bù hàng đợi báo khovan (14/12/2026, lib/khovanOutbox.ts) - mỗi giờ.
     ctx.waitUntil(xaKhovanOutbox(env).then((kq) => { if (kq.xu_ly || kq.con) console.log("[khovanOutbox]", JSON.stringify(kq)); }));

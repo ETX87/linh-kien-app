@@ -47,6 +47,7 @@ import { tinhToanPxk, laTruCongNo, laKhTraGop, laMuaCongNoDoiTac } from "./pxkRe
 import { tenNguoiNullSql } from "./tenNguoi";
 import { ktvChinhCuaEmailSql } from "./ktvChinh";
 import { boDau } from "./timTheoTen";
+import { apDungVat10, vatMacDinh } from "./vatMacDinh";
 import { mienTuMaKhuVuc, type MienXuat } from "./mienXuat";
 
 export const MISA_TEMPLATES = ["xuat_kho", "chuyen_kho", "ban_hang"] as const;
@@ -344,6 +345,7 @@ export async function buildMisaExportSheets(env: Env, pxkIds: string[], forceTem
   if (pxkIds.length === 0) return { sheets, canhBaoThieuMisa: [], boQuaTruCongNo, catNgan };
 
   const db = env.DB;
+  await apDungVat10(db); // VAT tinh theo LUC TAI FILE (chot 31/12/2026), khong theo ngay phieu
   const khoBanHang = await loadKhoSettings(db);
   const khoMay = await loadKhoSettings(db, "may_");
   const { results } = await db
@@ -510,8 +512,8 @@ export async function buildMisaExportSheets(env: Env, pxkIds: string[], forceTem
                 : ghep(maKhoDong, "xuất", ldx ?? "", "cho", tenNguoi, line.ma_yeu_cau_su_co ? `theo MYC ${line.ma_yeu_cau_su_co}` : ""));
       // Cot "Người nhận hàng" don HỖ TRỢ 0 ĐỒNG (+ KÊNH MT): them TT khách hàng phia sau Ten MISA (chot 2026-10-05).
       const nguoiNhanHangCot = hoTro0d && ttKhachHang ? ghep(tenMisa, `(${ttKhachHang})`) : tenMisa;
-      // % VAT theo TUNG LK (v1.617, migration 0140 - Ke toan/Admin sua o Danh muc LK; mac dinh 8, thieu du lieu -> 8).
-      const vat = line.thue_vat != null && Number.isFinite(line.thue_vat) ? line.thue_vat : 8;
+      // % VAT theo TUNG LK (v1.617, migration 0140 - Ke toan/Admin sua o Danh muc LK; mac dinh + thieu du lieu: lib/vatMacDinh.ts, 10 tu 01/01/2027).
+      const vat = line.thue_vat != null && Number.isFinite(line.thue_vat) ? line.thue_vat : vatMacDinh();
       const phanTramThueGTGT = tinhGiaThanhCo ? vat : 0;
       // Don gia CHUA thue = don gia thuc te * 100 / (100 + VAT) (lam tron 2 so le - cung do chinh xac voi Tien
       // thue GTGT); Thanh tien/Tien thue tinh lai tu don gia nay.

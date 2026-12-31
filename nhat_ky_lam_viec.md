@@ -1939,3 +1939,21 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Lượt đồng bộ 12:00: Bảo hành khớp khu vực 35/35 (trước đó 4 mã trống: NS-2235, NS-240, NS-3278, NS-3488); Kho vận, Vi phạm nhận xong theo mốc đồng bộ. DVBH chưa nhận (mốc vẫn 11:00, chưa rõ lý do; 10:00 cùng ngày
   vẫn nhận danh mục LK); cron tự gửi lại lượt sau. DVBH không lưu khu vực KTV nên không ảnh hưởng việc sửa khu vực.
 - Lượt 13:00: DVBH nhận đủ 35/35, cả 4 app đều đồng bộ xong. Lỗi lúc 12:00 không lặp lại, chưa rõ nguyên nhân.
+
+## 31/12/2026 — v1.659 — TDH-078 · 3TNV-2601431: VAT 10% toàn hệ thống từ 00:00 ngày 01/01/2027 (chưa gộp nhánh chính, chưa lên bản thật, chờ chủ hệ thống cho phép)
+
+- Yêu cầu (nguyên văn): "00:00 đêm ngày 1/1 2026 sửa toàn bộ VAT (%) toàn hệ thống thành 10%" (hiểu là 01/01/2027). Chốt cách tính: "sẽ dựa vào thời gian tải file misa về, file misa tải về từ sau
+  ngày 31/12 sẽ tính theo VAT mới nhất đã đổi".
+- Số thật trước khi đổi (chỉ đọc, 31/12): 7.245 mã 8%, 1 mã 10%.
+- Đã làm: app tự đổi toàn bộ mã sang 10% đúng 1 lần (cron 00:00, dự phòng ngay trước khi tải file MISA), ghi nhật ký từng mã; mã mới từ 01/01/2027 nhận 10% (migration 0153).
+- Who: Kế toán, TN tải file; Kế toán, Admin sửa VAT. When: từ 00:00 01/01/2027. Where: Bảng giá › Danh mục cột VAT (%), file MISA mẫu Bán hàng. What: thuế GTGT 10%, phiếu tháng 12 tải lại cũng ra 10%.
+  Why: đổi mức thuế, sửa tay hơn 7.000 mã không kịp. How: không phải thao tác; mã nào cần mức khác thì sửa trên bảng sau 00:00.
+- Tiền đơn, tiền KTV chuyển không đổi; mẫu CN, hỗ trợ / Chuyển kho giữ thuế 0.
+- Mây (31/12 13:56, theo tin phiên điều phối): "Đang làm", tự duyệt "không phải loại 3". Việc đụng thuế trên file MISA nên vẫn chờ chủ hệ thống cho phép rõ ràng mới gộp nhánh chính, chạy migration thật và deploy.
+- Kiểm thử lần đầu (trên v1.656, bản sao D1, 7.246 mã, giờ giả lập): 11 ca đạt.
+- Gộp lên v1.658 (9489a1a): code không xung đột, chỉ trùng số phiên bản và cuối nhật ký. Đổi số thành v1.659 (1.657, 1.658 đã dùng cho việc khác); migration 0153 không trùng.
+- Kiểm lại trên code đã gộp (bản sao D1, hơn 7.200 mã, giờ giả lập): 19 bước đạt, gồm lịch chạy thật trong `index.ts` (00:00 đổi hết trong khoảng 0,4 giây, lịch phút 30 không đụng VAT), tải file lúc cron chưa chạy,
+  2 người tải cùng lúc, mẫu Xuất kho / Chuyển kho giữ thuế 0, mã mới, Kế toán sửa lại 8% thì giữ nguyên, `ngay_cap_nhat` không đổi (không đẩy hàng loạt sang DVBH).
+- Deploy trễ sau 00:00: file tải bằng bản cũ ra 8%; sau deploy, lần tải file đầu tiên hoặc lịch đầu giờ kế tiếp tự đổi sang 10%, gồm cả mã tạo trong khoảng trễ. Quên migration: file vẫn 10% nhưng mã tạo mới về sau là 8%.
+- Quay lui: trước 00:00 chỉ cần về bản cũ. Sau 00:00 bản cũ vẫn ra 10% vì mức đã nằm trong danh mục; muốn về 8% phải ghi lại dữ liệu và bỏ trigger.
+- Giao diện (trình duyệt, máy thử): cột VAT ở Bảng giá › Danh mục hiện 8% trước mốc, 10% sau khi đổi, không giữ số cũ. Migration 0153 chạy qua `wrangler d1 migrations apply --local`. Typecheck 2 phía, build qua. Chưa kiểm: lịch chạy trên Cloudflare đúng lúc 00:00, tốc độ đổi trên D1 thật.
