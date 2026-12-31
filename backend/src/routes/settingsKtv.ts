@@ -620,7 +620,7 @@ settingsKtv.patch("/:ma/dat-mua-lk", adminOnly, async (c) => {
   const duPhongCapNhatLuc = duPhongHienTaiChanged ? nowVN() : undefined;
 
   await c.env.DB.prepare(
-    `UPDATE ktv_lien_he SET gmail = ?, vai_tro_ktv = ?, giam_sat_quan_ly = ?, email_dang_nhap = ?, khu_vuc_ma = ?, ktv_cap1_phu_trach = ?, cong_no = ?, ma_misa = ?, ten_misa = ?, han_muc_du_phong = ?, han_muc_du_phong_hien_tai = ?${congNoChanged ? ", cong_no_cap_nhat_luc = ?" : ""}${duPhongHienTaiChanged ? ", han_muc_du_phong_cap_nhat_luc = ?" : ""}${xn ? ", khu_vuc_xac_nhan_luc = ?, khu_vuc_xac_nhan_boi = ?" : ""} WHERE ma_ktv = ?`,
+    `UPDATE ktv_lien_he SET gmail = ?, vai_tro_ktv = ?, giam_sat_quan_ly = ?, email_dang_nhap = ?, khu_vuc_ma = ?, ktv_cap1_phu_trach = ?, cong_no = ?, ma_misa = ?, ten_misa = ?, han_muc_du_phong = ?, han_muc_du_phong_hien_tai = ?${congNoChanged ? ", cong_no_cap_nhat_luc = ?" : ""}${duPhongHienTaiChanged ? ", han_muc_du_phong_cap_nhat_luc = ?" : ""}${xn ? ", khu_vuc_xac_nhan_luc = ?, khu_vuc_xac_nhan_boi = ?" : ""}, nguoi_cap_nhat = ?, ngay_cap_nhat = ? WHERE ma_ktv = ?`,
   )
     .bind(
       ...[
@@ -630,6 +630,8 @@ settingsKtv.patch("/:ma/dat-mua-lk", adminOnly, async (c) => {
       ...(congNoChanged ? [congNoCapNhatLuc] : []),
       ...(duPhongHienTaiChanged ? [duPhongCapNhatLuc] : []),
       ...(xn ? [nowVN(), c.get("user").email] : []),
+      // ngay_cap_nhat = moc dong bo danh ba sang DVBH / Sua chua / khovan / vipham (lib/dvbhSyncClient.ts) - thieu thi doi khu vuc khong duoc day di.
+      c.get("user").email, nowVN(),
       ma,
     )
     .run();
@@ -731,13 +733,14 @@ settingsKtv.patch("/:ma/cong-no-misa", async (c) => {
   const duPhongCapNhatLuc = duPhongHienTaiChanged ? nowVN() : undefined;
 
   await c.env.DB.prepare(
-    `UPDATE ktv_lien_he SET cong_no = ?, ma_misa = ?, ten_misa = ?, han_muc_du_phong = ?, han_muc_du_phong_hien_tai = ?${congNoChanged ? ", cong_no_cap_nhat_luc = ?" : ""}${duPhongHienTaiChanged ? ", han_muc_du_phong_cap_nhat_luc = ?" : ""}${xn ? ", khu_vuc_ma = ?, khu_vuc_xac_nhan_luc = ?, khu_vuc_xac_nhan_boi = ?" : ""} WHERE ma_ktv = ?`,
+    `UPDATE ktv_lien_he SET cong_no = ?, ma_misa = ?, ten_misa = ?, han_muc_du_phong = ?, han_muc_du_phong_hien_tai = ?${congNoChanged ? ", cong_no_cap_nhat_luc = ?" : ""}${duPhongHienTaiChanged ? ", han_muc_du_phong_cap_nhat_luc = ?" : ""}${xn ? ", khu_vuc_ma = ?, khu_vuc_xac_nhan_luc = ?, khu_vuc_xac_nhan_boi = ?, nguoi_cap_nhat = ?, ngay_cap_nhat = ?" : ""} WHERE ma_ktv = ?`,
   )
     .bind(
       ...[next.cong_no ?? null, next.ma_misa, next.ten_misa, next.han_muc_du_phong ?? null, next.han_muc_du_phong_hien_tai ?? null],
       ...(congNoChanged ? [congNoCapNhatLuc] : []),
       ...(duPhongHienTaiChanged ? [duPhongCapNhatLuc] : []),
-      ...(xn ? [xn.khuVucMa, nowVN(), user.email] : []),
+      // Ghi khu vuc phai kem ngay_cap_nhat de cron day lai sang he nhan (loi 26/12/2026: thieu -> NS-2235, NS-240... ben Bao hanh trong khu vuc).
+      ...(xn ? [xn.khuVucMa, nowVN(), user.email, user.email, nowVN()] : []),
       ma,
     )
     .run();

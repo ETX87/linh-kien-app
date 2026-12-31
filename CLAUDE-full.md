@@ -2407,3 +2407,11 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Route có kiểm: `thieu-lk/:id/log`, `thieu-lk/bulk-log`, `don-hang/:id/log`, `don-hang/bulk-log`, `yeu-cau-huy/:id/xu-ly` (đồng ý), `phieu-xuat-kho/:id/log` (Dang gui KTV / Hang tru kho từ bước Kho).
 - Đổi LK tương đương: hỏi đơn chờ trước, rồi mới tới vượt trần (`xac_nhan_vuot_tran`, `canhBaoTran.ts`) — FE lồng `goiCoCanhBao(… luuHoiVuotTran(…))`, giữ cả hai cờ khi gửi lại.
 - FE: `canhBaoKho.tsx` (`goiCoCanhBao`, `goiHangLoatCoCanhBao`, `xuLyDaDung` ở đầu onError). Thêm nút hủy / xuất mới thì bọc bằng các hàm này. `xacNhan()` nhận thêm `tieuDe`, `nutHuy`, `rong`, `nutPhu`.
+
+## Ghi `ktv_lien_he` phải kèm `ngay_cap_nhat` (sửa lỗi 26/12/2026)
+
+- `lib/dvbhSyncClient.ts` chỉ gửi dòng có `ngay_cap_nhat` > con trỏ `dvbh_sync_state`. Mọi UPDATE đụng cột được gửi (`ten_hien_thi, sdt, ghi_chu, gmail, vai_tro_ktv, giam_sat_quan_ly,
+  email_dang_nhap, khu_vuc_ma, ktv_cap1_phu_trach`) phải ghi `ngay_cap_nhat = nowVN()`, kể cả sửa tay bằng SQL / migration.
+- Lỗi cũ: `PATCH /:ma/cong-no-misa` (xác nhận khu vực, migration 0087, từ v1.356) và `PATCH /:ma/dat-mua-lk` không ghi → khu vực không sang DVBH / Bảo hành / Kho vận / Vi phạm.
+- `cong-no-misa` chỉ ghi `ngay_cap_nhat` khi có xác nhận khu vực (Mã MISA, công nợ không nằm trong gói gửi).
+- `ENTITIES.ktv.luiPhut = 5`: lấy lùi 5 phút trước con trỏ, vì import chốt mốc đầu lượt rồi ghi dần. Dòng vừa đổi có thể được gửi 2 lần, bên nhận upsert nên không sao.

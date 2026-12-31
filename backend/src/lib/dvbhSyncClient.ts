@@ -65,6 +65,9 @@ interface EntityConfig {
   targets: TargetKey[];
   // Dieu kien loc them (AND), tuy chon - hien khong entity nao dung (linh_kien bo loc trang_thai_ma 2026-10-12).
   where?: string;
+  // Lui con tro bay nhieu phut khi lay dong can gui (26/12/2026) - cho duong ghi chot ngay_cap_nhat DAU luot roi ghi dan (import KTV,
+  // tao KTV tu ETX): dong ghi xong SAU khi cron da doc ma moc lai TRUOC con tro thi se khong bao gio duoc gui. Gui trung vo hai (upsert).
+  luiPhut?: number;
 }
 
 const ENTITIES: Record<EntityKey, EntityConfig> = {
@@ -76,6 +79,7 @@ const ENTITIES: Record<EntityKey, EntityConfig> = {
     // ma_ktv/ten_hien_thi/email_dang_nhap (khop ten KTV) - deu bo qua cac cot con lai, dung chung 1
     // payload voi dvbh/suachua nhu thuong le.
     targets: ["dvbh", "suachua", "khovan", "vipham"],
+    luiPhut: 5,
   },
   linh_kien: {
     table: "linh_kien",
@@ -194,7 +198,7 @@ async function syncEntityToTarget(env: Env, db: D1Database, entity: EntityKey, t
   // SAU khi query xong, 1 dong doi dung luc do se bi lan sau moi bat kip).
   const syncStartedAt = nowVN();
 
-  const { results } = await db.prepare(`SELECT ${cfg.columns} FROM ${cfg.table} WHERE ngay_cap_nhat > ?${cfg.where ? ` AND ${cfg.where}` : ""} ORDER BY ngay_cap_nhat`).bind(since).all<Record<string, unknown>>();
+  const { results } = await db.prepare(`SELECT ${cfg.columns} FROM ${cfg.table} WHERE ngay_cap_nhat > datetime(?, ?)${cfg.where ? ` AND ${cfg.where}` : ""} ORDER BY ngay_cap_nhat`).bind(since, `-${cfg.luiPhut ?? 0} minutes`).all<Record<string, unknown>>();
   if (results.length === 0) {
     // Van advance con tro (khong co gi doi tu lan truoc, tranh query lai WHERE ngay_cap_nhat > cu
     // moi lan chay du khong can thiet).

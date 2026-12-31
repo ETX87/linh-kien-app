@@ -303,7 +303,7 @@ Tuần = kỳ thứ 6 tuần trước → hết thứ 5 (v1.638, nhãn "wNN" = t
 
 ## 10. Lịch chạy tự động (cron mỗi giờ)
 
-Đồng bộ danh bạ KTV / danh mục LK sang DVBH + app Bảo hành mỗi giờ; giá gia88 0h VN; ETX nhân sự 0h thứ Hai (tự tạo KTV + tài khoản, nghỉ
+Đồng bộ danh bạ KTV / danh mục LK sang DVBH + app Bảo hành mỗi giờ (chỉ gửi dòng có `ngay_cap_nhat` mới; đổi hoặc xác nhận khu vực KTV ở mọi màn đều tính là mới); giá gia88 0h VN; ETX nhân sự 0h thứ Hai (tự tạo KTV + tài khoản, nghỉ
 việc tự khoá — Gmail đã là tài khoản văn phòng / Giám sát không bao giờ tự tạo KTV; nút "Tạo tài khoản" ở tab ETX cũng bị chặn khi Gmail đã
 khai báo vai trò văn phòng hoặc đã là KTV). Chuyển tài khoản KTV sang văn phòng: mã có Mã MISA hoặc Gmail đã có đơn thì GIỮ liên kết (Mã MISA của
 đơn tra theo người nhận → mã gắn Gmail, gỡ là đơn cũ mất Mã MISA); mã chưa dùng thì gỡ Gmail + TỰ TẮT (Admin bật lại được); gắn Gmail cho mã đang trống thì mã tự bật lại; 8h VN tự xác nhận phiếu quá hạn nhận + nhắc KTV; mỗi giờ quét quá hạn SLA + gắn thẻ vi phạm, tự hủy phiếu trống; 0h dọn thông báo cũ / bộ đếm ảnh.

@@ -1924,3 +1924,13 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Đã bấm thử 2 hộp ở màn Thiếu hàng (trước khi ghép). Chưa bấm trên giao diện: Phiếu xuất, Đơn hàng, thao tác hàng loạt.
 - Lên bản thật 31/12/2026: v1.657 (commit 8f908b4, không migration, Worker 9ab35595), 2 lịch cron còn đủ. Bản trước để lùi: Worker 13f8e87d (v1.656).
 - Đối chiếu số thật (chỉ đọc): chạy câu truy vấn cảnh báo cho DDH-013236 (ca 28/12) ra DDH-010403 (PO 3TDO-000890, đã về đủ, sớm hơn 20 ngày) và DDH-011800 (MH-000131, sớm hơn 10 ngày). Hai đơn này vẫn đang chờ hàng.
+
+## 31/12/2026 — v1.658 — Sửa lỗi: đổi / xác nhận khu vực KTV không được đẩy sang app khác (sửa lỗi, chủ hệ thống cho miễn mã 31/12/2026: "Miễn mã, làm cả hai")
+
+- Việc giao 26/12 từ phiên app Bảo hành: khu vực KTV bên Bảo hành lệch bên này ở 5 mã NS-2235, NS-240, NS-3278, NS-3488, NS-3939.
+- Nguyên nhân: cron mỗi giờ chỉ gửi dòng có `ngay_cap_nhat` mới hơn lần gửi trước, nhưng 2 đường sửa KTV ghi khu vực mà không ghi `ngay_cap_nhat`:
+  Kế toán / TN bổ sung Mã MISA kèm xác nhận khu vực (`PATCH /:ma/cong-no-misa`) và Admin sửa KTV (`PATCH /:ma/dat-mua-lk`).
+- Đã sửa: 2 đường trên ghi `nguoi_cap_nhat` + `ngay_cap_nhat`; cron lấy lùi 5 phút trước mốc lần trước (riêng danh bạ KTV) để không sót dòng đang ghi dở đúng lúc cron chạy. Không migration.
+- Who: Kế toán, TN, Admin sửa KTV; Giám sát / Kho bên Bảo hành thấy kết quả. When: đổi / xác nhận khu vực KTV. Where: Danh sách KTV. What: khu vực mới tới DVBH, Bảo hành, Kho vận, Vi phạm.
+  Why: khu vực trống / sai bên Bảo hành làm thùng gán sai miền, sai Giám sát. How: thao tác như cũ, tới lượt cron đầu giờ thì tự đẩy.
+- Kiểm thử ở máy (bản sao D1, route + hàm đồng bộ thật, 4 app nhận giả lập): 7 ca, mã mới đạt cả 7; mã cũ hỏng 3. Typecheck backend qua. Chưa bấm thử trên giao diện.
