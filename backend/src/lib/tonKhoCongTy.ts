@@ -97,6 +97,21 @@ export async function computeTonKhoPhatSinh(
   return row?.gia_tri ?? 0;
 }
 
+// Ton phat sinh cua NHIEU khu vuc cung luc (vd ca mien MB1 + MB2 + MB3): moi don chi tinh 1 LAN. KHONG cong computeTonKhoPhatSinh tung khu vuc:
+// moi lan goi da gom don cua cac khu vuc chung kho (v1.619) -> 1 don bi tru lap theo so khu vuc.
+export async function computeTonKhoPhatSinhNhieuKv(db: D1Database, khuVucMas: string[], maLk: string, mocTonKho: string | null): Promise<number> {
+  const row = await db
+    .prepare(
+      `SELECT COALESCE(SUM(ddh.so_luong_de_xuat), 0) as gia_tri
+       FROM dat_don_hang ddh
+       WHERE ddh.ma_lk = ?1
+         AND EXISTS (SELECT 1 FROM json_each(?2) kvx WHERE ${DON_GIU_HANG_SQL("ddh", "?1", "kvx.value", mocSql(mocTonKho))})`,
+    )
+    .bind(maLk, JSON.stringify(khuVucMas))
+    .first<{ gia_tri: number }>();
+  return row?.gia_tri ?? 0;
+}
+
 // "Ton chot" = Ton goc - Ton phat sinh (co the am neu da dat vuot ton thuc te ghi nhan luc import -
 // khong clamp ve 0, ben goi chi can so sanh >= so_luong_de_xuat cua dong DANG xet).
 // LK "Không kiểm tra tồn kho" (chot 2026-11-13, v1.489, migration 0118 - "1 số link kiện thuộc dạng không cần kiểm tra tồn kho, ví dụ

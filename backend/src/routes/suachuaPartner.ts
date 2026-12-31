@@ -5,7 +5,7 @@ import { nowVN } from "../lib/vnTime";
 import { nextSequentialId } from "../lib/idCounter";
 import { THB_MO, docThb, thbGhiBuoc, thbThayDoiSau } from "../lib/thieuHangBh";
 import { apDungCapLk, type CapLkItem } from "../lib/donSuaChuaKho";
-import { TON_KHONG_KIEM, computeTonKhoGoc, computeTonKhoPhatSinh, getMocTonKhoCongTy, laLkKhongKiemTon } from "../lib/tonKhoCongTy";
+import { TON_KHONG_KIEM, computeTonKhoGoc, computeTonKhoPhatSinhNhieuKv, getMocTonKhoCongTy, laLkKhongKiemTon } from "../lib/tonKhoCongTy";
 import { uploadPublicImage } from "../lib/googleDrive";
 import { ANH_TOI_DA_BYTE, laAnhThat, loaiAnhHopLe } from "../lib/anhUpload";
 import { ganRouteDonSc } from "./suachuaDonSc";
@@ -174,7 +174,7 @@ suachuaPartner.post("/thieu-hang-bh", async (c) => {
 });
 
 // Ton kha dung kho cong ty cua 1 mien (MB / MN) cho 1 ma: ton goc (cac kho gan khu vuc <mien>1 - cung bo kho cho ca 3 khu vuc cua mien) tru
-// SL cac don con hieu luc cua MOI khu vuc cung mien (computeTonKhoPhatSinh). Mien khong xac dinh -> null (khong kiem, mo ticket nhu cu).
+// SL cac don dang giu hang cua MOI khu vuc cung mien + khu vuc chung kho, moi don 1 lan (computeTonKhoPhatSinhNhieuKv). Mien khong xac dinh -> null (khong kiem, mo ticket nhu cu).
 async function tonKhaDungMien(db: D1Database, mien: string | null, maLk: string): Promise<number | null> {
   if (await laLkKhongKiemTon(db, maLk)) return TON_KHONG_KIEM;
   if (mien !== "MB" && mien !== "MN") return null;
@@ -182,9 +182,7 @@ async function tonKhaDungMien(db: D1Database, mien: string | null, maLk: string)
   const kvs = results.map((r) => r.ma).filter((m) => /^M[BN]\d+$/.test(m));
   if (!kvs.length) return null;
   const moc = await getMocTonKhoCongTy(db);
-  const goc = await computeTonKhoGoc(db, kvs[0], maLk);
-  let ps = 0;
-  for (const kv of kvs) ps += await computeTonKhoPhatSinh(db, kv, maLk, moc);
+  const [goc, ps] = await Promise.all([computeTonKhoGoc(db, kvs[0], maLk), computeTonKhoPhatSinhNhieuKv(db, kvs, maLk, moc)]);
   return goc - ps;
 }
 

@@ -2390,3 +2390,9 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
 - Phiếu đã khoá tiền: theo `gia_khoa`; chưa có `gia_khoa` thì chỉ theo Giá EU khi `ck_co_so.ma = 'GIA_EU'`, còn lại giữ quy tắc cũ.
 - `BoGia.eu` chỉ ghi cho LK B2B (gia88 đổi Giá EU → tính lại phiếu chưa khoá, cảnh báo Kế toán phiếu đã khoá). Cache LK trên máy thêm `gia_eu` (SCHEMA_VERSION 7).
 - Migration `0152`: loại chiết khấu `GIA_EU` + xếp KTV có đơn B2B chưa khoá vào `gia_doi_cho_tinh` (cron 30 phút tính lại).
+
+## Tồn khả dụng của miền khi app Bảo hành báo thiếu — mỗi đơn trừ 1 lần (31/12/2026)
+
+- `tonKhaDungMien` (`routes/suachuaPartner.ts`, `POST /thieu-hang-bh` có `kiem_ton`) trước cộng `computeTonKhoPhatSinh` từng khu vực MB1..3 / MN1..3; mỗi lần gọi đã gồm khu vực chung kho (`KV_CUNG_KHO_SQL`) → trừ lặp.
+- Nay gọi `computeTonKhoPhatSinhNhieuKv(db, khuVucMas, maLk, moc)` (`lib/tonKhoCongTy.ts`): `EXISTS (json_each(khu vực) thoả DON_GIU_HANG_SQL)` nên mỗi đơn tính 1 lần. Cần tồn của nhiều khu vực cùng lúc thì dùng hàm này, KHÔNG cộng từng khu vực.
+- Tồn gốc vẫn lấy theo 1 khu vực của miền (3 khu vực cùng bộ kho), không đổi.
