@@ -1909,4 +1909,4 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Chưa kiểm: lần báo thiếu thật đầu tiên từ app Bảo hành.
 - Rà ticket cũ (chỉ đọc, 31/12/2026): 266 ticket mở từ 11/12/2026 14:44 (v1.619) đến 30/12. 5 ticket còn mở không dính lỗi (lúc mở không có đơn khác giữ mã đó). 95 ticket loại trừ được, gồm 5 ticket này;
   171 ticket không kết luận chắc vì app không lưu tồn theo ngày, đều đã đóng: 133 ticket mã 2008010401 (17/12 kho MN không đủ 8 cái, nhu cầu 133 nên vẫn phải đặt), 2 ticket mã 3004010539 (THB-000622, THB-000624) nghi mở thừa nhưng Kho đã từ chối,
-  36 ticket của 7 mã khác. Không sửa dữ liệu.
+  36 ticket của 8 mã khác. Không sửa dữ liệu.
