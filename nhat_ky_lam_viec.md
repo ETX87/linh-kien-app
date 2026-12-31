@@ -1960,3 +1960,25 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Chủ hệ thống cho phép 31/12/2026: "Đồng ý, deploy ngay. Gộp nhánh chính, chạy migration 0153, deploy v1.659, kiểm bản thật rồi báo lại".
 - Lên bản thật 31/12/2026 khoảng 16:50: gộp nhánh chính (dae2b95), migration 0153 trước, rồi v1.659, Worker 89f43a82. Bản trước để lùi: Worker 26dda021 (v1.658); lùi trước 00:00 thì gỡ thêm trigger `trg_linh_kien_vat_mac_dinh`.
 - Kiểm bản thật (chỉ đọc, 16:54): v1.659, 109/109 file tải được, trigger đã có, 7.245 mã 8% + 1 mã 10%, cờ `vat_10_tu_2027` chưa bật, 2 lịch chạy còn nguyên. Còn lại: sau 00:00 kiểm đủ 7.246 mã đã 10%.
+
+## 31/12/2026 — TDH-079 · 3TNV-2601440 — BRD bản 3: Tự động lên PO phát sinh cho đơn thiếu linh kiện (chưa sửa code)
+
+- Yêu cầu (nguyên văn, rút gọn): "tất cả các đơn bị đẩy sang mua hàng sẽ phải kiểm tra thực tế mã đó ở bên mua hàng đang có kế hoạch đặt hàng chưa … nếu đã có kế hoach đặt hàng rồi thì sẽ chuyển sang trạng thái
+  chờ hàng về kế hoạch. nếu chưa có kế hoạch mà đơn đặt phát sinh cho ID case này chưa có => tự động đẩy vào PO mua hàng"; "tắt hoàn toàn tính năng tạo PO thủ công, thêm đơn đặt thủ công cho nhân viên mua hàng";
+  "19h tối hàng ngày sẽ tổng hợp tất cả PO phát sinh trong ngày của từng đối tác và gửi mail tự động … (chỉ gửi với phân loại phát sinh từ app linh kiện)".
+- Chủ hệ thống gửi thêm sơ đồ luồng nhân viên đang làm (Karofi, B2B), hỏi đã bao quát chưa: 5 / 7 nhánh đã có; bổ sung 2 nhánh B2B (đặt qua Zalo không gửi mail; chưa có mã thì chờ người phụ trách).
+- Số thật (chỉ đọc D1 hai app, 01/11 – 31/12): 862 ticket sang Mua hàng; tính thử: 113 chờ kế hoạch (đều Karofi), 101 đã có PO cho ca / đơn, 648 cần PO phát sinh. "Tạo luôn PO" mới dùng 2 ticket.
+- Phát hiện khi khảo sát: `lenEoMuaHang` lấy ID case từ `dat_don_case`, còn case chính nằm ở `dat_don_hang.ma_yeu_cau_su_co` → PO tạo tự động không mang ID case. Chưa sửa, đưa vào phạm vi BRD.
+- File: `thiet-ke/tu-dong-po-phat-sinh.html` + `.spec.py`. Còn 7 câu cần chốt. Không ghi gì vào dữ liệu thật.
+- Bản 2 (31/12/2026): chủ hệ thống trả lời 7 câu (nguyên văn): "1. Duyệt PO cứ đủ điều kiện là đặt không cần duyệt (đơn đặt mua thì phải chuyển tiền hoặc được duyệt cho phép nợ) => 1 khi đơn là lên PO mà đã gửi mail
+  thì không cho hủy => nếu hủy mà chưa gửi thì sẽ hủy cả bên PO"; "4. App GĐ tạo qua API rồi"; "6. tạo lúc 16h nhưng có thể cho phép chốt lại giờ nếu cần"; "7. … yêu cầu nhân viên tạo mã chuẩn => khi tạo mã
+  linh kiện b2b sẽ yêu cầu tạo thêm mã đối tác => khi gửi sang để tạo PO sẽ thêm mã đối tác trong ghi chú"; câu 2, 3, 5: OK.
+  Số thật: 95 / 97 đơn mua đang chờ hàng đã trả tiền; 91 ticket bị hủy sau khi Mua hàng đã đặt; 2.582 mã B2B chưa có mã đối tác (137 mã được đặt 2 tháng qua); app Giám đốc tạo 5 PO qua API từ 25/12,
+  nhân viên vẫn lập tay 12 PO "Hết hàng" trong tháng 12. Còn 2 câu cần chốt. Bản 1 giữ ở `-v1`. Chưa sửa code, chưa có mã TDH / 3TNV để commit.
+- Bản 3 (31/12/2026), nguyên văn: "1. đồng ý 2 phương án B. 2. Đối tác B2B sẽ dựa vào mã linh kiện để xác định đó là đối tác gì. ví dụ A01, BH02 => tất cả mã chung tiền tố này là của cùng 1 đối tác.
+  3. Trên PO mua hàng chỉ khóa tạo, hủy và giải trình, sửa... vẫn cho phép như cũ." Hiểu câu 3: chỉ khoá TẠO; hủy, giải trình, sửa trên PO giữ như cũ (khoá hủy chỉ áp cho đơn / ticket bên app linh kiện).
+  Kiểm tiền tố trên dữ liệu thật: 271 / 272 ticket B2B có tiền tố đã biết đối tác, mỗi tiền tố chỉ 1 đối tác (A041 Mishio, A046 Cuckoo, BH004 Sanaky, BH047 MASUTO, BH024 Media Mart); 286 / 2.582 mã chưa theo dạng tiền tố.
+  Hết câu cần chốt. Bản 2 giữ ở `-v2`. Chờ mã TDH / 3TNV để commit, chờ duyệt trên Mây để sửa code (2 app, mỗi app 1 phiên).
+- 31/12/2026: theo yêu cầu chủ hệ thống, đặt nội dung gửi Mây + BRD bản 3 vào `../Quan ly tien do chung/yeu-cau/2026-12-31_tu-dong-po-phat-sinh*` để bên đó tạo yêu cầu trên Mây. Chờ mã về mới commit.
+- Mã việc: TDH-079 · 3TNV-2601440, gửi Mây 20:57 31/12/2026, hạn 29/01/2027. Chưa có mã MAY. Mây tự duyệt với lý do "không phải loại 3", nhưng nội dung gửi ghi rõ Loại 3 → KHÔNG coi là đã duyệt, chờ Giám đốc.
+  Chủ hệ thống dặn (nguyên văn, qua phiên Quản lý tiến độ chung): "Gửi kèm BRD bản 3, ghi rõ Loại 3 xin Giám đốc duyệt, chưa code".
