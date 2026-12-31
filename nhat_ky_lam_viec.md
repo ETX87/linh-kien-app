@@ -1934,3 +1934,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Who: Kế toán, TN, Admin sửa KTV; Giám sát / Kho bên Bảo hành thấy kết quả. When: đổi / xác nhận khu vực KTV. Where: Danh sách KTV. What: khu vực mới tới DVBH, Bảo hành, Kho vận, Vi phạm.
   Why: khu vực trống / sai bên Bảo hành làm thùng gán sai miền, sai Giám sát. How: thao tác như cũ, tới lượt cron đầu giờ thì tự đẩy.
 - Kiểm thử ở máy (bản sao D1, route + hàm đồng bộ thật, 4 app nhận giả lập): 7 ca, mã mới đạt cả 7; mã cũ hỏng 3. Typecheck backend qua. Chưa bấm thử trên giao diện.
+- Lên bản thật 31/12/2026: v1.658 (commit ae53ab2, không migration, Worker 26dda021). Bản trước để lùi: Worker 9ab35595 (v1.657).
+- Dữ liệu thật (chủ hệ thống đồng ý): 11:37 ghi lại `ngay_cap_nhat` cho 35 mã KTV có xác nhận khu vực sau 16/10 mà chưa gửi đi; khu vực và thông tin KTV giữ nguyên. Mốc cũ lưu ở máy: `backups/ktv_moc_dong_bo_truoc_261231.json` (không lên GitHub).
+- Lượt đồng bộ 12:00: Bảo hành khớp khu vực 35/35 (trước đó 4 mã trống: NS-2235, NS-240, NS-3278, NS-3488); Kho vận, Vi phạm nhận xong theo mốc đồng bộ. DVBH chưa nhận (mốc vẫn 11:00, chưa rõ lý do; 10:00 cùng ngày
+  vẫn nhận danh mục LK); cron tự gửi lại lượt sau. DVBH không lưu khu vực KTV nên không ảnh hưởng việc sửa khu vực.
