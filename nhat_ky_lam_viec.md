@@ -1940,7 +1940,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   vẫn nhận danh mục LK); cron tự gửi lại lượt sau. DVBH không lưu khu vực KTV nên không ảnh hưởng việc sửa khu vực.
 - Lượt 13:00: DVBH nhận đủ 35/35, cả 4 app đều đồng bộ xong. Lỗi lúc 12:00 không lặp lại, chưa rõ nguyên nhân.
 
-## 31/12/2026 — v1.659 — TDH-078 · 3TNV-2601431: VAT 10% toàn hệ thống từ 00:00 ngày 01/01/2027 (chưa gộp nhánh chính, chưa lên bản thật, chờ chủ hệ thống cho phép)
+## 31/12/2026 — v1.659 — TDH-078 · 3TNV-2601431: VAT 10% toàn hệ thống từ 00:00 ngày 01/01/2027 (đã lên bản thật 31/12, tự đổi lúc 00:00 01/01/2027)
 
 - Yêu cầu (nguyên văn): "00:00 đêm ngày 1/1 2026 sửa toàn bộ VAT (%) toàn hệ thống thành 10%" (hiểu là 01/01/2027). Chốt cách tính: "sẽ dựa vào thời gian tải file misa về, file misa tải về từ sau
   ngày 31/12 sẽ tính theo VAT mới nhất đã đổi".
@@ -1957,3 +1957,6 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Deploy trễ sau 00:00: file tải bằng bản cũ ra 8%; sau deploy, lần tải file đầu tiên hoặc lịch đầu giờ kế tiếp tự đổi sang 10%, gồm cả mã tạo trong khoảng trễ. Quên migration: file vẫn 10% nhưng mã tạo mới về sau là 8%.
 - Quay lui: trước 00:00 chỉ cần về bản cũ. Sau 00:00 bản cũ vẫn ra 10% vì mức đã nằm trong danh mục; muốn về 8% phải ghi lại dữ liệu và bỏ trigger.
 - Giao diện (trình duyệt, máy thử): cột VAT ở Bảng giá › Danh mục hiện 8% trước mốc, 10% sau khi đổi, không giữ số cũ. Migration 0153 chạy qua `wrangler d1 migrations apply --local`. Typecheck 2 phía, build qua. Chưa kiểm: lịch chạy trên Cloudflare đúng lúc 00:00, tốc độ đổi trên D1 thật.
+- Chủ hệ thống cho phép 31/12/2026: "Đồng ý, deploy ngay. Gộp nhánh chính, chạy migration 0153, deploy v1.659, kiểm bản thật rồi báo lại".
+- Lên bản thật 31/12/2026 khoảng 16:50: gộp nhánh chính (dae2b95), migration 0153 trước, rồi v1.659, Worker 89f43a82. Bản trước để lùi: Worker 26dda021 (v1.658); lùi trước 00:00 thì gỡ thêm trigger `trg_linh_kien_vat_mac_dinh`.
+- Kiểm bản thật (chỉ đọc, 16:54): v1.659, 109/109 file tải được, trigger đã có, 7.245 mã 8% + 1 mã 10%, cờ `vat_10_tu_2027` chưa bật, 2 lịch chạy còn nguyên. Còn lại: sau 00:00 kiểm đủ 7.246 mã đã 10%.
