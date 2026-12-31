@@ -64,13 +64,13 @@ export async function dsLechDanhMuc(db: D1Database, mas: string[] | null): Promi
   const con = [...theoMa.values()].filter((x) => x.don_doi + x.ticket + x.phieu_khoa > 0);
   if (!con.length) return [];
   const { results: dm } = await db.prepare(
-    `SELECT ma_linh_kien AS ma, ${tenDanhMucSql("lk.ma_linh_kien")} AS ten, gia_ban AS ny, gia_tri_cong_no AS ktv, gia_du_phong AS dp, ngay_cap_nhat AS cap_nhat
+    `SELECT ma_linh_kien AS ma, ${tenDanhMucSql("lk.ma_linh_kien")} AS ten, gia_ban AS ny, gia_tri_cong_no AS ktv, gia_du_phong AS dp, CASE WHEN nhom_lk = 'b2b' THEN gia_eu END AS eu, ngay_cap_nhat AS cap_nhat
      FROM linh_kien lk WHERE ma_linh_kien IN (SELECT value FROM json_each(?))`,
   ).bind(JSON.stringify(con.map((x) => x.ma))).all<{ ma: string; ten: string; cap_nhat: string | null } & BoGia>();
   const dmMap = new Map(dm.map((r) => [r.ma, r]));
   return con.flatMap((x) => {
     const l = dmMap.get(x.ma);
-    return l ? [{ ...x, ten_moi: l.ten, gia: { ny: l.ny, ktv: l.ktv, dp: l.dp }, cap_nhat: l.cap_nhat }] : [];
+    return l ? [{ ...x, ten_moi: l.ten, gia: { ny: l.ny, ktv: l.ktv, dp: l.dp, eu: l.eu }, cap_nhat: l.cap_nhat }] : [];
   }).sort((a, b) => b.don_doi - a.don_doi || a.ma.localeCompare(b.ma));
 }
 

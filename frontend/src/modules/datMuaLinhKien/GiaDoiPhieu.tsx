@@ -15,7 +15,7 @@ interface GiaDoi {
   bo_sung: number;
   ngay_chuyen: string | null;
   xong?: number;
-  dong: { ma: string; ten: string | null; sl: number; cu: number | null; moi: number | null; loai: "NY" | "KTV" | "dự phòng" }[];
+  dong: { ma: string; ten: string | null; sl: number; cu: number | null; moi: number | null; loai: "NY" | "KTV" | "dự phòng" | "EU" }[];
 }
 
 export interface PhieuGiaDoi {
@@ -87,7 +87,7 @@ export function GiaDoiCanhBao({ p }: { p: PhieuGiaDoi }) {
         {g.dong.map((d) => (
           <li key={d.ma}>
             {d.ten || d.ma} × {d.sl}: <Money>{gia(d.cu)}</Money> → <b><Money>{gia(d.moi)}</Money></b>
-            <span className="text-[var(--color-text-secondary)]"> ({d.loai === "NY" ? t("giá niêm yết") : d.loai === "KTV" ? t("giá KTV") : t("giá dự phòng")})</span>
+            <span className="text-[var(--color-text-secondary)]"> ({d.loai === "NY" ? t("giá niêm yết") : d.loai === "KTV" ? t("giá KTV") : d.loai === "EU" ? t("Giá EU") : t("giá dự phòng")})</span>
           </li>
         ))}
         {g.dong.length === 0 && <li>{t("Giá linh kiện của đơn khác đổi làm thay đổi mức chiết khấu của phiếu này.")}</li>}

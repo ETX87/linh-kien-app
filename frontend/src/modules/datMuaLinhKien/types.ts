@@ -304,6 +304,7 @@ export interface DonHangRow {
   lk_gia_ban?: number | null;
   lk_gia_tri_cong_no?: number | null;
   lk_gia_du_phong?: number | null;
+  lk_gia_eu?: number | null;
   // Gia tri server tinh lai theo loai chiet khau va SL thuc xuat cua toan PXK. GET /don-hang (co phan trang)
   // va GET /don-hang/:id cung tra (lib/pxkRecalculate.ts tienUocTinhChoDon) - nguon cot "Giá đề xuất" sau CK.
   tien_uoc_tinh?: number | null;

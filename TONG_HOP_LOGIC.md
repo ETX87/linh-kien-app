@@ -38,13 +38,13 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
 - Đơn TRỪ CÔNG NỢ chỉ đối chiếu tồn kho công nợ của KTV nhận hàng, không xét kho công ty (không chờ hàng, không ticket thiếu hàng); form tạo đơn không hiện số tồn kho công ty ("x123" / "hết hàng") cho dòng loại này.
 - LK đặc thù (loại đề xuất không bỏ qua TBP) → **Chờ TBP**; công nợ vượt trần → **Chờ GS duyệt** (nhập mã EO). GS, KTV "không có trần",
   LK B2B, HỖ TRỢ 0 ĐỒNG, trả góp TG12, đơn sửa chữa không xét trần.
-- **Đơn "Chờ thanh toán" (thiếu hàng, chưa trả tiền) không giữ hàng** (v1.650): đơn đặt sau mà kho đủ vẫn được duyệt. Trả tiền xong thì xét lại tồn, trừ cả hàng đã cấp cho đơn đặt sau đã duyệt; vẫn thiếu → Chờ hàng và giữ chỗ từ lúc đó.
-  Đơn đủ hàng đã duyệt, đang chờ KTV chuyển tiền, vẫn giữ hàng.
+- **Đơn "Chờ thanh toán" (thiếu hàng, chưa trả tiền) không giữ hàng** (v1.655): đơn đặt sau mà kho đủ vẫn được duyệt. Trả tiền xong thì xét lại tồn, trừ cả hàng đã cấp cho đơn đặt sau đã duyệt; vẫn thiếu → Chờ hàng và giữ chỗ từ lúc đó.
+  Đơn đủ hàng đã duyệt, đang chờ KTV chuyển tiền, vẫn giữ hàng. Áp dụng cả giữa các dòng cùng mã trong một lần đặt, và cả đơn khu vực khác dùng chung kho có mã đó.
 - Còn lại kiểm **tồn kho công ty theo khu vực của đơn** (FIFO theo thời gian tạo): đủ → tự duyệt + vào phiếu; thiếu + có tiền → **Chờ thanh toán**
   (vào phiếu, KTV chuyển tiền trước); thiếu + không tiền → **Chờ hàng** + ticket thiếu hàng. LK "không kiểm tra tồn kho" luôn coi là đủ.
 - **Tồn khả dụng** (v1.619, dùng chung cho tạo đơn, tự xác nhận hàng về, gợi ý "Kho đủ hàng", gợi ý miền khác, API tồn kho đối tác — 1 công thức ở
   `lib/tonKhoCongTy.ts`): tổng tồn file MISA mới nhất của mọi kho đang bật phục vụ khu vực − SL các đơn Mua / Công nợ (không TRỪ CÔNG NỢ, chưa từ chối / hủy)
-  mà file chưa trừ: đơn tạo sau lần import, **hoặc tạo trước nhưng Kế toán chưa chốt xuất MISA trước lần import**; tính đơn của **mọi khu vực dùng chung kho**
+  mà file chưa trừ: đơn tạo sau lần import, **hoặc tạo trước nhưng Kế toán chưa chốt xuất MISA trước lần import**; tính đơn của **mọi khu vực dùng chung một kho đang còn tồn chính mã đó** (v1.650 — vd kho Sanaky SNKMB gán cả 2 miền: chỉ mã nằm trong kho này mới trừ chéo Nam / Bắc)
   (vd kho 6803 phục vụ MN1 / MN2 / MN3 / B2B_MN…). Khi rà soát hàng về, các khu vực cùng nhóm kho chia chung phần tồn còn lại.
 - **Nguồn tồn kho** (v1.640): khi Admin đã bật "Tự lấy từ hệ 3T", mỗi ngày từ 8h app thử lấy từ hệ 3T Tồn Kho & Công nợ 30 phút / lần, có bản nạp hôm nay
   thì thay toàn bộ tồn kho công ty + tồn KTV rồi dừng đến hôm sau. Kế toán nạp lại file trong ngày → bấm "Đồng bộ ngay" (Admin / Kế toán) ở màn Công nợ.
@@ -63,9 +63,9 @@ Phạm vi dữ liệu theo **Khu vực** (khu vực hiệu lực của đơn / p
 Người nhập tự ghi lý do là lưu được, không cần duyệt. Tăng SL / đổi mã LK / đổi loại khi đơn đang có giá đó thì hỏi lại. Phiếu + chi tiết đơn hiện khối "⚠ Giá ngoại lệ hạn mức" / "⚠ Giá dự phòng nhập tay"
 kèm lý do, chỉ văn phòng (Kế toán, Kho, TN, Admin) thấy; nhật ký KTV xem được chỉ ghi giá cũ / mới. Đơn có giá chốt từ trước không bị tính lại. KTV vượt hạn mức vẫn đặt được theo giá thường.
 
-Giá chốt tay luôn thắng. **Linh kiện B2B** (v1.575): luôn Giá KTV (chưa có Giá KTV → giá niêm yết), không áp bậc thang 200–500k / Đình tủ / giá dự phòng; đơn có yêu cầu hóa đơn, KH chuyển khoản, KH lẻ vẫn giá niêm yết; tiền B2B vẫn cộng vào tổng ngày để xét mốc cho LK khác. **Phí dịch vụ** (LK có tên "phí dịch vụ", vd mã 10002 / 1002 — 150.000đ): lúc tạo đơn KTV được nhập số tiền thực tế
+Giá chốt tay luôn thắng. **Linh kiện B2B** (v1.652): luôn Giá EU (End User), chưa có Giá EU → giá niêm yết; áp cho mọi đơn B2B kể cả có yêu cầu hóa đơn, KH chuyển khoản, KH lẻ; không áp bậc thang 200–500k / Đình tủ / giá dự phòng (riêng mua hàng công nợ đối tác vẫn giá niêm yết lúc tạo); tiền B2B vẫn cộng vào tổng ngày để xét mốc cho LK khác. **Phí dịch vụ** (LK có tên "phí dịch vụ", vd mã 10002 / 1002 — 150.000đ): lúc tạo đơn KTV được nhập số tiền thực tế
 (mặc định giá danh mục); khác giá danh mục → ghi làm giá chốt của đơn (không chiết khấu), log ghi rõ. Bậc thang theo **tổng ngày** của KTV (+ phiếu đang mở chưa chốt): < 200k giá bán, 200–500k ×70%, ≥ 500k giá KTV;
-Đình tủ ×85%; có yêu cầu hóa đơn / KH chuyển khoản về công ty / KH lẻ / công nợ đối tác = giá niêm yết. Dự phòng chỉ cho MUA DỰ TRỮ trong hạn mức. Backend là nguồn
+Đình tủ ×85%; có yêu cầu hóa đơn / KH chuyển khoản về công ty / KH lẻ / công nợ đối tác = giá niêm yết (trừ LK B2B ở trên). Dự phòng chỉ cho MUA DỰ TRỮ trong hạn mức. Backend là nguồn
 duy nhất tính tiền (`tinhToanPxk`), form tạo đơn có bản sao để xem trước.
 
 **VAT khi tải file import MISA** (v1.617): mỗi linh kiện có cột "VAT (%)" ở Bảng giá › Danh mục (mặc định 8, mã 2013080187 = 10). Chỉ Kế toán + Admin sửa
@@ -263,11 +263,16 @@ Bản chụp KPIs theo THÁNG lưu trên server (`routes/bcKpiThang.ts`, bảng 
 Tuần = kỳ thứ 6 tuần trước → hết thứ 5 (v1.638, nhãn "wNN" = tuần ISO chứa thứ 5 kết thúc kỳ — cùng cách đánh số báo cáo Tốc độ xử lý; bản chụp tạo trước v1.638 giữ nhãn WEEKNUM cũ tới khi bấm "Tính lại"). Miền theo khu vực hiệu lực (có "MB" / "MN"; không có = Khác); PXK đã chuyển kho xuất thì theo miền xuất.
 - **Mốc chốt T** (không bao gồm): tháng đang chạy → 00:00 ngày bấm tạo (số liệu hết ngày hôm trước); tháng đã qua → 00:00 ngày 1 tháng sau (= 24:00 ngày cuối tháng).
 - **Lưu / tính lại**: lần đầu có người mở 1 tháng → tính + lưu (ghi giờ tạo, người tạo). Các lần sau trả đúng bản đã lưu, KHÔNG tự tính lại. Chỉ nút
-  "Tính lại" mới tính theo mốc chốt mới và ghi đè. Bản chụp tháng cũ có mốc chốt giữa tháng → màn hình nhắc bấm Tính lại.
+  "Tính lại" mới tính theo mốc chốt mới và ghi đè (ngoại lệ duy nhất: thiếu hàng tháng N, lần mở đầu tiên từ ngày 11 tháng N+1 — xem dưới). Bản chụp tháng cũ có mốc chốt giữa tháng → màn hình nhắc bấm Tính lại.
 - **Phạm vi đơn** (mua / công nợ / trả hàng): Kho xuất trong [00:00 ngày 1, T) + TỒN tại T (tạo trước T, chưa hủy / từ chối trước T, chưa Kho xuất trước T).
   Đơn tạo 30/11 Kho xuất 01/12 = tồn của tháng 11 và đơn xuất của tháng 12. Kho xuất = log PXK đầu tiên Đang gửi KTV / Hàng trừ kho / Kho đã kết thúc / Kho đã nhận hàng trả.
   Mọi trạng thái dựng lại TẠI T từ log (hủy đơn = log hủy cuối, thiếu LK = ticket mới nhất tạo trước T + log cuối trước T).
-- **Tỷ lệ thiếu hàng** (cộng SL thực xuất, chưa có thì SL đề xuất; ticket thiếu LK mới nhất của đơn): đơn có người nhận là KH lẻ / tài khoản nhóm KH lẻ
+- **Tỷ lệ thiếu hàng từ tháng 11/2026** (TDH-076, v1.653, mốc áp dụng đổi từ tháng 12 sang tháng 11 ở v1.654; `kieu_thieu = "dat_trong_thang"`, hằng `THANG_THIEU_MOI`) — phạm vi + mốc RIÊNG, không theo T:
+  Tỷ lệ = SL còn thiếu đến hết ngày 10 tháng N+1 ÷ tổng SL linh kiện ĐẶT trong tháng N (ngày 1 → hết ngày cuối tháng). Đơn mua + công nợ, chưa hủy / từ chối tại mốc xét.
+  Bỏ khỏi cả tử và mẫu: KH lẻ, B2B, **đơn đặt máy** (Phân loại danh mục = "Máy"), lý do "Do nhà máy hết hàng". "Đã về hàng" xét như cách cũ nhưng tại mốc thiếu hàng. Tuần = tuần KTV đặt.
+  Mốc xét = 00:00 ngày bấm tính, muộn nhất 00:00 ngày 11 tháng N+1. Trước mốc muộn nhất = **Tạm tính**; từ ngày 11 người mở đầu tiên → hệ thống tự tính lại thành **Đã chốt**
+  (tính lại sau đó ra cùng số). Tốc độ Kho + Data chi tiết vẫn chốt cuối tháng theo T. Mục tiêu giữ MB 1,5%, MN 2%.
+- **Tỷ lệ thiếu hàng tháng 10/2026 trở về trước (cách cũ)** (cộng SL thực xuất, chưa có thì SL đề xuất; ticket thiếu LK mới nhất của đơn): đơn có người nhận là KH lẻ / tài khoản nhóm KH lẻ
   = KH lẻ; LK nhóm b2b = B2B (2 loại này bỏ HẲN khỏi tỷ lệ, dù thiếu hay không — từ v1.590); không có ticket = Bình thường;
   lý do "Do nhà máy hết hàng" = Khách quan (không tính); Tỷ lệ = Có đơn thiếu ÷ (Có đơn thiếu + Bình thường + Đã về hàng); mục tiêu MB 1,5%, MN 2%. Xét tại T:
   "Đã về hàng" = đơn đã Kho xuất trước T, hoặc ticket ở "Đã kết thúc" / "Kho xác nhận hàng đã về", hoặc có ngày hàng về trước T, hoặc đơn vào PXK trước T.

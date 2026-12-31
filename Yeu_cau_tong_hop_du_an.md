@@ -278,6 +278,9 @@ nếu có khác biệt với C1/C2 ở trên)
     để báo cáo được đẹp" → ✅ v1.588: Data chi tiết chỉ đơn có mã sự cố, 3 cột; cả 3 sheet tô màu, kẻ viền, ô tỷ lệ xanh/đỏ theo mục tiêu.
   - (03/12/2026) "đơn B2B và đơn KH lẻ ko tính trong tỷ lệ thiếu hàng" → ✅ v1.590: bỏ hẳn 2 loại đơn này (tử + mẫu số), thêm cột "KH lẻ".
   - (03/12/2026) "thêm 1 sheet danh sách đơn đang bị tính thiếu linh kiện" → ✅ v1.591: sheet "Đơn thiếu LK" trong file tải về.
+  - (30/12/2026, TDH-076) "tỉ lệ này =số lk thiếu/tổng số lk đã đặt… đơn đặt sẽ tính đến hết ngày cuối tháng N, nhưng tỷ lệ thiếu hàng tính đến ngày 10 tháng sau N + 1… LK B2B ko tính cho kho…
+    cứ đơn đặt máy là ko tính vào tỷ lệ thiếu kho" → ✅ v1.653: nhãn Tạm tính / Đã chốt, tự chốt từ ngày 11; cột "Máy".
+    Mốc áp dụng: chốt lại "Áp dụng tháng 11" (30/12/2026) → ✅ v1.654: từ tháng 11/2026, tháng 10 trở về trước giữ cách cũ.
   - (10/12/2026) "thêm 1 tab nữa báo cáo năng suất xử lý theo từng vai trò (đếm theo số đơn xử lý cho từng luồng)… tổng xử lý, duyệt, từ chối… tốc độ trong
     sla, số đơn quá hạn không giải trình" + "cho phép tải về, 3 sheet báo cáo, chi tiết, hướng dẫn" → ✅ v1.615: tab "Năng suất theo vai trò" (theo vai trò →
     bước SLA + theo người), Excel 3 sheet.
@@ -359,3 +362,8 @@ từng mảng) — 2 phần đầu là nơi có khả năng cao nhất cần "đ
 
 - Kế toán, Tác nghiệp, Kho, Admin đổi mã linh kiện của đơn tạo từ app Bảo hành đổi trả khi phiếu "Đang tạo phiếu"; bắt buộc lý do; thiếu tồn thì cảnh báo, vẫn lưu được. Đơn thường: Kho không đổi được.
 - BRD: `thiet-ke/ke-toan-doi-ma-don-doi-tra.html`.
+
+## Đơn chưa thanh toán không giữ hàng (TDH-074 · 3TNV-2601403, 28/12/2026, v1.655)
+
+- Đơn "Chờ thanh toán" (thiếu hàng, chưa trả tiền) không giữ chỗ tồn kho. Đơn đủ hàng đang chờ chuyển tiền và đơn đã trả tiền đang chờ hàng vẫn giữ. Khi trả tiền thì xét lại tồn, không cấp trùng hàng đã giao cho đơn đặt sau.
+- BRD: `thiet-ke/don-chua-tra-tien-khong-giu-hang.html`.

@@ -1798,7 +1798,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - BRD: `thiet-ke/don-chua-tra-tien-khong-giu-hang.html` + `.spec.py`. Trạng thái thẻ TDH-074: "Chờ Giám đốc duyệt".
 - Code đã viết và thử ở máy (11 ca), chưa commit, chưa đưa lên bản thật; chờ duyệt.
 
-## 28/12/2026 — v1.650: TDH-074 — Đơn chưa thanh toán không giữ hàng (chưa commit, chờ Giám đốc duyệt)
+## 28/12/2026 — TDH-074 — Đơn chưa thanh toán không giữ hàng: viết code ở máy (số bản dự kiến 1.650, sau đổi thành v1.655)
 
 - Yêu cầu (nguyên văn): "sao mã 2010020187 này có hàng tồn kho mà sáng nay ktv đặt hàng lại bị báo thiếu lk" → "sửa logic đơn chưa thanh toán thì không giữ chỗ nữa."
 - Nguyên nhân: kho 6803 còn 9; DDH-012862 đặt 50 từ 24/12, chưa trả tiền, vẫn giữ chỗ → DDH-013293 (5) và DDH-013304 (1) sáng 28/12 bị báo "còn 0".
@@ -1806,3 +1806,90 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Who: KTV đặt hàng, Kho, Kế toán. When: tạo đơn, xác nhận tiền, hàng về. Where: mọi nơi tính tồn kho công ty. What: đơn lớn chưa trả tiền không chặn đơn nhỏ. Why: báo thiếu oan. How: tự động, thao tác như cũ.
 - Kiểm thử ở máy (D1 tạm, đặt đơn + duyệt tiền qua API thật): 11 ca, gồm đơn cũ trả tiền muộn không duyệt trùng hàng. Typecheck, build qua.
 - Còn lại: đơn ĐÃ trả tiền mà thiếu hàng ("Chờ hàng") vẫn giữ chỗ, vẫn có thể chặn đơn nhỏ đặt sau.
+
+## 30/12/2026 — TDH-076 · 3TNV-2601412 — BRD bản 2: KPI Kho, tỷ lệ thiếu hàng chốt đến ngày 10 tháng sau (đã chốt nội dung, chưa sửa code)
+
+- Yêu cầu (nguyên văn): "tỉ lệ này =số lk thiếu/tổng số lk đã đặt. từ bây giờ tình KPI lùi tháng nên đổ số vào chốt ngày 10 vì có nhiều mã cuối tháng ktv đặt mua nhiều đột xuất
+  theo doanh thu (đơn đặt sẽ tính đến hết ngày cuối tháng N, nhưng tỷ lệ thiếu hàng tính đến ngày 10 tháng sau N + 1) * LK B2B ko tính cho kho, vì đối tác ko cho hàng sang
+  * máy đặt về đổi mới cũng ko tính vào KPI kho được 9 (cứ đơn đặt máy là ko tính vào tỷ lệ thiếu kho)".
+- BRD: `thiet-ke/kpi-ty-le-thieu-hang.html` + `.spec.py` (bản 1: `-v1`).
+- Đã chốt 30/12: LK thiếu = còn thiếu đến hết ngày 10 tháng N+1; áp dụng từ tháng 12/2026, tháng 11 giữ số cũ; cột Tuần theo tuần đặt hàng; từ ngày 11 app tự tính lại và ghi "Đã chốt".
+- Tính thử chỉ đọc trên số thật tháng 11: MB 2,97% → 1,13% (33 / 2.915 LK), MN 3,16% → 0,71% (54 / 7.576 LK). Tháng 10 cùng cách: MB 3,81%, MN 1,82%.
+- Lưu ý: tháng 11 có 2 đơn tên "Máy…" mà danh mục khai Phân loại "Khác" → vẫn bị tính tới khi sửa phân loại.
+- Còn dở: chờ mã MAY đã duyệt mới sửa `backend/src/routes/bcKpiThang.ts` + `frontend/src/modules/BcKpisThangModule.tsx`; cần lên bản thật trước 10/01/2027.
+
+## 30/12/2026 — v1.650 (sửa lỗi - chủ hệ thống cho sửa luôn, không cần mã Mây): Còn tồn kho mà báo thiếu hàng
+
+- Yêu cầu (nguyên văn): "sao linh kiện này còn tồn kho mà lại báo thiếu hàng?" (2013100266, khu vực MB3) → "Sửa luôn" → "kho snk chung 2 miền nhưng chỉ có 1 số mã riêng độc lập,
+  nên sẽ chỉ trừ nếu đặt mã lk đó có trong kho snk".
+- Nguyên nhân: từ v1.619 app trừ đơn của khu vực khác nếu chung bất kỳ kho nào; kho Sanaky SNKMB gán cả 2 miền nên 30 chiếc của 6 đơn miền Nam bị trừ vào 25 chiếc ở kho miền Bắc.
+- Who: mọi người tạo đơn, Kho. When: kiểm tồn lúc tạo đơn, hàng về, gợi ý miền khác, API tồn kho đối tác. Where: form tạo đơn, Thiếu hàng. What: chỉ trừ đơn khu vực khác khi chung kho đang có chính mã đó.
+  Why: báo hết hàng sai, KTV phải chờ oan. How: thao tác như cũ.
+- Ảnh hưởng trước khi sửa (tồn 30/12): MB3 60 mã bị trừ sai, 13 mã báo hết dù còn; MN3 36 / 11.
+- Kiểm thử: chạy câu SQL mới trên số thật (chỉ đọc): MB3 còn 25; 38 mã kho SNK vẫn trừ chung 2 miền; 0 mã khác bị trừ chéo. Trên máy: 5 trường hợp kiểm tra đơn đúng (đủ / vượt tồn, mã SNK, gợi ý miền khác). Typecheck.
+- Lên bản thật 30/12/2026: v1.650 (commit 4075042, không migration, Worker f1377e61). Rà 235 đơn đang Chờ hàng / Chờ thanh toán: 1 đơn bị oan do lỗi này là DDH-013549 (A041-306, B2B_MN), chưa tự duyệt — bấm "Rà soát hàng về" hoặc đợi lần import tồn kế tiếp.
+
+## 30/12/2026 — v1.651 (sửa lỗi, không cần mã Mây: không đổi luồng, quy trình): Bấm Mã LK trong đơn không hiện cửa sổ linh kiện
+
+- Yêu cầu (nguyên văn): "bug: trong giao diện đơn đặt nếu ấn vào link kiện, cửa số thông tin linh kiện đó không hiện ra".
+- Nguyên nhân: từ v1.608 cửa sổ chi tiết đơn được gắn thẳng vào `<body>`, còn cửa sổ linh kiện vẫn vẽ tại chỗ nên mở ra nhưng nằm DƯỚI cửa sổ đơn.
+- Đã sửa: cửa sổ linh kiện (`PartDetailDrawer`) cũng gắn vào `<body>`, mở sau nên nằm trên. Không đổi API, không migration.
+- Who: mọi người xem đơn. When: đang xem chi tiết đơn, cần tra linh kiện. Where: chi tiết đơn › Mã tham chiếu › Mã LK (máy tính, điện thoại). What: hiện lại cửa sổ linh kiện (Tổng quan / Tồn kho / Đặt hàng / Liên quan).
+  Why: bấm mà không thấy gì, phải sang Bảng giá tra tay. How: bấm Mã LK; bấm Đóng thì về lại đơn đang xem.
+- Kiểm thử ở máy (bản sao D1): mở từ đơn hiện trên cùng; mở đơn khác từ tab Đặt hàng rồi đóng về đúng lớp; Đóng về lại đơn; khổ điện thoại; Bảng giá mở chi tiết + Sửa thông tin vẫn đúng. Typecheck, build qua.
+
+## 30/12/2026 — v1.652 (sửa lỗi - chủ hệ thống xác nhận 30/12, không cần mã Mây): Đơn linh kiện B2B tính Giá EU
+
+- Yêu cầu (nguyên văn): "đối với linh kiện B2B: đơn lk b2b đều áp dụng giá EU, nếu ko có giá EU lấy giá NY" · "giá EU là giá End users" · "ko cần, đây là fix lỗi".
+- Trước đó: B2B tính Giá KTV; có hóa đơn / KH chuyển khoản / KH lẻ thì tính giá niêm yết (chốt 27/11, v1.575). Cột Giá EU có trong Bảng giá nhưng không dùng để tính tiền.
+- Who: KTV, TN, Kế toán. When: đơn MUA và TRỪ CÔNG NỢ có LK nhóm B2B. Where: form tạo đơn, chi tiết đơn, phiếu xuất. What: tính Giá EU, không có thì giá niêm yết; nhãn mới "Giá EU (linh kiện B2B)".
+  Why: đơn B2B đang thu sai giá. How: thao tác như cũ, app tự tính; giá chốt tay vẫn thắng.
+- Không đổi: phiếu Kế toán đã duyệt tiền, giá chốt tay, mua hàng công nợ đối tác, công nợ KTV.
+- Số thật lúc sửa: 2.653 LK B2B, 429 có Giá EU. 9 đơn chưa khoá tiền có Giá EU; phiếu PMH-005313 sẽ từ 1.296.880đ về 1.185.600đ, chưa ai chuyển tiền.
+- Cần rà: 3 mã có Giá EU cao hơn giá niêm yết (A041-314, A041-348, A041-369), app vẫn lấy Giá EU.
+- Kiểm thử ở máy (bản sao D1, chạy song song mã cũ / mới): 16 ca đạt, gồm khách chuyển khoản, hóa đơn, KH lẻ, dự trữ, trừ công nợ, không có Giá EU, giá chốt tay, đối tác, LK Karofi, phiếu khoá cũ / mới. Tính lại phiếu và cảnh báo Kế toán đúng. Typecheck, build qua.
+- Lên bản thật 30/12/2026 14:42: v1.652 (commit 60c6b09, migration 0152, Worker 01915b8d), gồm cả v1.651 (commit a30bda2, Worker d8b9e0b6). 8 mã B2B đang trong hàng đợi, cron 15:00 tính lại các đơn / phiếu chưa khoá.
+
+## 30/12/2026 — v1.653 — TDH-076 · 3TNV-2601412 (đã duyệt, chủ hệ thống báo 30/12): KPI Kho, tỷ lệ thiếu hàng chốt đến hết ngày 10 tháng sau
+
+- Yêu cầu (nguyên văn): "dự án này đã được duyệt => triển khai" (thẻ TDH-076). Làm đúng BRD bản 2 `thiet-ke/kpi-ty-le-thieu-hang.html`.
+- Who: Kho, quản lý, văn phòng, Admin xem; KTV / Vệ tinh không vào được (không đổi).
+- When: từ báo cáo tháng 12/2026. Đến hết 10/01/2027 là Tạm tính; từ 11/01/2027 người mở đầu tiên thì app tự tính số Đã chốt.
+- Where: Hệ thống › BC KPIs tháng › KPIs Kho (web, điện thoại) và file Excel.
+- What: Tỷ lệ = SL còn thiếu đến hết ngày 10 tháng N+1 ÷ tổng SL đặt trong tháng N. Bỏ B2B, đơn đặt máy, KH lẻ, đơn hủy, "Do nhà máy hết hàng". Thêm nhãn Tạm tính / Đã chốt, số LK dưới thẻ, cột Máy, Tuần đặt.
+- Why: KTV đặt dồn cuối tháng, hàng chưa kịp về đã bị tính thiếu; máy và B2B không thuộc trách nhiệm Kho.
+- How: mở tháng như cũ; muốn số mới trong lúc Tạm tính thì bấm Tính lại.
+- Không đổi: Tốc độ Kho (chốt cuối tháng), tab Năng suất, mục tiêu 1,5% / 2%, số tháng 11 trở về trước. Không migration.
+- Kiểm thử: chạy chính hàm mới trên số thật (chỉ đọc). Tháng 11: MB 33 / 2.915 = 1,13%, MN 54 / 7.576 = 0,71%, từng tuần khớp BRD; tháng 10 MB 3,81%, MN 1,82%. Mã cũ và mới ra cùng kết quả cho tháng 11 cách cũ;
+  tốc độ Kho giống hệt. Excel: SL sheet "Đơn thiếu LK" = tử số, công thức đúng cột, bản cũ giữ bố cục. API ở máy: tự tính lại khi quá hạn / bản kiểu cũ, chặn tháng tương lai. Màn hình máy tính + điện thoại. Typecheck, build qua.
+- Số tạm tính tháng 12 (đến hết 29/12): MB 97 / 5.596 = 1,73%, MN 353 / 6.446 = 5,48%.
+- Lên bản thật 30/12/2026 18:13: v1.653 (commit 5f43825, không migration, Worker fd495484), lịch cron kiểm lại đủ. Số tháng 11 đã lưu giữ nguyên (MB 2,97%, MN 3,16%). Tháng 12 đang có bản chụp kiểu cũ (tạo 17:54 30/12), app tự tính lại theo cách mới ở lần mở kế tiếp.
+
+## 30/12/2026 — v1.654 — TDH-076 · 3TNV-2601412 (chủ hệ thống chốt 30/12): KPI thiếu hàng cách mới áp dụng từ tháng 11/2026
+
+- Yêu cầu (nguyên văn): "Áp dụng tháng 11. Lưu số cũ vào nhật ký, đổi mốc sang tháng 11, đưa lên bản thật". Thay điều đã chốt "áp dụng từ tháng 12, tháng 11 giữ số cũ" (BRD bản 2 → bản 3).
+- **Số tháng 11 cũ, trước khi ghi đè** (bản chụp tạo 05/12/2026 10:48, chốt 00:00 01/12, 4.432 đơn, 1.396 PXK):
+
+| Miền | Tỷ lệ thiếu hàng | Kho xuất ≤24h |
+|---|---|---|
+| MB | 109 / 3.674 = 2,97% | 428 / 476 = 89,92% |
+| MN | 273 / 8.650 = 3,16% | 786 / 902 = 87,14% |
+
+- **Số tháng 11 cách mới** (xét thiếu đến hết 10/12): MB 33 / 2.914 = 1,13%, MN 54 / 7.576 = 0,71%; Kho xuất ≤24h giữ nguyên. MB ít hơn 1 LK so với BRD vì mã 1001040933 đã đổi Phân loại thành "Máy".
+- Who: Kho, quản lý, văn phòng. When: xem KPI tháng 11 trở đi. Where: Hệ thống › BC KPIs tháng. What: tháng 11 tính theo đơn đặt trong tháng, chốt hết 10/12. Why: đánh giá KPI tháng 11 theo cách mới.
+  How: mở tháng 11, app tự tính lại 1 lần và ghi "Đã chốt".
+- Tháng 10 trở về trước không đổi. Không migration. Bản chụp cũ đầy đủ lưu ở máy: `backups/kpi_2026-11_cach_cu_261230.json` (không lên GitHub).
+- Kiểm thử: chạy hàm thật trên số thật (chỉ đọc), bản tháng 11 đang lưu được nhận là cần tính lại, tháng 10 thì không; SL đơn thiếu = tử số; tốc độ Kho giống bản đang lưu. Typecheck, build qua.
+- Lên bản thật 30/12/2026: v1.654 (commit 41b54c7, Worker 82896f04). Tháng 11 được ghi đè ở lần mở kế tiếp của người dùng.
+
+## 31/12/2026 — v1.655 — TDH-074 · 3TNV-2601403: Đơn chưa thanh toán không giữ hàng — ghép bản chính, thử lại (CHƯA lên bản thật)
+
+- Duyệt: Giám đốc duyệt BRD trên Mây 09:55 ngày 29/12/2026. Chủ hệ thống chỉ cho "ghép code, thử lại, chưa deploy". Nhánh `giu-hang-chua-tt`, đã ghép `origin/main` v1.654 (2389cca). Không migration.
+- Quan hệ với bản sửa v1.650 (30/12): không trùng, không trái nhau. v1.650 quyết đơn của khu vực nào bị trừ (chỉ khi chung kho đang có mã đó); việc này quyết đơn ở trạng thái nào bị trừ. Ghép: đơn bị trừ khi thoả cả hai.
+- Xung đột 5 file: `lib/tonKhoCongTy.ts` (giữ tham số đánh số của v1.650, thêm vế "đơn đặt sau đã duyệt"), tài liệu API đối tác, `noiDung.ts` (ghép 2 câu), `version.ts` (1.655), nhật ký (giữ cả hai).
+- Sửa thêm khi thử: trong cùng 1 lần đặt, dòng thiếu hàng chưa trả tiền vẫn chặn dòng sau cùng mã (trái BRD). Đã sửa ở `danhGiaPhieu` (`lib/tuDongDuyet.ts`).
+- Who: KTV / người đặt hộ, Kế toán, Kho. When: tạo đơn, xác nhận tiền, đổi khu vực, hàng về. Where: form tạo đơn, phiếu xuất, Thiếu hàng, API tồn kho đối tác. What: đơn chưa trả tiền không chặn đơn khác; trả tiền thì xét lại tồn.
+  Why: kho còn 9 cái mà đơn 1 cái bị báo thiếu vì đơn 50 cái chưa trả tiền. How: thao tác như cũ.
+- Kiểm thử ở máy (D1 tạm, qua API, cắt hết kết nối app khác): 11 ca cũ + 14 ca mới (kho chung / kho riêng 2 khu vực, đổi khu vực, cho thanh toán sau, cùng 1 lần đặt, đơn đã chốt MISA, hàng về) đều đạt. Đối chứng v1.654 chạy 11 ca mới đầu tiên: sai 7. Typecheck 2 phía, build qua.
+- Chưa kiểm: số thật, màn hình trên trình duyệt, lời gọi API tồn kho đối tác.
+- Còn lại: chờ chủ hệ thống quyết định đưa lên bản thật.

@@ -296,12 +296,13 @@ export async function danhGiaPhieu(db: D1Database, ctx: NguCanhNhan, dongs: Dong
     if (!tonKhoCache.has(ma)) tonKhoCache.set(ma, await computeTonKhoChot(db, ctx.khuVuc, ma));
     const ton = tonKhoCache.get(ma)! - (daDungKho.get(ma) ?? 0);
     kq.ton = ton;
-    if (!kq.loi) daDungKho.set(ma, (daDungKho.get(ma) ?? 0) + d.so_luong);
 
     if (d.dac_thu && !boQuaTbpChoDacThu(lde)) kq.trangThai = "Cho TBP xac nhan";
     else if (kq.danhGiaCongNo === "Khong du") kq.trangThai = "Cho GS duyet";
     else if (ton >= d.so_luong) kq.trangThai = "TN da duyet";
     else kq.trangThai = kq.batBuocChuyenTien ? "Cho thanh toan" : "Cho hang";
+    // Dong "Cho thanh toan" (thieu + chua tra tien) khong giu hang -> khong tru vao dong sau cung ma (TDH-074, cung luat DON_GIU_HANG_SQL).
+    if (!kq.loi && kq.trangThai !== "Cho thanh toan") daDungKho.set(ma, (daDungKho.get(ma) ?? 0) + d.so_luong);
   }
 
   return {

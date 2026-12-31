@@ -39,6 +39,8 @@ interface CacheEntry {
   trang_thai_ma?: string;
   // Nhom LK Karofi / B2B (2026-10-27) - LK B2B khong xet tran cong no (canh bao cong no tam tinh o form tao don).
   nhom_lk?: "karofi" | "b2b" | null;
+  // Gia EU (2026-12-30) - gia ban LK B2B, form tao don uoc tinh tien.
+  gia_eu?: number | null;
   nguoi_cap_nhat: string | null;
   ngay_cap_nhat: string | null; // ISO timestamp
 }
@@ -108,6 +110,7 @@ export async function mergeLinhKienToCache(rows: LinhKienRow[]): Promise<void> {
         bo_ma: row.bo_ma ?? 0,
         trang_thai_ma: row.trang_thai_ma,
         nhom_lk: row.nhom_lk ?? null,
+        gia_eu: row.gia_eu ?? null,
         nguoi_cap_nhat: row.nguoi_cap_nhat,
         ngay_cap_nhat: row.ngay_cap_nhat,
       });
@@ -143,7 +146,8 @@ export async function clearLinhKienCache(): Promise<void> {
 // BUMP len 4 (2026-09-30): them "trang_thai_ma" (xet duyet ma chuan, migration 0053) - cung ly do.
 // BUMP len 5 (2026-10-27): them "nhom_lk" (LK B2B bo qua tran cong no).
 // BUMP len 6 (2026-11-07): them "bo_ma" (bang gia doi tac v2.0).
-const SCHEMA_VERSION = 6;
+// BUMP len 7 (2026-12-30): them "gia_eu" (LK B2B tinh Gia EU).
+const SCHEMA_VERSION = 7;
 const SCHEMA_VERSION_KEY = "dvbh_lk_cache_schema_version";
 
 export async function ensureCacheSchemaVersion(): Promise<void> {

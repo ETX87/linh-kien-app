@@ -9,7 +9,7 @@ export function laDinhTu(donVi: string | null | undefined): boolean {
   return (donVi ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/\s+/g, " ").trim() === "dinh tu";
 }
 
-export type MaChietKhau = "KHONG_CK" | "DINH_TU" | "TONG_200_500" | "GIA_KTV" | "GIA_DU_PHONG" | "CONG_NO" | "KH_TRA_GOP";
+export type MaChietKhau = "KHONG_CK" | "DINH_TU" | "TONG_200_500" | "GIA_KTV" | "GIA_EU" | "GIA_DU_PHONG" | "CONG_NO" | "KH_TRA_GOP";
 
 export interface PxkCalculation {
   total: number;
@@ -56,6 +56,7 @@ interface CalculationRow {
   gia_ban: number | null;
   gia_tri_cong_no: number | null;
   gia_du_phong: number | null;
+  gia_eu: number | null; // Gia EU (End User) - gia ban LK B2B (v1.652)
   don_vi: string | null;
   nhom_lk: string | null; // linh_kien.nhom_lk 'karofi' | 'b2b' (migration 0088) - B2B tinh gia rieng (v1.575)
   yeu_cau_hoa_don: string | null;
@@ -212,7 +213,7 @@ export async function tinhToanPxk(db: D1Database, datDonHangIds: string[], ghiDe
   const { results } = await db.prepare(
     `SELECT ddh.id, ddh.ngay_tao, ddh.so_luong_de_xuat, ddh.so_luong_thuc_xuat, ddh.loai_de_xuat, ddh.loai_don,
             ddh.nguoi_nhan_hang, ddh.so_tien_cong_no, ddh.gia_de_xuat, ddh.gia_chot,
-            lk.gia_ban, lk.gia_tri_cong_no, lk.gia_du_phong, lk.don_vi, lk.nhom_lk, ddh.yeu_cau_hoa_don, COALESCE(ddh.kh_chuyen_khoan, 0) AS kh_chuyen_khoan, ddh.doi_tac_ma, ddh.ck_co_so, ddh.gia_khoa,
+            lk.gia_ban, lk.gia_tri_cong_no, lk.gia_du_phong, lk.gia_eu, lk.don_vi, lk.nhom_lk, ddh.yeu_cau_hoa_don, COALESCE(ddh.kh_chuyen_khoan, 0) AS kh_chuyen_khoan, ddh.doi_tac_ma, ddh.ck_co_so, ddh.gia_khoa,
             (SELECT CASE WHEN p.trang_thai_hien_tai = 'Dang tao phieu' AND NOT ${KE_TOAN_DA_CHOT_TIEN_SQL("p")} THEN 0 ELSE 1 END
              FROM phieu_xuat_kho_dong pd JOIN phieu_xuat_kho p ON p.id = pd.phieu_xuat_kho_id
              WHERE pd.dat_don_hang_id = ddh.id AND p.trang_thai_hien_tai <> 'Ke toan huy'
@@ -281,16 +282,27 @@ export async function tinhToanPxk(db: D1Database, datDonHangIds: string[], ghiDe
   const giaBan = (row: CalculationRow) => row.gia_ban ?? row.gia_de_xuat ?? 0;
   const laDuTru = (row: CalculationRow) => (row.loai_de_xuat ?? "").trim().toUpperCase() === "MUA DỰ TRỮ";
   const laB2b = (row: CalculationRow) => (row.nhom_lk ?? "").trim().toLowerCase() === "b2b";
+  // LINH KIEN B2B (chu he thong chot 30/12/2026 v1.652, "đơn lk b2b đều áp dụng giá EU, nếu ko có giá EU lấy giá NY" - thay quy tac "Giá KTV" v1.575):
+  // MOI dong B2B = Gia EU, ke ca yeu cau hoa don / KH chuyen khoan / KH le; khong bac thang, Dinh tu, du phong. Tien B2B VAN cong vao tong ngay de xet
+  // moc cho LK khac. Phieu da khoa tien ma chua luu gia_khoa: ck_co_so luc khoa khong phai GIA_EU -> null = giu quy tac cu (tien da duyet khong doi).
+  // Ban sao FE: useTaoDonForm.ts giaUocTinhDong.
+  const giaB2b = (row: CalculationRow): { donGia: number; ma: MaChietKhau; coSo: CoSoChietKhau } | null => {
+    if (!laB2b(row) || (row.khoa_ck && docCoSo(row.ck_co_so)?.ma !== "GIA_EU")) return null;
+    return (row.gia_eu ?? 0) > 0
+      ? { donGia: row.gia_eu!, ma: "GIA_EU", coSo: { ma: "GIA_EU", ly_do: "b2b" } }
+      : { donGia: giaBan(row), ma: "KHONG_CK", coSo: { ma: "KHONG_CK", ly_do: "b2b" } };
+  };
 
   for (const [email, rows] of nhomTheoKtv) {
     // KH le (migration 0074, chot 2026-10-09): KH le + tai khoan nhom KH le tinh GIA NIEM YET, khong chiet khau nao (khong
     // Dinh tu/bac thang/gia KTV/du phong). Gia chot TN nhap tay van thang.
     if (await laNguoiNhanKhLe(db, email)) {
       for (const row of rows) {
-        total += setTien(row, (row.gia_chot ?? giaBan(row)) * soLuongTinhTien(row));
-        maTheoDong.set(row.id, maTheoLoaiDon(row, "KHONG_CK"));
-        giaTheoDong.set(row.id, { don_gia: giaBan(row), ma: "KHONG_CK", gia_ny: giaBan(row) });
-        if (!row.khoa_ck) coSoTheoDong.set(row.id, { ma: maTheoLoaiDon(row, "KHONG_CK"), ly_do: "kh_le" });
+        const { donGia, ma, coSo } = giaB2b(row) ?? { donGia: giaBan(row), ma: "KHONG_CK" as MaChietKhau, coSo: { ma: "KHONG_CK", ly_do: "kh_le" } as CoSoChietKhau };
+        total += setTien(row, (row.gia_chot ?? donGia) * soLuongTinhTien(row));
+        maTheoDong.set(row.id, maTheoLoaiDon(row, ma));
+        giaTheoDong.set(row.id, { don_gia: donGia, ma, gia_ny: giaBan(row) });
+        if (!row.khoa_ck) coSoTheoDong.set(row.id, { ...coSo, ma: maTheoLoaiDon(row, ma) });
       }
       continue;
     }
@@ -352,12 +364,12 @@ export async function tinhToanPxk(db: D1Database, datDonHangIds: string[], ghiDe
 
     for (const row of rows) {
       const { donGia, ma, coSo } =
-        coYeuCauHoaDon(row.yeu_cau_hoa_don)
+        giaB2b(row) ?? (coYeuCauHoaDon(row.yeu_cau_hoa_don)
           ? { donGia: giaBan(row), ma: "KHONG_CK" as MaChietKhau, coSo: { ma: "KHONG_CK", ly_do: "hoa_don" } as CoSoChietKhau }
           // v1.521 (2026-11-18): "Khách hàng đã chuyển khoản về công ty" (ke ca KHONG xuat hoa don / HĐ xuất cho trạm) -> GIA NIEM YET.
           : row.kh_chuyen_khoan
             ? { donGia: giaBan(row), ma: "KHONG_CK" as MaChietKhau, coSo: { ma: "KHONG_CK", ly_do: "kh_chuyen_khoan" } as CoSoChietKhau }
-          // LINH KIEN B2B (chot 2026-11-27 v1.575, "với linh kiện B2B không áp dụng chính sác 200-500k, chỉ có giá KTV hoặc giá niêm yết" ->
+          // QUY TAC CU, chi con cho phieu khoa tien truoc v1.652 (xem giaB2b): LINH KIEN B2B (chot 2026-11-27 v1.575, "với linh kiện B2B không áp dụng chính sác 200-500k, chỉ có giá KTV hoặc giá niêm yết" ->
           // "Linh kiện B2B ngoại trừ xuất hóa đơn, còn lại đều theo giá KTV, nếu chưa có giá KTV sẽ theo giá niêm yết"): KHONG bac thang tong
           // ngay / Dinh tu / gia du phong. Tien B2B VAN cong vao tong ngay de xet moc cho LK khac (chot cung ngay). Ban sao FE: useTaoDonForm.ts.
           : laB2b(row)
@@ -368,7 +380,7 @@ export async function tinhToanPxk(db: D1Database, datDonHangIds: string[], ghiDe
             ? { donGia: giaBan(row) * 0.85, ma: "DINH_TU" as MaChietKhau, coSo: { ma: "DINH_TU", ly_do: "dinh_tu" } as CoSoChietKhau }
             : dungDuPhong && laDuTru(row)
               ? { donGia: row.gia_du_phong ?? 0, ma: "GIA_DU_PHONG" as MaChietKhau, coSo: { ma: "GIA_DU_PHONG", ly_do: "du_phong" } as CoSoChietKhau }
-              : giaBacThang(row);
+              : giaBacThang(row));
       // Gia chot LUON thang (chot 2026-09-28); nhan loai chiet khau van theo cong thuc.
       total += setTien(row, (row.gia_chot ?? donGia) * soLuongTinhTien(row));
       maTheoDong.set(row.id, maTheoLoaiDon(row, ma));

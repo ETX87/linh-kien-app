@@ -986,8 +986,9 @@ ticket còn "Cho kho xu ly"; ghi chú mặc định "TN xác nhận thay Kho: đ
 
 **Kho từ chối (sai TT) LUÔN bắt buộc lý do** (chốt 2026-10-20, v1.376 — "bắt buộc lý do từ chối khi kho từ chối đơn thiếu hàng"): `applyThieuLkLog` chặn `MISSING_LY_DO_TU_CHOI` ngay đầu (trước tiền tố "TN thao tác thay Kho"), kể cả hàng loạt và ticket mà đơn gốc đã rời "Cho hang" (trước chỉ bắt khi đơn gốc còn "Cho hang"); xử lý hàng loạt hỏi 1 lý do chung (`window.prompt`) gửi kèm `ghi_chu` của `/thieu-lk/bulk-log`.
 
-**Đơn "Cho thanh toan" không giữ hàng** (28/12/2026, v1.650 — "sửa logic đơn chưa thanh toán thì không giữ chỗ nữa"): `DON_GIU_HANG_SQL` (`lib/tonKhoCongTy.ts`) loại 'Cho thanh toan' → áp cho tạo đơn, hàng về, gợi ý miền khác, API tồn kho đối tác
+**Đơn "Cho thanh toan" không giữ hàng** (28/12/2026, lên code v1.655 — "sửa logic đơn chưa thanh toán thì không giữ chỗ nữa"): `DON_GIU_HANG_SQL` (`lib/tonKhoCongTy.ts`) loại 'Cho thanh toan' → áp cho tạo đơn, hàng về, gợi ý miền khác, API tồn kho đối tác
 (`dang_giu`). Bù lại `computeTonKhoPhatSinh(truocDon)` trừ thêm đơn tạo SAU đã "TN da duyet" để đơn cũ trả tiền muộn không bị cấp trùng hàng. Đơn "TN da duyet" chưa chuyển tiền vẫn giữ. Đã trả tiền mà thiếu → "Cho hang", giữ chỗ theo FIFO.
+`danhGiaPhieu` cũng không trừ dòng "Cho thanh toan" vào dòng sau cùng mã trong 1 lần đặt. Đi cùng luật v1.650 (`KV_CUNG_KHO_SQL`): v1.650 quyết đơn của KHU VỰC nào bị trừ, luật này quyết đơn ở TRẠNG THÁI nào bị trừ — phải thoả cả hai.
 
 **Công nợ đơn tính lại khi sửa** (sửa lỗi 28/12/2026, v1.649 — "Cảnh báo, vẫn cho lưu … đơn vẫn ở phiếu"): `lib/congNoDoiMa.ts` `tinhCongNoDon` (cùng công thức `danhGiaPhieu`) + `congNoSauSua` (xét trần, bỏ phần công nợ chốt đang gồm
 chính đơn). Gọi ở `PATCH /don-hang/:id` (đổi mã / SL hiệu lực / loại), `applyThieuLkLog` (đổi tương đương), `doiMaDonDoiTra`. Vượt trần mà công nợ đơn tăng → 409 `VUOT_TRAN_CONG_NO` + `chi_tiet {tran, sau, vuot}` cho tới khi gửi
@@ -1759,6 +1760,14 @@ Nguyên văn: *"các logic quá hạn SLA trên toàn bộ hệ thống từ 24h
     Bộ style / ô Excel dùng chung tách ra `modules/bcKpiExcel.ts` (`ST`, `MAU`, `cs`, `gop`, `s`, `n`, `fPct`, `ngayExcel`, `pct`, `gioNgay`, `nhanThang`).
   - Kiểm thử local: tháng 11 = 12 lượt (Kế toán 5 · 100%, Kho 5 · 40% · 3 không giải trình, GS 1), bảng khớp thẻ; Excel đọc lại đủ 3 sheet, dòng Total đúng;
     tab KPIs Kho vẫn mở được. Chưa đo trên D1 thật (khối lượng tháng 11 production).
+- v1.653 (30/12/2026, TDH-076 · 3TNV-2601412, BRD `thiet-ke/kpi-ty-le-thieu-hang.html` bản 2): **thiếu hàng tính theo đơn ĐẶT trong tháng, xét đến hết ngày 10 tháng sau**, từ tháng 12/2026.
+  - BE `routes/bcKpiThang.ts`: `THANG_THIEU_MOI = "2026-12"` (FE có bản sao trong hộp xác nhận Tính lại), `mocChotThieu()` → `{chot, han}`, `docDon(…, phamVi)` dùng chung 1 câu SQL cho 2 phạm vi
+    (`kho_xuat` = cũ, `dat_trong_thang` = mới), `gomThieu()`, `canTuTinhLai()` (GET tự tính lại khi: bản tạm tính đã qua hạn, hoặc tháng ≥ 12/2026 mà bản chụp còn kiểu cũ).
+  - Payload thêm `kieu_thieu`, `thieu_chot_den`, `thieu_han_chot`, `don_thieu` (chỉ đơn "Có đơn thiếu"); agg thêm `may`. `don` vẫn theo phạm vi cũ (Data chi tiết, tốc độ) — `don[].loai_thieu` KHÔNG dùng cho
+    tỷ lệ mới. `tom_tat` thêm 2 mốc. Không migration.
+  - Máy = `laPhanLoaiMay(linh_kien.don_vi)` (`lib/misaExport.ts`), xét sau KH lẻ, B2B. Danh mục khai sai Phân loại thì vẫn bị tính (tháng 11 có 2 đơn).
+  - Excel: cách mới có thêm cột Máy → mọi cột sau dời 1 (`k`), bảng tốc độ bắt đầu ở cột `T`; bản chụp cũ giữ bố cục cũ. File tạm tính tên `…_TAM_TINH_…`.
+  - v1.654 (30/12/2026, chủ hệ thống: "Áp dụng tháng 11"): `THANG_THIEU_MOI` = "2026-11" (đổi cả bản sao FE); bản chụp tháng 11 kiểu cũ tự tính lại ở lần mở kế tiếp. BRD bản 3.
 
 ## Nhận việc từ Trợ lý Mây (tự sửa)
 - Issue gắn nhãn `may:phan-tich` là ĐỀ XUẤT CẢI TIẾN cần phân tích trước: workflow `may-phan-tich` chỉ ĐỌC mã để soạn BRD cho Giám đốc duyệt — không sửa mã ở bước này. Khi duyệt, BRD nằm ở đầu issue; làm đúng BRD và lưu nó vào `docs/yeu-cau/MAY-xxxxx.md`.
@@ -1839,7 +1848,7 @@ hóa đơn cho khách hàng để làm báo cáo"): cột `yeu_cau_hoa_don` vố
 `YEU_CAU_HOA_DON_SHORT_LABELS` (rê chuột xem chuỗi đầy đủ), bộ lọc hiện nhãn ngắn + "— (chưa chọn)" cho đơn NULL. Nút "Tải danh sách chi tiết" đã gửi `locCot.queryParams`
 nên file = đúng các đơn đang lọc. Số liệu D1 26/11: Không 8.180 · NULL 833 · HĐ không thu phí 81 · HĐ có thu phí 48 · HĐ xuất cho Trạm 17.
 
-**Giá linh kiện B2B** (chốt 2026-11-27, v1.575 — "sửa lại logic, với linh kiện B2B không áp dụng chính sác 200-500k, chỉ có giá KTV hoặc giá niêm yết" → hỏi lại chốt:
+**Giá linh kiện B2B** (⚠ ĐÃ THAY bằng Giá EU ở v1.652, xem cuối file; quy tắc này chỉ còn cho phiếu khoá tiền từ trước) (chốt 2026-11-27, v1.575 — "sửa lại logic, với linh kiện B2B không áp dụng chính sác 200-500k, chỉ có giá KTV hoặc giá niêm yết" → hỏi lại chốt:
 "Linh kiện B2B ngoại trừ xuất hóa đơn, còn lại đều theo giá KTV, nếu chưa có giá KTV sẽ theo giá niêm yết"; tiền B2B "Vẫn cộng (giữ như cũ)" vào tổng ngày):
 `tinhToanPxk` (`lib/pxkRecalculate.ts`) đọc `lk.nhom_lk`; thứ tự xét dòng: giá chốt > KH lẻ / đối tác > yêu cầu hóa đơn (trừ "xuất cho Trạm") > KH chuyển khoản >
 **B2B** (`gia_tri_cong_no` > 0 → `GIA_KTV`, không thì `KHONG_CK` giá bán; `ck_co_so.ly_do = "b2b"`) > Đình tủ > dự phòng > bậc thang. Dòng B2B không vào nhóm giá dự phòng
@@ -2359,3 +2368,25 @@ gắn ở dòng "Người nhận hàng" của `DonCuaToiTab.tsx` (chi tiết đ�
   (GET, POST `/xem-truoc`, POST `/dong-bo`). Xem trước gọi `tinhToanPxk` tính thử tối đa 60 phiếu, không ghi. Giá cũ lấy từ `gia_de_xuat` (cao nhất nếu các đơn khác nhau). Đồng bộ tính ngay 20 KTV, còn lại cron giờ sau. FE `danhMucLinhKien/DonLechTab.tsx`.
 - **Chạy bù 28/12/2026**: đơn giá lưu cho mọi phiếu khoá, TRỪ 25 phiếu cũ (21/09 – 05/12, đã kết thúc) có tiền tính lại khác tiền đã thu. Muốn đối chiếu bằng bản sao ở máy phải tải đủ `han_muc_du_tru`, `khach_le`, cột hạn mức của `ktv_lien_he`,
   log "Da chot xong don xuat"; thiếu là ra lệch giả ở phiếu MUA DỰ TRỮ / khách lẻ.
+
+## Trừ tồn giữa các khu vực chung kho — chỉ kho đang có mã đó (30/12/2026) — v1.650
+
+- Lỗi: mã 2013100266 kho 6804-MB còn 25, tạo đơn khu vực MB3 báo 0. v1.619 trừ đơn của mọi khu vực chung ít nhất 1 kho BẤT KỲ; kho `SNKMB` (Sanaky) gán cả 2 miền nên đơn miền Nam bị trừ vào tồn miền Bắc ở mọi mã.
+- Quy tắc chủ hệ thống chốt (nguyên văn): "kho snk chung 2 miền nhưng chỉ có 1 số mã riêng độc lập, nên sẽ chỉ trừ nếu đặt mã lk đó có trong kho snk".
+- Sửa ở `lib/tonKhoCongTy.ts`: `KHO_CO_MA_SQL(kho, ma)`; `KV_CUNG_KHO_SQL(kv, ma)` = chính khu vực + khu vực chung kho còn tồn mã đó; `NHOM_KHO_SQL(kv, ma)` chia hàng về theo kho có mã
+  (khu vực khác danh sách kho nhưng chung kho có mã thì chia chung phần tồn). `tonKhoMienKhac` (gợi ý miền khác) loại khu vực theo cùng luật.
+- Kho gán cho nhiều miền giờ không ảnh hưởng mã không nằm trong kho đó → không cần bỏ gán kho.
+
+## Lớp phủ phải gắn vào `<body>` (30/12/2026) — v1.651
+
+- `Drawer.tsx` (v1.608), `Modal.tsx`, `PartDetailDrawer` (v1.651) đều `createPortal(…, document.body)`, cùng `z-50` → lớp gắn SAU nằm trên. Lớp phủ `fixed z-50` vẽ tại chỗ sẽ bị Drawer / Modal che.
+- Lỗi đã gặp: bấm "Mã LK" ở chi tiết đơn không thấy gì, vì `PartDetailDrawer` chưa portal nên nằm dưới Drawer đơn. Làm cửa sổ / tấm trượt mới → dùng `Drawer` / `Modal` chung, hoặc portal như trên.
+
+## Linh kiện B2B tính Giá EU (30/12/2026) — v1.652
+
+- Chủ hệ thống chốt (nguyên văn): "đối với linh kiện B2B: đơn lk b2b đều áp dụng giá EU, nếu ko có giá EU lấy giá NY", "giá EU là giá End users", "ko cần, đây là fix lỗi" (không cần mã Mây). Thay quy tắc Giá KTV v1.575.
+- `giaB2b()` trong `tinhToanPxk`: LK `nhom_lk = 'b2b'` → `gia_eu` > 0 thì mã `GIA_EU`, không thì `KHONG_CK` giá bán. Xét TRƯỚC hóa đơn / KH chuyển khoản / KH lẻ. Giá chốt tay vẫn thắng; đơn đối tác (`doi_tac_ma`) vẫn giá niêm yết lúc tạo;
+  công nợ KTV vẫn theo Giá KTV; tiền B2B vẫn cộng (giá bán) vào tổng ngày. Bản sao FE: `useTaoDonForm.ts` `giaUocTinhDong`.
+- Phiếu đã khoá tiền: theo `gia_khoa`; chưa có `gia_khoa` thì chỉ theo Giá EU khi `ck_co_so.ma = 'GIA_EU'`, còn lại giữ quy tắc cũ.
+- `BoGia.eu` chỉ ghi cho LK B2B (gia88 đổi Giá EU → tính lại phiếu chưa khoá, cảnh báo Kế toán phiếu đã khoá). Cache LK trên máy thêm `gia_eu` (SCHEMA_VERSION 7).
+- Migration `0152`: loại chiết khấu `GIA_EU` + xếp KTV có đơn B2B chưa khoá vào `gia_doi_cho_tinh` (cron 30 phút tính lại).

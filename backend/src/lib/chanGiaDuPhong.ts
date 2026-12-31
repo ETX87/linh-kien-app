@@ -35,8 +35,8 @@ export async function kiemTraGiaNhapTay(
   const lde = khoa(moi.loai_de_xuat);
   if (moi.gia_chot == null || moi.so_luong <= 0 || (lde !== "MUA DỰ TRỮ" && !laMuaHangThuong(lde))) return null;
 
-  const lk = await db.prepare("SELECT ten_linh_kien, gia_ban, gia_tri_cong_no, gia_du_phong, don_vi, nhom_lk FROM linh_kien WHERE ma_linh_kien = ?").bind(moi.ma_lk).first<{
-    ten_linh_kien: string; gia_ban: number | null; gia_tri_cong_no: number | null; gia_du_phong: number | null; don_vi: string | null; nhom_lk: string | null;
+  const lk = await db.prepare("SELECT ten_linh_kien, gia_ban, gia_tri_cong_no, gia_du_phong, gia_eu, don_vi, nhom_lk FROM linh_kien WHERE ma_linh_kien = ?").bind(moi.ma_lk).first<{
+    ten_linh_kien: string; gia_ban: number | null; gia_tri_cong_no: number | null; gia_du_phong: number | null; gia_eu: number | null; don_vi: string | null; nhom_lk: string | null;
   }>();
   if (!lk) return null;
   const giaDp = lk.gia_du_phong ?? 0;
@@ -50,7 +50,7 @@ export async function kiemTraGiaNhapTay(
   const ids = [...new Set([donId, ...cungPhieu.map((r) => r.id)])];
   const tinh = await tinhToanPxk(db, ids, new Map([[donId, {
     gia_khoa: null, gia_chot: null, loai_de_xuat: moi.loai_de_xuat, so_luong_de_xuat: moi.so_luong, so_luong_thuc_xuat: moi.so_luong,
-    gia_ban: lk.gia_ban, gia_tri_cong_no: lk.gia_tri_cong_no, gia_du_phong: lk.gia_du_phong, don_vi: lk.don_vi, nhom_lk: lk.nhom_lk,
+    gia_ban: lk.gia_ban, gia_tri_cong_no: lk.gia_tri_cong_no, gia_du_phong: lk.gia_du_phong, gia_eu: lk.gia_eu, don_vi: lk.don_vi, nhom_lk: lk.nhom_lk,
     ...(moi.yeu_cau_hoa_don !== undefined ? { yeu_cau_hoa_don: moi.yeu_cau_hoa_don } : {}),
     ...(moi.kh_chuyen_khoan !== undefined ? { kh_chuyen_khoan: moi.kh_chuyen_khoan } : {}),
   }]]));

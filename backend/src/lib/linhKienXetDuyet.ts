@@ -148,5 +148,5 @@ export async function chuyenMaLk(
 }
 
 export async function docGia(db: D1Database, ma: string): Promise<BoGia | null> {
-  return db.prepare("SELECT gia_ban AS ny, gia_tri_cong_no AS ktv, gia_du_phong AS dp FROM linh_kien WHERE ma_linh_kien = ?").bind(ma).first<BoGia>();
+  return db.prepare("SELECT gia_ban AS ny, gia_tri_cong_no AS ktv, gia_du_phong AS dp, CASE WHEN nhom_lk = 'b2b' THEN gia_eu END AS eu FROM linh_kien WHERE ma_linh_kien = ?").bind(ma).first<BoGia>();
 }

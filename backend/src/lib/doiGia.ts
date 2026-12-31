@@ -14,6 +14,7 @@ export interface BoGia {
   ny: number | null;
   ktv: number | null;
   dp: number | null;
+  eu?: number | null; // Gia EU - CHI ghi cho LK B2B (nhom duy nhat tinh tien theo gia nay, v1.652)
 }
 export interface MaDoiGia {
   ma: string;
@@ -31,10 +32,11 @@ export interface GiaDoiPhieu {
   bo_sung: number; // > 0 KTV phai chuyen them; < 0 phan thua se vao quy khi Ke toan duyet
   ngay_chuyen: string | null;
   xong?: number; // 1 = KTV da xac nhan chuyen lai
-  dong: { ma: string; ten: string | null; sl: number; cu: number | null; moi: number | null; loai: "NY" | "KTV" | "dự phòng" }[]; // rong = tien doi vi moc chiet khau
+  dong: { ma: string; ten: string | null; sl: number; cu: number | null; moi: number | null; loai: "NY" | "KTV" | "dự phòng" | "EU" }[]; // rong = tien doi vi moc chiet khau
 }
 
-export const doiGiaThat = (d: MaDoiGia) => (d.cu.ny ?? null) !== (d.moi.ny ?? null) || (d.cu.ktv ?? null) !== (d.moi.ktv ?? null) || (d.cu.dp ?? null) !== (d.moi.dp ?? null);
+export const doiGiaThat = (d: MaDoiGia) => (d.cu.ny ?? null) !== (d.moi.ny ?? null) || (d.cu.ktv ?? null) !== (d.moi.ktv ?? null) || (d.cu.dp ?? null) !== (d.moi.dp ?? null)
+  || (d.cu.eu ?? null) !== (d.moi.eu ?? null);
 
 const NHOM_TINH_TIEN = (a: string) => `(${a}.loai_don = 'mua' OR (${a}.loai_don = 'cong_no' AND instr(COALESCE(${a}.loai_de_xuat, ''), 'TRỪ CÔNG NỢ') > 0
   AND instr(COALESCE(${a}.loai_de_xuat, ''), 'TRỪ CÔNG NỢ - SỬA CHỮA') = 0))`;
@@ -92,6 +94,7 @@ export function lenhDoiGia(db: D1Database, ds: MaDoiGia[], nguoi: string | null,
 const so = (n: number | null | undefined) => (n == null ? "trống" : n.toLocaleString("vi-VN"));
 /** "2003031088 đổi 381.000 → 395.000" - uu tien gia niem yet, khong doi thi gia KTV / du phong. */
 function dongDoiGia(ma: string, cu: BoGia, moi: BoGia): Pick<GiaDoiPhieu["dong"][number], "ma" | "cu" | "moi" | "loai"> {
+  if ((cu.eu ?? null) !== (moi.eu ?? null)) return { ma, cu: cu.eu ?? null, moi: moi.eu ?? null, loai: "EU" }; // LK B2B: gia dang ap
   if ((cu.ny ?? null) !== (moi.ny ?? null)) return { ma, cu: cu.ny, moi: moi.ny, loai: "NY" };
   if ((cu.ktv ?? null) !== (moi.ktv ?? null)) return { ma, cu: cu.ktv, moi: moi.ktv, loai: "KTV" };
   return { ma, cu: cu.dp, moi: moi.dp, loai: "dự phòng" };

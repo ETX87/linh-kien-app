@@ -27,6 +27,9 @@ export function docCoSoChietKhau(json: string | null | undefined): CoSoChietKhau
   }
 }
 
+/** Dong tinh theo quy tac LK B2B (Gia EU / niem yet) - khong hien nhan "HĐ / KH chuyển khoản · giá niêm yết". */
+export const laCoSoB2b = (json: string | null | undefined): boolean => docCoSoChietKhau(json)?.ly_do === "b2b";
+
 const MOC_1 = 200000;
 const MOC_2 = 500000;
 
@@ -44,10 +47,12 @@ export function tomTatCoSo(cs: CoSoChietKhau): string {
     case "kh_chuyen_khoan": return t("Khách hàng chuyển khoản về công ty → tính giá niêm yết, không áp chiết khấu.");
     case "du_phong": return t("Đơn MUA DỰ TRỮ còn trong hạn mức dự phòng → tính theo giá dự phòng.");
     case "kh_le": return t("Khách lẻ → tính giá niêm yết, không chiết khấu.");
-    // v1.575: LK B2B khong theo bac thang tong ngay - luon Gia KTV, chua co Gia KTV thi gia niem yet.
-    case "b2b": return cs.ma === "GIA_KTV"
+    // v1.652: LK B2B = Gia EU, chua co thi gia niem yet. ma GIA_KTV = don tinh theo quy tac cu (v1.575).
+    case "b2b": return cs.ma === "GIA_EU"
+      ? t("Linh kiện B2B → tính Giá EU (giá End User), không áp chiết khấu theo tổng đặt trong ngày.")
+      : cs.ma === "GIA_KTV"
       ? t("Linh kiện B2B → luôn tính Giá KTV (không áp mức 200–500k theo tổng đặt trong ngày).")
-      : t("Linh kiện B2B chưa có Giá KTV → tính giá niêm yết (B2B không áp mức 200–500k theo tổng đặt trong ngày).");
+      : t("Linh kiện B2B chưa có Giá EU → tính giá niêm yết.");
     default: {
       const moc = cs.moc ?? 0;
       const phan = [t("đơn đặt ngày {ngay} {tien}", { ngay: cs.ngay ? fmtDate(cs.ngay) : "", tien: fmtVND(cs.tong_ngay ?? moc) })];

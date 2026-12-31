@@ -1052,7 +1052,7 @@ phieuXuatKho.get("/:id", async (c) => {
   // POST /:id/log (xem duoi). SUA (phan hoi QA 2026-08-31, muc #5): them lan_giai_trinh_gan_nhat
   // (migration 0014) lam moc tinh han THAY vi "co ly_do_cham hay khong" (khoa vinh vien sau lan dau).
   const { results: donHang } = await c.env.DB.prepare(
-    `SELECT ddh.*, lk.gia_ban as lk_gia_ban, lk.gia_tri_cong_no as lk_gia_tri_cong_no, lk.gia_du_phong as lk_gia_du_phong,
+    `SELECT ddh.*, lk.gia_ban as lk_gia_ban, lk.gia_tri_cong_no as lk_gia_tri_cong_no, lk.gia_du_phong as lk_gia_du_phong, lk.gia_eu as lk_gia_eu,
        ${VUOT_TRAN_GHI_CHU_SQL("ddh")} as vuot_tran_ghi_chu,
        (SELECT y.bo_phan FROM yeu_cau_huy_don y WHERE y.dat_don_hang_id = ddh.id AND y.trang_thai = 'Cho dong y') as yeu_cau_huy_bo_phan,
        CASE WHEN ddh.loai_don = 'tra_hang' THEN NULL ELSE (SELECT ngay_xu_ly FROM dat_don_hang_log WHERE dat_don_hang_id = ddh.id AND trang_thai = 'Cho TN duyet' ORDER BY id DESC LIMIT 1) END as cho_tn_duyet_at,

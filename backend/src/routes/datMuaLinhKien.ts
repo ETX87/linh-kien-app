@@ -33,7 +33,7 @@ import { sendPushToUser } from "../lib/webPush";
 import { computeCongNoChot } from "../lib/congNoKtv";
 import { computeMocDuPhongHienTai } from "../lib/duPhongKtv";
 import { kiemTraGiaNhapTay, gonLyDoGia, lenhGhiNgoaiLe, lenhHetNgoaiLe, moTaNgoaiLe, ngoaiLeCuaCacDon, type ChanGia } from "../lib/chanGiaDuPhong";
-import { computeTonKhoChot, DON_GIU_HANG_SQL, donChoHangDuTonKho, getMocTonKhoCongTy, mocSql } from "../lib/tonKhoCongTy";
+import { computeTonKhoChot, DON_GIU_HANG_SQL, donChoHangDuTonKho, getMocTonKhoCongTy, KHO_CO_MA_SQL, mocSql } from "../lib/tonKhoCongTy";
 import { tachDonChoHang } from "../lib/tachDon";
 import { bundleAutoApprovedIntoPxk } from "../lib/pxkAutoBundle";
 import { taiTinhPxk, taiTinhPxkMoCuaKtv, laTruCongNo, tongNgayKtv, tienUocTinhChoDon, laKhTraGop, khongTinhCongNo, laMuaCongNoDoiTac, laCongNoSuaChua, chuanMaDonBh, laMaDonBhApp, laTruCongNoSuaChua, laTraHangSuaChua, laDonSuaChua, laMuaHangSuaChua, loaiDeXuatTheoDonBh, laPhiDichVu } from "../lib/pxkRecalculate";
@@ -2727,7 +2727,7 @@ async function tonKhoMienKhac(
        WHERE kv.ma != ?3 AND COALESCE(kv.bat_tat, 1) = 1
          AND EXISTS (SELECT 1 FROM kho_cong_ty_khu_vuc a JOIN kho_cong_ty ka ON ka.ma = a.kho_ma WHERE ka.bat_tat = 1 AND a.khu_vuc_ma = kv.ma)
          AND NOT EXISTS (SELECT 1 FROM kho_cong_ty_khu_vuc a JOIN kho_cong_ty ka ON ka.ma = a.kho_ma AND ka.bat_tat = 1
-                         JOIN kho_cong_ty_khu_vuc b ON b.kho_ma = a.kho_ma WHERE a.khu_vuc_ma = kv.ma AND b.khu_vuc_ma = ?3)
+                         JOIN kho_cong_ty_khu_vuc b ON b.kho_ma = a.kho_ma WHERE a.khu_vuc_ma = kv.ma AND b.khu_vuc_ma = ?3 AND ${KHO_CO_MA_SQL("a.kho_ma", "m.value")})
        ORDER BY kv.stt, kv.ma`,
     )
     .bind(JSON.stringify(maThieu), null, khuVuc) // ?2 khong con dung (moc nam trong DON_GIU_HANG_SQL, v1.619)
@@ -3685,7 +3685,7 @@ datMuaLinhKien.get("/don-hang/:id", async (c) => {
        ${GS_HUY_TRONG_PXK_SQL("ddh")} as gs_huy_trong_pxk, ${MUA_HANG_CHO_HANG_DUOC_SQL("ddh")} as mua_hang_cho_hang_duoc, ${VUOT_TRAN_GHI_CHU_SQL("ddh")} as vuot_tran_ghi_chu,
        ${khoDangXuLyThieuLkSql("ddh")} as kho_dang_xu_ly_thieu_lk,
        (SELECT y.bo_phan FROM yeu_cau_huy_don y WHERE y.dat_don_hang_id = ddh.id AND y.trang_thai = 'Cho dong y') as yeu_cau_huy_bo_phan,
-       lk.gia_ban as lk_gia_ban, lk.gia_tri_cong_no as lk_gia_tri_cong_no, lk.gia_du_phong as lk_gia_du_phong,
+       lk.gia_ban as lk_gia_ban, lk.gia_tri_cong_no as lk_gia_tri_cong_no, lk.gia_du_phong as lk_gia_du_phong, lk.gia_eu as lk_gia_eu,
        -- Buoc hien tai cua don trong phieu (v1.494 - luong quy trinh + nhan trang thai theo buoc o chi tiet don, CUNG bieu thuc danh sach).
        ${TRANG_THAI_PXK_DON_SQL("ddh")} as trang_thai_pxk, ${THANH_TOAN_DON_SQL("ddh")} as thanh_toan
      FROM dat_don_hang ddh

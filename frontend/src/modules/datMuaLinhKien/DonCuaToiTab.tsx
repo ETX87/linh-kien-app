@@ -7,7 +7,7 @@ const PxkDetailModalLazy = lazy(() => import("./PhieuXuatKhoTab").then((m) => ({
 const XemLinhKienDrawerLazy = lazy(() => import("../DanhMucLinhKienModule").then((m) => ({ default: m.XemLinhKienDrawer })));
 import { KhChuyenKhoanBadge, KhChuyenKhoanCheck } from "./KhChuyenKhoan";
 import { BangChungAnhPxk } from "./XemAnhNhanh";
-import { CoSoChietKhauKhoi } from "./CoSoChietKhau";
+import { CoSoChietKhauKhoi, laCoSoB2b } from "./CoSoChietKhau";
 import { TachDonModal } from "./TachDon";
 import { LoaiChietKhauText, LoaiChietKhauPicker, HoaDonGiaNiemYet, TienDaTraDon, coYeuCauHoaDon, useLoaiChietKhauList, tenLoaiChietKhau, duocDoiLoaiChietKhau } from "./LoaiChietKhau";
 import { createPortal } from "react-dom";
@@ -3252,7 +3252,7 @@ export function DonHangGroupedList({
       text: (d) =>
         (tenLoaiChietKhau(loaiChietKhauList, d.loai_chiet_khau_id) ?? dash) +
         (d.loai_chiet_khau_thu_cong ? " ✎" : "") +
-        (d.gia_chot == null ? (coYeuCauHoaDon(d.yeu_cau_hoa_don) ? t("     HĐ · giá niêm yết") : d.kh_chuyen_khoan ? t("     KH chuyển khoản · giá niêm yết") : "") : ""), // chip HoaDonGiaNiemYet
+        (d.gia_chot == null && !laCoSoB2b(d.ck_co_so) ? (coYeuCauHoaDon(d.yeu_cau_hoa_don) ? t("     HĐ · giá niêm yết") : d.kh_chuyen_khoan ? t("     KH chuyển khoản · giá niêm yết") : "") : ""), // chip HoaDonGiaNiemYet
       font: BADGE_FONT,
       extra: BADGE_PAD,
       max: 360,
