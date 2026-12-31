@@ -1895,7 +1895,7 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Lên bản thật 31/12/2026: v1.655 (commit bd37fef, không migration, Worker 909444fd), chủ hệ thống đồng ý ("Đưa lên bản thật"). Bản trước để lùi: Worker 82896f04 (v1.654).
 - Kiểm sau khi lên (chỉ đọc số thật): 9 mã vừa có tồn vừa có đơn "Chờ thanh toán"; 5 mã trước báo hết nay còn hàng: 2010021396, 2010021397 (MN2, còn 1), 2012010254 (MB2, còn 4), 3003030269, 3004010545 (MN3, còn 1). Đơn "Chờ thanh toán" cũ không tự đổi, xét lại khi trả tiền.
 
-## 31/12/2026 — TDH-074 · 3TNV-2601403 (sửa lỗi, chủ hệ thống cho dùng mã TDH-074): Báo thiếu hàng bảo hành trừ tồn lặp (CHƯA lên bản thật)
+## 31/12/2026 — v1.656 — TDH-074 · 3TNV-2601403 (sửa lỗi, chủ hệ thống cho dùng mã TDH-074): Báo thiếu hàng bảo hành trừ tồn lặp
 
 - Phát hiện khi đọc code lúc ghép TDH-074. Khi app Bảo hành đổi trả báo thiếu hàng, app tính tồn của miền bằng cách cộng đơn của từng khu vực MB1, MB2, MB3.
   Từ v1.619 mỗi lần tính đã gồm đơn của mọi khu vực chung kho, nên 1 đơn bị trừ 3 lần: kho còn 10, có 1 đơn x2 thì báo còn 4 thay vì 8.
