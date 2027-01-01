@@ -1993,3 +1993,5 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
 - Họp với Ms Giang, Tuyết: Admin B2B tạo xong mã chuẩn mới lên được đơn; PO có cả mã công ty và mã đối tác; đơn định kỳ do app của sếp gửi.
 - Đối chiếu app Tồn kho & Công nợ (chỉ đọc): kế hoạch tháng 01/2027 + 2 đơn thiếu hàng hằng ngày Karofi (25/12, 31/12; 12 dòng, không dòng nào trùng đơn phát sinh); 28 mã vừa trong kế hoạch tháng vừa phát sinh theo ca từ 22/12.
 - Bản 4: bỏ mail; chốt PO 16:00; khoá hủy từ giờ chốt (đề xuất); Zalo phải khai giờ + ảnh. API `GET /api/partner/so-don-hang` của app EO đã có sẵn để sếp kéo. Còn 3 câu cần chốt. Bản 3 giữ ở `-v3`. Trạng thái: chờ duyệt lại, chưa code.
+- Bản 5 (01/01/2027), nguyên văn: "1. sếp tự kéo hết 2. khóa sau 17h 3. khóa hết". Ghi: hệ thống của sếp kéo cả Karofi và B2B, app bỏ luôn bước gửi / khai Zalo; khoá hủy đơn từ 17:00, giờ chốt PO dời 16:00 → 17:00
+  cho trùng giờ khoá; khoá tạo PO tay với mọi người, gồm cả ký gửi và đặt lần đầu. Hết câu cần chốt. Bản 4 giữ ở `-v4`. Chờ sếp duyệt lại, chưa code.
