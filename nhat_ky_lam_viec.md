@@ -1984,3 +1984,12 @@ tổng khớp truy vấn đối chiếu; màn hình hiển thị đúng. Chưa b
   Chủ hệ thống dặn (nguyên văn, qua phiên Quản lý tiến độ chung): "Gửi kèm BRD bản 3, ghi rõ Loại 3 xin Giám đốc duyệt, chưa code".
 - Đính chính trạng thái (31/12/2026): **Mây đã duyệt 31/12/2026, chờ chủ hệ thống báo triển khai** (thay dòng "KHÔNG coi là đã duyệt" ở trên). Chủ hệ thống nói (nguyên văn, qua phiên Quản lý tiến độ chung):
   "mây đã duyệt thì cứ tính là đã được duyệt, khi nào tôi báo thì cứ triển khai thôi". Chưa có lệnh triển khai → chưa code.
+
+## 01/01/2027 — TDH-079 · 3TNV-2601440 — BRD bản 4: bỏ tự gửi mail, hệ thống của sếp tự kéo PO về gửi (chưa sửa code)
+
+- Giám đốc bấm "Không đồng ý" bản 3 lúc 14:53 01/01, góp ý (nguyên văn): "1/Về nghiệp vụ chung: cần làm rõ các loại đơn đặt trên PO và logic tự động là gì 2/Tự động gửi email thôi, còn chuyển qua các app tin nhắn
+  thì Admin sẽ phải tự làm và có ảnh chụp xác minh --> khai báo thời gian (KRF ko cần) thì KRF ko giao tiếp qua zalo. 3/Đơn phát sinh gửi cho KRF: làm rõ ko là trùng với App tồn kho & Công nợ đang xử lý rồi, đơn hàng ngày."
+- Chủ hệ thống báo sau đó (nguyên văn): "sếp báo bỏ không cần tự gửi mail nữa"; "hệ thống của sếp sẽ tự kéo về gửi".
+- Họp với Ms Giang, Tuyết: Admin B2B tạo xong mã chuẩn mới lên được đơn; PO có cả mã công ty và mã đối tác; đơn định kỳ do app của sếp gửi.
+- Đối chiếu app Tồn kho & Công nợ (chỉ đọc): kế hoạch tháng 01/2027 + 2 đơn thiếu hàng hằng ngày Karofi (25/12, 31/12; 12 dòng, không dòng nào trùng đơn phát sinh); 28 mã vừa trong kế hoạch tháng vừa phát sinh theo ca từ 22/12.
+- Bản 4: bỏ mail; chốt PO 16:00; khoá hủy từ giờ chốt (đề xuất); Zalo phải khai giờ + ảnh. API `GET /api/partner/so-don-hang` của app EO đã có sẵn để sếp kéo. Còn 3 câu cần chốt. Bản 3 giữ ở `-v3`. Trạng thái: chờ duyệt lại, chưa code.
